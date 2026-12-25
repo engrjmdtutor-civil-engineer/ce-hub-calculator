@@ -4,12 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CE Hub — Cess-01</title>
+    <title>Canon — F-789SGA</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="style.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 </head>
 
 <body>
@@ -22,13 +21,10 @@
             </div>
             <div class="brand-row">
                 <div class="brand-container">
-                    <p class="brand">CE Hub</p>
-                    <p class="model">Cess-01</p>
+                    <p class="brand">Canon</p>
                 </div>
-                <div class="header-right">
-                    <button id="theme-toggle" type="button" class="theme-btn" title="Change Theme" aria-label="Change Theme">
-                        <i class="icon-settings" aria-hidden="true"></i>
-                    </button>
+                <div class="model-container">
+                    <p class="model">F-789SGA</p>
                 </div>
             </div>
         </section>
@@ -42,14 +38,15 @@
                         <span class="indicator hyp" id="hyp-indicator">H</span>
                     </div>
                     <div class="status-indicators">
-                        <span class="indicator deg active" id="deg-indicator">D</span>
-                        <span class="indicator rad" id="rad-indicator">R</span>
+                        <span class="indicator deg" id="deg-indicator">D</span>
+                        <span class="indicator rad active" id="rad-indicator">R</span>
+                        <span class="indicator active" id="tri-indicator">▲</span>
                         <span class="indicator" id="m-indicator">M</span>
                     </div>
                 </div>
-                <p id="casiotext">CE HUB</p>
-                <div class="katex-display-layer" id="katex-display" aria-hidden="true"></div>
-                <textarea class="display" id="display" readonly aria-label="Calculator display"></textarea>
+                <p id="casiotext">Canon</p>
+                <div id="display-katex" class="display-katex" aria-hidden="true"></div>
+                <textarea class="display sr-display" id="display" readonly aria-label="Calculator display"></textarea>
             </div>
         </div>
 
@@ -103,7 +100,7 @@
                         <span class="main-label">CONVT</span>
                     </button>
                     <button type="button" class="btn button1" data-action="eng">
-                        <span class="shift-label">d/dx · ∫</span>
+                        <span class="shift-label">∫□</span>
                         <span class="main-label">ENG</span>
                     </button>
                 </div>
@@ -128,11 +125,11 @@
                     <span class="main-label">x²</span>
                 </button>
                 <button type="button" class="btn button1" data-action="log">
-                    <span class="shift-label">10ˣ</span>
+                    <span class="shift-label">10²</span>
                     <span class="main-label">log</span>
                 </button>
                 <button type="button" class="btn button1" data-action="ln">
-                    <span class="shift-label">eˣ</span>
+                    <span class="shift-label">e³</span>
                     <span class="main-label">ln</span>
                 </button>
 
@@ -252,7 +249,7 @@
             </button>
 
             <button type="button" class="btn button2" data-value="0">
-                <span class="shift-label">RND</span>
+                <span class="shift-label">ROUND</span>
                 <span class="main-label">0</span>
             </button>
             <button type="button" class="btn button2" data-value=".">
