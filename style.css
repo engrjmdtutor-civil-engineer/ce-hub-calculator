@@ -1,30 +1,30 @@
 /* === THEME VARIABLES === */
 :root {
     --bg-body: #e7e5e6;
-    --calc-body-bg: linear-gradient(180deg, rgba(58, 63, 66, 0.86) 0%, rgba(34, 37, 40, 0.92) 55%, rgba(20, 22, 24, 0.96) 100%);
-    --calc-shadow: 0 24px 48px rgba(0, 0, 0, 0.42), 0 0 0 2px rgba(25, 28, 31, 0.85);
-    --calc-highlight: inset 0 0 0 2px rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.18);
+    --calc-body-bg: linear-gradient(180deg, rgba(64, 70, 74, 0.92) 0%, rgba(36, 40, 44, 0.96) 55%, rgba(20, 23, 26, 0.99) 100%);
+    --calc-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(25, 28, 31, 0.85);
+    --calc-highlight: inset 0 0 0 2px rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.2);
 
-    --display-bg: linear-gradient(180deg, #b9c0ad 0%, #a5ad99 100%);
-    --display-text: #181b16;
+    --display-bg: linear-gradient(180deg, #bcc3b1 0%, #a5ad99 100%);
+    --display-text: #161914;
 
-    --btn-top-bg: linear-gradient(180deg, #54595e 0%, #363b40 100%);
-    --btn-top-text: #f0f3f6;
+    --btn-top-bg: linear-gradient(180deg, #5b6168 0%, #373c42 100%);
+    --btn-top-text: #f3f6f8;
 
-    --btn-func-bg: linear-gradient(180deg, #686e74 0%, #464b50 100%);
-    --btn-func-text: #f2f4f6;
+    --btn-func-bg: linear-gradient(180deg, #6e757d 0%, #464c52 100%);
+    --btn-func-text: #f5f7f9;
 
-    --btn-num-bg: linear-gradient(180deg, #9fa5ab 0%, #7d8389 100%);
-    --btn-num-text: #14171a;
+    --btn-num-bg: linear-gradient(180deg, #a6acb2 0%, #7f868d 100%);
+    --btn-num-text: #121518;
 
-    --btn-accent-bg: linear-gradient(180deg, #d86755 0%, #b84938 100%);
-    --btn-exe-bg: linear-gradient(180deg, #9ea4aa 0%, #7b8187 100%);
+    --btn-accent-bg: linear-gradient(180deg, #df6d5b 0%, #b84938 100%);
+    --btn-exe-bg: linear-gradient(180deg, #a4aab0 0%, #7c8288 100%);
 
-    --shift-color: #df9a36;
-    --alpha-color: #46a8b0;
+    --shift-color: #f0a83e;
+    --alpha-color: #4ec3cd;
 
-    --brand-color: #eef2f5;
-    --subtext-color: #b4bbc2;
+    --brand-color: #f2f5f8;
+    --subtext-color: #c2c9d0;
 }
 
 [data-theme="classic"] {
@@ -40,19 +40,19 @@
     --btn-top-text: #ffffff;
 
     --btn-func-bg: linear-gradient(180deg, #3e4246 0%, #25282b 100%);
-    --btn-func-text: #e8e8e8;
+    --btn-func-text: #f0f3f5;
 
-    --btn-num-bg: linear-gradient(180deg, #e2e5e8 0%, #c2c7cc 100%);
-    --btn-num-text: #1a1a1a;
+    --btn-num-bg: linear-gradient(180deg, #e5e8eb 0%, #c2c7cc 100%);
+    --btn-num-text: #16181a;
 
     --btn-accent-bg: linear-gradient(180deg, #f08040 0%, #d06020 100%);
     --btn-exe-bg: linear-gradient(180deg, #3a7ca5 0%, #255678 100%);
 
-    --shift-color: #e69d35;
-    --alpha-color: #46a8b0;
+    --shift-color: #f2ac44;
+    --alpha-color: #4ec3cd;
 
-    --brand-color: #f0f0f0;
-    --subtext-color: #b0b8bc;
+    --brand-color: #f4f6f8;
+    --subtext-color: #c2ccd2;
 }
 
 * {
@@ -71,7 +71,7 @@ body {
     background: var(--bg-body);
     font-family: 'Segoe UI', system-ui, sans-serif;
     overflow-x: hidden;
-    transition: background 0.4s ease;
+    transition: background 0.35s ease;
 }
 
 .ambient {
@@ -87,62 +87,62 @@ main {
     border: 3px solid #121518;
     box-shadow: var(--calc-shadow), var(--calc-highlight);
     border-radius: 18px 18px 28px 28px;
-    width: 344px;
+    width: 376px;
     max-width: 100%;
-    padding: 16px 14px 20px;
+    padding: 16px 14px 22px;
     position: relative;
 }
 
 .heading {
     width: 100%;
-    padding: 0 4px;
+    padding: 0 2px;
     margin-bottom: 10px;
 }
 
 .solar {
     border: 2px solid #15181a;
-    border-radius: 4px;
+    border-radius: 5px;
     padding: 2px;
     background: #2b1d1a;
     box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
-    width: 72%;
+    width: 74%;
     margin: 0 auto 10px;
 }
 
 .solar div {
-    background: linear-gradient(180deg, #5d4039 0%, #3a2622 50%, #563b35 100%);
-    border-radius: 2px;
-    height: 22px;
+    background: linear-gradient(180deg, #63443c 0%, #3d2824 50%, #5b3e37 100%);
+    border-radius: 3px;
+    height: 24px;
 }
 
 .brand-row {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: center;
     padding: 0 4px;
 }
 
 .brand {
     font-family: 'Orbitron', sans-serif;
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     color: var(--brand-color);
     letter-spacing: 1px;
 }
 
 .model {
-    font-size: 0.65rem;
+    font-size: 0.74rem;
     font-weight: 700;
     color: var(--subtext-color);
-    letter-spacing: 0.6px;
+    letter-spacing: 0.7px;
 }
 
 .theme-btn {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 4px;
-    width: 22px;
-    height: 22px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -151,18 +151,17 @@ main {
 }
 
 .theme-btn:hover {
-    background: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.24);
     color: var(--brand-color);
 }
 
 .icon-settings::before {
     content: "⚙";
-    font-size: 11px;
+    font-size: 14px;
 }
 
 .displayarea {
     width: 100%;
-    padding: 0 2px;
     margin-bottom: 14px;
 }
 
@@ -170,10 +169,10 @@ main {
     background: var(--display-bg);
     border: 4px solid #171a1d;
     border-radius: 8px;
-    padding: 8px 10px;
+    padding: 8px 11px;
     box-shadow: inset 0 3px 9px rgba(0, 0, 0, 0.42);
     position: relative;
-    min-height: 98px;
+    min-height: 104px;
 }
 
 .status-bar {
@@ -182,13 +181,13 @@ main {
     align-items: center;
     margin-bottom: 4px;
     font-family: 'Share Tech Mono', monospace;
-    font-size: 0.62rem;
-    color: #262c22;
+    font-size: 0.74rem;
+    color: #20261c;
 }
 
 .status-indicators {
     display: flex;
-    gap: 6px;
+    gap: 8px;
 }
 
 .indicator {
@@ -204,12 +203,12 @@ main {
     background: transparent;
     border: none;
     width: 100%;
-    min-height: 62px;
+    min-height: 68px;
     resize: none;
     font-family: 'Share Tech Mono', monospace;
-    font-size: 1.2rem;
+    font-size: 1.28rem;
     color: var(--display-text);
-    line-height: 1.3;
+    line-height: 1.32;
     cursor: default;
 }
 
@@ -224,7 +223,7 @@ main {
     transform: translate(-50%, -50%);
     font-family: 'Orbitron', sans-serif;
     font-weight: 700;
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     color: #4f5749;
     animation: startupFade 2.5s forwards;
     pointer-events: none;
@@ -242,14 +241,14 @@ main {
 .buttonarea1 {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 14px;
     width: 100%;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
 }
 
 .top-utility-row {
     display: grid;
-    grid-template-columns: 1fr 1.35fr 1fr;
+    grid-template-columns: 1fr 1.25fr 1fr;
     align-items: center;
     gap: 8px;
 }
@@ -262,8 +261,8 @@ main {
 
 #replay.dpad {
     display: grid;
-    grid-template-columns: 24px 34px 24px;
-    grid-template-rows: 22px 26px 22px;
+    grid-template-columns: 28px 38px 28px;
+    grid-template-rows: 24px 28px 24px;
     justify-content: center;
     align-items: center;
     gap: 2px;
@@ -271,9 +270,9 @@ main {
 
 .dpad-btn {
     border: 1px solid #121518;
-    background: linear-gradient(180deg, #4b5056 0%, #272b2f 100%);
-    color: #e6eaee;
-    font-size: 0.5rem;
+    background: linear-gradient(180deg, #51575e 0%, #272b2f 100%);
+    color: #eef2f6;
+    font-size: 0.62rem;
     cursor: pointer;
     box-shadow: 0 2px 3px rgba(0, 0, 0, 0.55);
 }
@@ -294,28 +293,28 @@ main {
 
 .side-pair-row {
     display: grid;
-    grid-template-columns: 1fr 1.35fr 1fr;
+    grid-template-columns: 1fr 1.25fr 1fr;
     gap: 8px;
-    margin-top: -14px;
+    align-items: end;
 }
 
 .side-col {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 16px;
 }
 
 .sci-grid-6 {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 12px 6px;
-    margin-top: 4px;
+    gap: 18px 6px;
+    margin-top: 2px;
 }
 
 .buttonarea2 {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 12px 6px;
+    gap: 18px 7px;
     width: 100%;
 }
 
@@ -329,74 +328,74 @@ main {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 5px;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .btn:hover { filter: brightness(1.08); }
 .btn:active { transform: translateY(1px); }
 
 .btn .main-label {
-    font-size: 0.65rem;
+    font-size: 0.74rem;
     white-space: nowrap;
+    letter-spacing: 0.2px;
 }
 
 .btn .shift-label {
     position: absolute;
-    top: -10px;
+    top: -13px;
     left: 1px;
-    font-size: 0.42rem;
+    font-size: 0.56rem;
     color: var(--shift-color);
     font-weight: 700;
     white-space: nowrap;
     pointer-events: none;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
 }
 
 .btn .alpha-label {
     position: absolute;
-    top: -10px;
+    top: -13px;
     right: 1px;
-    font-size: 0.42rem;
+    font-size: 0.56rem;
     color: var(--alpha-color);
     font-weight: 700;
     white-space: nowrap;
     pointer-events: none;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
 }
 
 .button3 {
     background: var(--btn-top-bg);
     color: var(--btn-top-text);
-    height: 28px;
+    height: 32px;
     padding: 0 6px;
 }
-
-.mod-btn .shift-label { color: var(--shift-color); }
-.mod-btn .alpha-label { color: var(--alpha-color); }
 
 .button1 {
     background: var(--btn-func-bg);
     color: var(--btn-func-text);
-    height: 30px;
+    height: 34px;
     padding: 0 4px;
 }
 
 .button2 {
     background: var(--btn-num-bg);
     color: var(--btn-num-text);
-    height: 36px;
+    height: 42px;
 }
 
 .button2 .main-label {
-    font-size: 0.95rem;
+    font-size: 1.08rem;
 }
 
 .button3.active-shift {
-    background: linear-gradient(180deg, #df9a36 0%, #b5761e 100%) !important;
+    background: linear-gradient(180deg, #f0a83e 0%, #b5761e 100%) !important;
     color: #16181a;
 }
 
 .button3.active-alpha {
-    background: linear-gradient(180deg, #46a8b0 0%, #2a7880 100%) !important;
+    background: linear-gradient(180deg, #4ec3cd 0%, #2a7880 100%) !important;
     color: #111516;
 }
 
