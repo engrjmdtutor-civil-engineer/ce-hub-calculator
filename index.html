@@ -75,14 +75,14 @@
 
             <div class="side-pair-row">
                 <div class="side-col">
-                    <button type="button" class="btn button1" data-action="apps">
-                        <span class="mod-label shift-label">Apps</span>
-                        <span class="main-label">Apps</span>
-                    </button>
+                    <div class="apps-frame">
+                        <span class="apps-label">Apps</span>
+                        <button type="button" class="btn button1" data-action="apps" aria-label="Apps"></button>
+                    </div>
                     <button type="button" class="btn button1" data-action="calc">
-                        <span class="mod-label shift-label">Solve =</span>
-                        <span class="mod-label alpha-label">;</span>
-                        <span class="main-label">CALC</span>
+                        <span class="mod-label shift-label">Solve</span>
+                        <span class="mod-label alpha-label">=</span>
+                        <span class="main-label italic">CALC</span>
                     </button>
                 </div>
                 <div aria-hidden="true"></div>
@@ -92,7 +92,7 @@
                         <span class="main-label">CONVT</span>
                     </button>
                     <button type="button" class="btn button1" data-action="eng">
-                        <span class="mod-label shift-label">∫□</span>
+                        <span class="mod-label shift-label">◀ENG</span>
                         <span class="mod-label alpha-label">i</span>
                         <span class="main-label">ENG</span>
                     </button>
@@ -101,61 +101,60 @@
 
             <div class="sci-grid-6">
                 <button type="button" class="btn button1" data-action="fraction">
-                    <span class="mod-label shift-label">•#</span>
-                    <span class="mod-label alpha-label">DEC</span>
-                    <span class="main-label">a/b</span>
+                    <span class="mod-label shift-label">▪÷▪</span>
+                    <span class="mod-label base-label">DEC</span>
+                    <span class="main-label">÷</span>
                 </button>
                 <button type="button" class="btn button1" data-action="sqrt">
-                    <span class="mod-label shift-label">∛</span>
-                    <span class="mod-label alpha-label">HEX</span>
-                    <span class="main-label">√□</span>
+                    <span class="mod-label shift-label">³√□</span>
+                    <span class="mod-label base-label">HEX</span>
+                    <span class="main-label">√<sub>□</sub></span>
                 </button>
                 <button type="button" class="btn button1" data-action="power">
-                    <span class="mod-label shift-label">x√</span>
-                    <span class="mod-label alpha-label">BIN</span>
-                    <span class="main-label">x^□</span>
+                    <span class="mod-label shift-label">⁴√□</span>
+                    <span class="mod-label base-label">BIN</span>
+                    <span class="main-label italic">x<sup>□</sup></span>
                 </button>
                 <button type="button" class="btn button1" data-action="square">
                     <span class="mod-label shift-label">x³</span>
-                    <span class="mod-label alpha-label">OCT</span>
-                    <span class="main-label">x²</span>
+                    <span class="mod-label base-label">OCT</span>
+                    <span class="main-label italic">x<sup>2</sup></span>
                 </button>
                 <button type="button" class="btn button1" data-action="log">
-                    <span class="mod-label shift-label">10²</span>
-                    <span class="mod-label alpha-label">log₁₀</span>
+                    <span class="mod-label shift-label">10<sup>□</sup></span>
+                    <span class="mod-label alpha-label">log</span>
                     <span class="main-label">log</span>
                 </button>
                 <button type="button" class="btn button1" data-action="ln">
-                    <span class="mod-label shift-label">e³</span>
-                    <span class="mod-label alpha-label">◀Blk</span>
+                    <span class="mod-label shift-label">e<sup>□</sup> ◀Blk</span>
                     <span class="main-label">ln</span>
                 </button>
 
                 <button type="button" class="btn button1" data-action="negate">
                     <span class="mod-label alpha-label">A</span>
-                    <span class="main-label">(−)</span>
+                    <span class="main-label">(-)</span>
                 </button>
                 <button type="button" class="btn button1" data-action="dms">
                     <span class="mod-label shift-label">PFact</span>
                     <span class="mod-label alpha-label">B</span>
-                    <span class="main-label">°,'"</span>
+                    <span class="main-label">° ′ ″</span>
                 </button>
                 <button type="button" class="btn button1" data-action="hyp">
                     <span class="mod-label alpha-label">C</span>
-                    <span class="main-label">hyp</span>
+                    <span class="main-label italic">hyp</span>
                 </button>
                 <button type="button" class="btn button1" data-action="sin">
-                    <span class="mod-label shift-label">sin⁻¹</span>
+                    <span class="mod-label shift-label">sin<sup>-1</sup></span>
                     <span class="mod-label alpha-label">D</span>
                     <span class="main-label">sin</span>
                 </button>
                 <button type="button" class="btn button1" data-action="cos">
-                    <span class="mod-label shift-label">cos⁻¹</span>
+                    <span class="mod-label shift-label">cos<sup>-1</sup></span>
                     <span class="mod-label alpha-label">E</span>
                     <span class="main-label">cos</span>
                 </button>
                 <button type="button" class="btn button1" data-action="tan">
-                    <span class="mod-label shift-label">tan⁻¹</span>
+                    <span class="mod-label shift-label">tan<sup>-1</sup></span>
                     <span class="mod-label alpha-label">F</span>
                     <span class="main-label">tan</span>
                 </button>
@@ -177,9 +176,9 @@
                     <span class="main-label">)</span>
                 </button>
                 <button type="button" class="btn button1" data-action="sd">
-                    <span class="mod-label shift-label">abc↔d/c</span>
+                    <span class="mod-label shift-label">a b/c ↔ d/c</span>
                     <span class="mod-label alpha-label">Y</span>
-                    <span class="main-label">F⇔D</span>
+                    <span class="main-label">F↔D</span>
                 </button>
                 <button type="button" class="btn button1" data-action="mplus">
                     <span class="mod-label shift-label">M-</span>
