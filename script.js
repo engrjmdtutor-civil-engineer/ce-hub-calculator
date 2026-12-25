@@ -1,4 +1,4 @@
-// ========== CE HUB - Cess 01 CALCULATOR ENGINE ==========
+// ========== CE HUB - Cess-01 CALCULATOR ENGINE ==========
 
 const display = document.getElementById('display');
 const casioText = document.getElementById('casiotext');
@@ -371,6 +371,17 @@ function nudgeCaret(delta) {
     display.setSelectionRange(next, next);
 }
 
+function getActiveNumericTarget() {
+    const raw = (justEvaluated && lastResultText ? lastResultText : expression).trim();
+    if (!raw) return NaN;
+    if (/^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(raw)) return Number(raw);
+    try {
+        return evaluateSafe(raw);
+    } catch (_) {
+        return NaN;
+    }
+}
+
 function handleButton(action, value) {
     if (action === 'shift') {
         shiftMode = !shiftMode;
@@ -394,14 +405,13 @@ function handleButton(action, value) {
 
     if (value !== undefined) {
         if (alphaMode) {
-            const alphaMap = { '.': 'i' };
-            if (alphaMap[value]) insertText(alphaMap[value]);
+            if (value === '.') insertText('i');
             resetModifiers();
             return;
         }
 
         if (shiftMode && value === '.') {
-            insertText('π');
+            insertText(String(Math.random()));
             resetModifiers();
             return;
         }
@@ -511,7 +521,7 @@ function handleButton(action, value) {
             break;
 
         case 'negate':
-            insertText(shiftMode ? 'A' : '(-');
+            insertText(shiftMode ? '^(-1)' : '(-');
             resetModifiers();
             break;
 
@@ -531,12 +541,12 @@ function handleButton(action, value) {
             break;
 
         case 'power':
-            insertText('^(' , true);
+            insertText(shiftMode ? '!' : '^(', true);
             resetModifiers();
             break;
 
         case 'sqrt':
-            insertText('√(');
+            insertText(shiftMode ? '∛(' : '√(');
             resetModifiers();
             break;
 
@@ -552,7 +562,6 @@ function handleButton(action, value) {
 
         case 'apps':
         case 'convt':
-            // Unassigned effect placeholder to preserve UI button fidelity
             resetModifiers();
             break;
 
@@ -582,7 +591,7 @@ function handleButton(action, value) {
             break;
 
         case 'sd': {
-            const target = justEvaluated && lastResultText ? lastResultText : expression;
+            const target = (justEvaluated && lastResultText ? lastResultText : expression).trim();
             if (!target) break;
 
             if (target.includes('/')) {
@@ -593,7 +602,7 @@ function handleButton(action, value) {
                     updateDisplay(expression);
                 } catch (_) {}
             } else {
-                const num = Number(target);
+                const num = getActiveNumericTarget();
                 if (Number.isFinite(num)) {
                     const frac = decimalToFraction(num);
                     if (frac && frac.den > 1) {
@@ -625,7 +634,7 @@ function handleButton(action, value) {
             break;
 
         case 'eng': {
-            const num = Number(justEvaluated && lastResultText ? lastResultText : expression);
+            const num = getActiveNumericTarget();
             if (Number.isFinite(num)) {
                 const engText = num.toExponential(3);
                 expression = engText;
