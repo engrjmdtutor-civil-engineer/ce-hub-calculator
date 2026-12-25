@@ -1,8 +1,6 @@
-// ========== CE HUB - Cess 01 CALCULATOR ENGINE ==========
-// Removed public API: setTheme / initTheme and #theme-toggle listener (no longer present in UI).
+// ========== CE HUB - Cess-01 CALCULATOR ENGINE ==========
 
 const display = document.getElementById('display');
-const displayKatex = document.getElementById('display-katex');
 const casioText = document.getElementById('casiotext');
 const shiftIndicator = document.getElementById('shift-indicator');
 const alphaIndicator = document.getElementById('alpha-indicator');
@@ -10,22 +8,44 @@ const hypIndicator = document.getElementById('hyp-indicator');
 const degIndicator = document.getElementById('deg-indicator');
 const radIndicator = document.getElementById('rad-indicator');
 const mIndicator = document.getElementById('m-indicator');
-
-const REFERENCE_EXPR = '\\int_{0}^{\\frac{\\pi}{4}} \\cos(x)^{-2}\\,dx';
-const REFERENCE_RESULT = '1';
+const themeToggle = document.getElementById('theme-toggle');
 
 let expression = '';
 let lastResultText = '';
 let justEvaluated = false;
-let showReferenceDemo = true;
 let answer = 0;
 let memory = 0;
 let shiftMode = false;
 let alphaMode = false;
-let degMode = false;
+let degMode = true;
 let hypMode = false;
 let history = [];
 let historyIndex = -1;
+
+// === THEME TOGGLE ===
+function setTheme(themeName) {
+    document.documentElement.setAttribute('data-theme', themeName);
+    try {
+        localStorage.setItem('calculator-theme', themeName);
+    } catch (_) {}
+}
+
+function initTheme() {
+    let savedTheme = 'midnight';
+    try {
+        savedTheme = localStorage.getItem('calculator-theme') || 'midnight';
+    } catch (_) {}
+    setTheme(savedTheme);
+}
+
+if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        setTheme(current === 'midnight' ? 'classic' : 'midnight');
+    });
+}
+
+initTheme();
 
 if (casioText) {
     setTimeout(() => {
@@ -55,75 +75,12 @@ function resetModifiers() {
     updateIndicators();
 }
 
-function expressionToLatex(expr) {
-    return expr
-        .replace(/×10\^\(/g, '\\times 10^{')
-        .replace(/×/g, '\\times ')
-        .replace(/÷/g, '\\div ')
-        .replace(/−/g, '-')
-        .replace(/π/g, '\\pi')
-        .replace(/√\(/g, '\\sqrt{')
-        .replace(/∛\(/g, '\\sqrt[3]{')
-        .replace(/sin\(/g, '\\sin(')
-        .replace(/cos\(/g, '\\cos(')
-        .replace(/tan\(/g, '\\tan(')
-        .replace(/log\(/g, '\\log(')
-        .replace(/ln\(/g, '\\ln(')
-        .replace(/²/g, '^{2}')
-        .replace(/³/g, '^{3}');
-}
-
-function renderKatexDisplay(exprLatex, resultLatex = '') {
-    if (!displayKatex) return;
-
-    if (typeof window.katex === 'undefined') {
-        displayKatex.innerHTML = `<div class="katex-plain">${resultLatex ? `${exprLatex}\n= ${resultLatex}` : exprLatex}</div>`;
-        return;
-    }
-
-    const exprHtml = `<div class="katex-expr" id="katex-expr-node"></div>`;
-    const resultHtml = resultLatex ? `<div class="katex-result" id="katex-result-node"></div>` : '';
-    displayKatex.innerHTML = exprHtml + resultHtml;
-
-    try {
-        window.katex.render(exprLatex, document.getElementById('katex-expr-node'), {
-            throwOnError: false,
-            displayMode: true
-        });
-        if (resultLatex) {
-            window.katex.render(resultLatex, document.getElementById('katex-result-node'), {
-                throwOnError: false,
-                displayMode: false
-            });
-        }
-    } catch (_) {
-        displayKatex.innerHTML = `<div class="katex-plain">${resultLatex ? `${exprLatex}\n= ${resultLatex}` : exprLatex}</div>`;
-    }
-}
-
 function updateDisplay(overrideText = null) {
     if (overrideText !== null) {
         display.value = overrideText;
-        if (overrideText === 'Math ERROR' || overrideText === 'Syntax ERROR') {
-            renderKatexDisplay(`\\text{${overrideText}}`);
-        } else if (overrideText.includes('\n= ')) {
-            const [exprPart, resPart] = overrideText.split('\n= ');
-            renderKatexDisplay(expressionToLatex(exprPart), expressionToLatex(resPart));
-        } else {
-            renderKatexDisplay(expressionToLatex(overrideText));
-        }
         return;
     }
-
-    if (expression === '' && showReferenceDemo) {
-        display.value = '0';
-        renderKatexDisplay(REFERENCE_EXPR, REFERENCE_RESULT);
-        return;
-    }
-
-    const current = expression === '' ? '0' : expression;
-    display.value = current;
-    renderKatexDisplay(expressionToLatex(current));
+    display.value = expression === '' ? '0' : expression;
 }
 
 function toRadians(deg) {
@@ -180,11 +137,9 @@ function formatResult(value) {
     if (Math.abs(value) > 1e10 || (Math.abs(value) < 1e-6 && value !== 0)) {
         return value.toExponential(6);
     }
-    const rounded = Number(value.toPrecision(12));
-    return String(rounded);
+    return String(Number(value.toPrecision(12)));
 }
 
-// === SAFE TOKENIZER & RECURSIVE-DESCENT PARSER ===
 function normalizeExpression(expr) {
     return expr
         .replace(/×10\^\(/g, '*10^(')
@@ -270,8 +225,7 @@ function evaluateSafe(rawExpr) {
         let value = parseUnary();
         if (peek() && peek().type === 'op' && peek().value === '^') {
             consume();
-            const exp = parsePower();
-            value = Math.pow(value, exp);
+            value = Math.pow(value, parsePower());
         }
         return value;
     }
@@ -306,9 +260,7 @@ function evaluateSafe(rawExpr) {
         if (tok.type === 'op' && tok.value === '(') {
             consume();
             const val = parseExpr();
-            if (!peek() || peek().type !== 'op' || peek().value !== ')') {
-                throw new Error('Syntax');
-            }
+            if (!peek() || peek().type !== 'op' || peek().value !== ')') throw new Error('Syntax');
             consume();
             return val;
         }
@@ -322,9 +274,7 @@ function evaluateSafe(rawExpr) {
             if (name === 'ans') return answer;
             if (name === 'mem') return memory;
 
-            if (!peek() || peek().type !== 'op' || peek().value !== '(') {
-                throw new Error('Syntax');
-            }
+            if (!peek() || peek().type !== 'op' || peek().value !== '(') throw new Error('Syntax');
             consume();
             const args = [];
             if (!(peek() && peek().type === 'op' && peek().value === ')')) {
@@ -334,14 +284,10 @@ function evaluateSafe(rawExpr) {
                     args.push(parseExpr());
                 }
             }
-            if (!peek() || peek().type !== 'op' || peek().value !== ')') {
-                throw new Error('Syntax');
-            }
+            if (!peek() || peek().type !== 'op' || peek().value !== ')') throw new Error('Syntax');
             consume();
 
-            const a = args[0];
-            const b = args[1];
-
+            const [a, b] = args;
             switch (name) {
                 case '√': return Math.sqrt(a);
                 case '∛': return Math.cbrt(a);
@@ -374,7 +320,6 @@ function evaluateSafe(rawExpr) {
 function evaluate() {
     if (!expression.trim()) return;
 
-    showReferenceDemo = false;
     history.push(expression);
     historyIndex = history.length;
 
@@ -397,7 +342,6 @@ function evaluate() {
 }
 
 function insertText(text, isOperator = false) {
-    showReferenceDemo = false;
     if (justEvaluated) {
         expression = isOperator && lastResultText && lastResultText !== 'Error'
             ? `${lastResultText}${text}`
@@ -471,7 +415,6 @@ function handleButton(action, value) {
             expression = '';
             lastResultText = '';
             justEvaluated = false;
-            showReferenceDemo = true;
             answer = 0;
             memory = 0;
             resetModifiers();
@@ -479,27 +422,22 @@ function handleButton(action, value) {
             break;
 
         case 'ac':
-        case 'ca':
             expression = '';
             lastResultText = '';
             justEvaluated = false;
-            showReferenceDemo = false;
             resetModifiers();
             updateDisplay();
             break;
 
         case 'del':
-            showReferenceDemo = false;
             justEvaluated = false;
             expression = expression.slice(0, -1);
             resetModifiers();
             updateDisplay();
             break;
 
-        case 'replay':
         case 'replay-up':
             if (history.length > 0) {
-                showReferenceDemo = false;
                 historyIndex = Math.max(0, historyIndex - 1);
                 expression = history[historyIndex];
                 justEvaluated = false;
@@ -510,7 +448,6 @@ function handleButton(action, value) {
 
         case 'replay-down':
             if (history.length > 0) {
-                showReferenceDemo = false;
                 historyIndex = Math.min(history.length - 1, historyIndex + 1);
                 expression = history[historyIndex];
                 justEvaluated = false;
