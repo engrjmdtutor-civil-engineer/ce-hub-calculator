@@ -135,6 +135,7 @@ function normalizeExpression(expr) {
         .replace(/×/g, '*')
         .replace(/÷/g, '/')
         .replace(/−/g, '-')
+        .replace(/\^\(-1\)/g, '^(-1)')
         .replace(/²/g, '^2')
         .replace(/³/g, '^3')
         .replace(/π/g, 'pi')
@@ -384,13 +385,13 @@ const actionHandlers = {
     },
     exp: () => insertText(state.alpha ? 'e' : state.shift ? 'π' : '×10^('),
     negate: () => insertText(state.shift ? '^(-1)' : '(-'),
-    lparen: () => insertText('('),
-    rparen: () => insertText(')'),
+    lparen: () => insertText(state.shift ? '/100' : '('),
+    rparen: () => insertText(state.alpha ? 'X' : state.shift ? ',' : ')'),
     square: () => insertText(state.shift ? '³' : '²', true),
-    power: () => insertText(state.shift ? '!' : '^(', true),
+    power: () => insertText(state.shift ? '^(1/4)' : '^(', true),
     sqrt: () => insertText(state.shift ? '∛(' : '√('),
     abs: () => insertText('abs('),
-    fraction: () => insertText('/'),
+    fraction: () => insertText('÷', true),
     log: () => insertText(state.shift ? '10^(' : 'log('),
     ln: () => insertText(state.shift ? 'e^(' : 'ln('),
     sin: () => insertText(trigAction('sin')),
@@ -420,6 +421,7 @@ const actionHandlers = {
         else insertText('M');
     },
     eng: () => {
+        if (state.alpha) { insertText('i'); return; }
         const num = getActiveNumericTarget();
         if (Number.isFinite(num)) {
             const text = num.toExponential(3);
