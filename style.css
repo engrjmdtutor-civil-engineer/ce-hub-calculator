@@ -199,16 +199,29 @@ main {
     font-weight: 700;
 }
 
+.katex-display-layer {
+    min-height: 30px;
+    color: var(--display-text);
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 2px;
+    font-size: 1.02rem;
+}
+
+.katex-display-layer .katex {
+    color: var(--display-text);
+}
+
 .display {
     background: transparent;
     border: none;
     width: 100%;
-    min-height: 68px;
+    min-height: 44px;
     resize: none;
     font-family: 'Share Tech Mono', monospace;
-    font-size: 1.28rem;
+    font-size: 1.12rem;
     color: var(--display-text);
-    line-height: 1.32;
+    line-height: 1.28;
     cursor: default;
 }
 
