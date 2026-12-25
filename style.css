@@ -4,28 +4,31 @@
     --bg-body-glow-1: transparent;
     --bg-body-glow-2: transparent;
 
-    --calc-body-bg: linear-gradient(180deg, rgba(58, 63, 68, 0.92) 0%, rgba(36, 40, 44, 0.95) 55%, rgba(22, 25, 28, 0.98) 100%);
-    --calc-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
-    --calc-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 22%, transparent 60%);
+    --calc-body-bg: linear-gradient(180deg, rgba(64, 69, 73, 0.94) 0%, rgba(39, 43, 47, 0.97) 52%, rgba(23, 26, 29, 0.99) 100%);
+    --calc-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --calc-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 20%, transparent 60%);
 
-    --display-bg: linear-gradient(180deg, #c6cbbd 0%, #b7bca9 100%);
-    --display-text: #1c1f1a;
+    --display-bg: linear-gradient(180deg, #c5cab9 0%, #b3b8a6 100%);
+    --display-text: #1b1e19;
 
-    --btn-top-bg: linear-gradient(180deg, #52575c 0%, #3a3f44 100%);
-    --btn-top-text: #eef1f4;
+    --btn-top-bg: linear-gradient(180deg, #54595e 0%, #383d42 100%);
+    --btn-top-text: #f0f3f6;
 
-    --btn-func-bg: linear-gradient(180deg, #b8bcc0 0%, #999ea3 100%);
-    --btn-func-text: #1c1f22;
+    --btn-func-bg: linear-gradient(180deg, #a8adb2 0%, #83898f 100%);
+    --btn-func-text: #1a1d20;
 
-    --btn-num-bg: linear-gradient(180deg, #cfd2d4 0%, #b4b8bc 100%);
-    --btn-num-text: #1b1d1f;
+    --btn-num-bg: linear-gradient(180deg, #d4d7d9 0%, #b3b7bb 100%);
+    --btn-num-text: #191b1d;
 
-    --btn-accent-bg: linear-gradient(180deg, #d88d7c 0%, #bd7262 100%);
-    --btn-exe-bg: linear-gradient(180deg, #cfd2d4 0%, #b4b8bc 100%);
+    --btn-accent-bg: linear-gradient(180deg, #d96552 0%, #b84a39 100%);
+    --btn-exe-bg: linear-gradient(180deg, #cfd3d6 0%, #aeb3b8 100%);
 
-    --brand-color: #e6eaee;
-    --subtext-color: #aeb5bc;
-    --accent-text: #d6dde3;
+    --shift-color: #df9a36;
+    --alpha-color: #46a8b0;
+
+    --brand-color: #edf1f4;
+    --subtext-color: #b4bbc2;
+    --accent-text: #dce2e7;
 }
 
 [data-theme="classic"] {
@@ -51,6 +54,9 @@
 
     --btn-accent-bg: linear-gradient(180deg, #f08040 0%, #d06020 100%);
     --btn-exe-bg: linear-gradient(180deg, #3070a0 0%, #205080 100%);
+
+    --shift-color: #e69d35;
+    --alpha-color: #46a8b0;
 
     --brand-color: #f0f0f0;
     --subtext-color: #b0b8bc;
@@ -85,10 +91,10 @@ main {
     flex-direction: column;
     align-items: center;
     background: var(--calc-body-bg);
-    border: 3px solid #16191c;
+    border: 3px solid #14171a;
     box-shadow: var(--calc-shadow),
-                inset 0 1px 2px rgba(255, 255, 255, 0.16),
-                inset 0 -3px 8px rgba(0, 0, 0, 0.45);
+                inset 0 1px 2px rgba(255, 255, 255, 0.18),
+                inset 0 -4px 10px rgba(0, 0, 0, 0.5);
     border-radius: 16px 16px 26px 26px;
     width: 320px;
     max-width: 100%;
@@ -127,7 +133,7 @@ main::before {
     font-size: 1rem;
     color: var(--brand-color);
     letter-spacing: 1.5px;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
 }
 
 .model {
@@ -200,18 +206,18 @@ main::before {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 2px;
-    border: 2px solid #14171a;
+    border: 2px solid #131618;
     border-radius: 4px;
     padding: 2px;
-    background: #3a2a26;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+    background: #362723;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
     width: 72%;
     justify-self: center;
     margin-top: 4px;
 }
 
 .solar div {
-    background: linear-gradient(180deg, #5e443d 0%, #442f2a 50%, #5e443d 100%);
+    background: linear-gradient(180deg, #5d433c 0%, #3f2c27 50%, #5d433c 100%);
     border-radius: 1px;
     height: 15px;
 }
@@ -224,12 +230,12 @@ main::before {
 
 .display-container {
     background: var(--display-bg);
-    border: 3px solid #1a1d20;
+    border: 3px solid #181b1e;
     border-radius: 6px;
     padding: 8px 10px;
     box-shadow:
-        inset 0 2px 6px rgba(0, 0, 0, 0.35),
-        0 1px 0 rgba(255, 255, 255, 0.12);
+        inset 0 3px 8px rgba(0, 0, 0, 0.38),
+        0 1px 0 rgba(255, 255, 255, 0.14);
     position: relative;
     min-height: 86px;
     transition: background 0.3s ease;
@@ -262,7 +268,7 @@ main::before {
 }
 
 .indicator.shift { color: #9c5b00; }
-.indicator.alpha { color: #1d5fa3; }
+.indicator.alpha { color: #1a6d75; }
 .indicator.hyp { color: #2d6a4f; }
 .indicator.deg, .indicator.rad { color: #1c1f1a; }
 
@@ -331,11 +337,11 @@ main::before {
 }
 
 .dpad-btn {
-    border: 1px solid #16191c;
-    background: linear-gradient(180deg, #4b5055 0%, #2d3135 100%);
+    border: 1px solid #14171a;
+    background: linear-gradient(180deg, #4b5056 0%, #2a2e33 100%);
     color: #e6eaee;
     cursor: pointer;
-    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .dpad-up {
@@ -343,7 +349,7 @@ main::before {
     grid-row: 1;
     width: 22px;
     height: 15px;
-    border-radius: 8px 8px 3px 3px;
+    border-radius: 7px 7px 3px 3px;
 }
 
 .dpad-down {
@@ -351,7 +357,7 @@ main::before {
     grid-row: 3;
     width: 22px;
     height: 15px;
-    border-radius: 3px 3px 8px 8px;
+    border-radius: 3px 3px 7px 7px;
 }
 
 .dpad-left {
@@ -359,7 +365,7 @@ main::before {
     grid-row: 2;
     width: 15px;
     height: 22px;
-    border-radius: 8px 3px 3px 8px;
+    border-radius: 7px 3px 3px 7px;
 }
 
 .dpad-right {
@@ -367,7 +373,7 @@ main::before {
     grid-row: 2;
     width: 15px;
     height: 22px;
-    border-radius: 3px 8px 8px 3px;
+    border-radius: 3px 7px 7px 3px;
 }
 
 .dpad-center {
@@ -375,8 +381,8 @@ main::before {
     grid-row: 2;
     width: 100%;
     height: 100%;
-    border-radius: 6px;
-    background: linear-gradient(180deg, #5d6369 0%, #3b4045 100%);
+    border-radius: 5px;
+    background: linear-gradient(180deg, #5d636a 0%, #383d42 100%);
     color: #eef1f4;
     font-size: 0.42rem;
     font-weight: 700;
@@ -388,7 +394,7 @@ main::before {
 
 .btn {
     position: relative;
-    border: 1px solid #1e2226;
+    border: 1px solid #1b1f23;
     cursor: pointer;
     font-family: 'Segoe UI', sans-serif;
     font-weight: 600;
@@ -398,10 +404,10 @@ main::before {
     align-items: center;
     justify-content: center;
     line-height: 1.05;
-    border-radius: 5px;
+    border-radius: 4px;
     box-shadow:
-        0 2px 0 rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        0 2px 0 rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .btn:hover {
@@ -423,7 +429,7 @@ main::before {
     top: -8px;
     left: 1px;
     font-size: 0.38rem;
-    color: #d6963a;
+    color: var(--shift-color);
     font-weight: 700;
     white-space: nowrap;
 }
@@ -433,7 +439,7 @@ main::before {
     top: -8px;
     right: 1px;
     font-size: 0.38rem;
-    color: #4895d8;
+    color: var(--alpha-color);
     font-weight: 700;
     white-space: nowrap;
 }
@@ -451,7 +457,7 @@ main::before {
 .button3 {
     background: var(--btn-top-bg);
     color: var(--btn-top-text);
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
 }
 
 .button2 {
@@ -467,11 +473,11 @@ main::before {
 }
 
 .button3.active-shift {
-    background: linear-gradient(180deg, #d6963a 0%, #b5761e 100%) !important;
+    background: linear-gradient(180deg, #df9a36 0%, #b5761e 100%) !important;
 }
 
 .button3.active-alpha {
-    background: linear-gradient(180deg, #4895d8 0%, #2a6fa8 100%) !important;
+    background: linear-gradient(180deg, #46a8b0 0%, #2a7880 100%) !important;
 }
 
 #ac {
