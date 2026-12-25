@@ -224,7 +224,7 @@ function evaluateSafe(rawExpr) {
         let value = parseUnary();
         if (peek() && peek().type === 'op' && peek().value === '^') {
             consume();
-            const exp = parsePower(); // right-associative
+            const exp = parsePower();
             value = Math.pow(value, exp);
         }
         return value;
@@ -279,7 +279,7 @@ function evaluateSafe(rawExpr) {
             if (!peek() || peek().type !== 'op' || peek().value !== '(') {
                 throw new Error('Syntax');
             }
-            consume(); // '('
+            consume();
             const args = [];
             if (!(peek() && peek().type === 'op' && peek().value === ')')) {
                 args.push(parseExpr());
@@ -291,7 +291,7 @@ function evaluateSafe(rawExpr) {
             if (!peek() || peek().type !== 'op' || peek().value !== ')') {
                 throw new Error('Syntax');
             }
-            consume(); // ')'
+            consume();
 
             const a = args[0];
             const b = args[1];
@@ -359,6 +359,13 @@ function insertText(text, isOperator = false) {
         expression += text;
     }
     updateDisplay();
+}
+
+function nudgeCaret(delta) {
+    display.focus();
+    const start = display.selectionStart ?? display.value.length;
+    const next = Math.max(0, Math.min(display.value.length, start + delta));
+    display.setSelectionRange(next, next);
 }
 
 function handleButton(action, value) {
@@ -455,7 +462,12 @@ function handleButton(action, value) {
             break;
 
         case 'replay-left':
+            nudgeCaret(-1);
+            resetModifiers();
+            break;
+
         case 'replay-right':
+            nudgeCaret(1);
             resetModifiers();
             break;
 
