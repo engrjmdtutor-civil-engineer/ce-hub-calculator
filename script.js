@@ -1,6 +1,7 @@
 // ========== CE HUB - Cess-01 CALCULATOR ENGINE ==========
 
 const display = document.getElementById('display');
+const katexDisplay = document.getElementById('katex-display');
 const casioText = document.getElementById('casiotext');
 const shiftIndicator = document.getElementById('shift-indicator');
 const alphaIndicator = document.getElementById('alpha-indicator');
@@ -54,6 +55,37 @@ if (casioText) {
     }, 2500);
 }
 
+function toKatexLatex(raw) {
+    if (!raw || raw.endsWith('ERROR')) return '';
+    const cleaned = raw
+        .replace(/×10\^\(/g, '\\cdot 10^{')
+        .replace(/×/g, '\\times ')
+        .replace(/÷/g, '\\div ')
+        .replace(/−/g, '-')
+        .replace(/π/g, '\\pi ')
+        .replace(/√\(/g, '\\sqrt{')
+        .replace(/∛\(/g, '\\sqrt[3]{')
+        .replace(/\^\(-1\)/g, '^{-1}');
+    return cleaned;
+}
+
+function renderKatexDisplay(text) {
+    if (!katexDisplay) return;
+    if (typeof window.katex === 'undefined' || !text || text.endsWith('ERROR')) {
+        katexDisplay.textContent = '';
+        return;
+    }
+    const latex = toKatexLatex(text);
+    try {
+        window.katex.render(latex, katexDisplay, {
+            throwOnError: false,
+            displayMode: false
+        });
+    } catch (_) {
+        katexDisplay.textContent = '';
+    }
+}
+
 function updateIndicators() {
     shiftIndicator.classList.toggle('active', shiftMode);
     alphaIndicator.classList.toggle('active', alphaMode);
@@ -76,11 +108,9 @@ function resetModifiers() {
 }
 
 function updateDisplay(overrideText = null) {
-    if (overrideText !== null) {
-        display.value = overrideText;
-        return;
-    }
-    display.value = expression === '' ? '0' : expression;
+    const text = overrideText !== null ? overrideText : (expression === '' ? '0' : expression);
+    display.value = text;
+    renderKatexDisplay(text);
 }
 
 function toRadians(deg) {
