@@ -20,9 +20,11 @@
                     <p class="brand">CE Hub</p>
                     <p class="model">Cess-01</p>
                 </div>
-                <button id="theme-toggle" type="button" class="theme-btn" title="Change Theme" aria-label="Change Theme">
-                    <i class="icon-settings" aria-hidden="true"></i>
-                </button>
+                <div class="header-right">
+                    <button id="theme-toggle" type="button" class="theme-btn" title="Change Theme" aria-label="Change Theme">
+                        <i class="icon-settings" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -57,11 +59,11 @@
                 </div>
 
                 <div id="replay" class="dpad" aria-label="Directional pad">
-                    <button type="button" class="dpad-btn dpad-up" data-action="replay-up" aria-label="Up">▲</button>
-                    <button type="button" class="dpad-btn dpad-left" data-action="replay-left" aria-label="Left">◀</button>
+                    <button type="button" class="dpad-btn dpad-up" data-action="replay-up" aria-label="Move up">▲</button>
+                    <button type="button" class="dpad-btn dpad-left" data-action="replay-left" aria-label="Move left">◀</button>
                     <div class="dpad-hub" aria-hidden="true"></div>
-                    <button type="button" class="dpad-btn dpad-right" data-action="replay-right" aria-label="Right">▶</button>
-                    <button type="button" class="dpad-btn dpad-down" data-action="replay-down" aria-label="Down">▼</button>
+                    <button type="button" class="dpad-btn dpad-right" data-action="replay-right" aria-label="Move right">▶</button>
+                    <button type="button" class="dpad-btn dpad-down" data-action="replay-down" aria-label="Move down">▼</button>
                 </div>
 
                 <div class="sys-group">
@@ -83,10 +85,11 @@
                     </button>
                     <button type="button" class="btn button1" data-action="calc">
                         <span class="shift-label">Solve =</span>
+                        <span class="alpha-label">;</span>
                         <span class="main-label">CALC</span>
                     </button>
                 </div>
-                <div class="dpad-spacer" aria-hidden="true"></div>
+                <div aria-hidden="true"></div>
                 <div class="side-col">
                     <button type="button" class="btn button1" data-action="convt">
                         <span class="shift-label">C-VALUE</span>
@@ -94,7 +97,7 @@
                     </button>
                     <button type="button" class="btn button1" data-action="eng">
                         <span class="shift-label">∫□</span>
-                        <span class="alpha-label">ENG</span>
+                        <span class="alpha-label">i</span>
                         <span class="main-label">ENG</span>
                     </button>
                 </div>
@@ -102,18 +105,15 @@
 
             <div class="sci-grid-6">
                 <button type="button" class="btn button1" data-action="fraction">
-                    <span class="shift-label">•#</span>
-                    <span class="alpha-label">DEC</span>
+                    <span class="shift-label">•# DEC</span>
                     <span class="main-label">a/b</span>
                 </button>
                 <button type="button" class="btn button1" data-action="sqrt">
-                    <span class="shift-label">∛</span>
-                    <span class="alpha-label">HEX</span>
+                    <span class="shift-label">∛ HEX</span>
                     <span class="main-label">√□</span>
                 </button>
                 <button type="button" class="btn button1" data-action="power">
-                    <span class="shift-label">x!</span>
-                    <span class="alpha-label">BIN</span>
+                    <span class="shift-label">x√ BIN</span>
                     <span class="main-label">x□</span>
                 </button>
                 <button type="button" class="btn button1" data-action="square">
@@ -128,12 +128,12 @@
                 </button>
                 <button type="button" class="btn button1" data-action="ln">
                     <span class="shift-label">e³</span>
-                    <span class="alpha-label">Blk</span>
+                    <span class="alpha-label">◀Blk</span>
                     <span class="main-label">ln</span>
                 </button>
 
                 <button type="button" class="btn button1" data-action="negate">
-                    <span class="shift-label">A</span>
+                    <span class="alpha-label">A</span>
                     <span class="main-label">(−)</span>
                 </button>
                 <button type="button" class="btn button1" data-action="dms">
@@ -173,15 +173,15 @@
                     <span class="main-label">(</span>
                 </button>
                 <button type="button" class="btn button1" data-action="rparen">
-                    <span class="alpha-label">Y</span>
+                    <span class="shift-label">⅑</span>
                     <span class="main-label">)</span>
                 </button>
                 <button type="button" class="btn button1" data-action="sd">
-                    <span class="shift-label">X abc↔d/c</span>
+                    <span class="shift-label">X abc↔d/c Y</span>
                     <span class="main-label">F⇔D</span>
                 </button>
                 <button type="button" class="btn button1" data-action="mplus">
-                    <span class="shift-label">M−</span>
+                    <span class="shift-label">M-</span>
                     <span class="alpha-label">M</span>
                     <span class="main-label">M+</span>
                 </button>
@@ -203,7 +203,7 @@
                 <span class="shift-label">Insert</span>
                 <span class="main-label">DEL</span>
             </button>
-            <button type="button" class="btn button2" id="ac" data-action="ca">
+            <button type="button" class="btn button2" id="ac" data-action="ac">
                 <span class="shift-label">OFF</span>
                 <span class="main-label">CA</span>
             </button>
