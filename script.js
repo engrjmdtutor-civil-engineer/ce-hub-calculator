@@ -38,17 +38,21 @@ function initTheme() {
     setTheme(savedTheme);
 }
 
-themeToggle.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme');
-    setTheme(current === 'midnight' ? 'classic' : 'midnight');
-});
+if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        setTheme(current === 'midnight' ? 'classic' : 'midnight');
+    });
+}
 
 initTheme();
 
-setTimeout(() => {
-    casioText.classList.add('hidden');
-    updateDisplay();
-}, 2500);
+if (casioText) {
+    setTimeout(() => {
+        casioText.classList.add('hidden');
+        updateDisplay();
+    }, 2500);
+}
 
 function updateIndicators() {
     shiftIndicator.classList.toggle('active', shiftMode);
@@ -146,7 +150,6 @@ function normalizeExpression(expr) {
         .replace(/−/g, '-')
         .replace(/²/g, '^2')
         .replace(/³/g, '^3')
-        .replace(/logₐ\(10,/g, 'log10(')
         .replace(/π/g, 'pi')
         .replace(/Ans/g, 'ans')
         .replace(/M/g, 'mem');
@@ -299,7 +302,7 @@ function evaluateSafe(rawExpr) {
             switch (name) {
                 case '√': return Math.sqrt(a);
                 case '∛': return Math.cbrt(a);
-                case 'log10': return Math.log10(a);
+                case 'abs': return Math.abs(a);
                 case 'log': return Math.log10(a);
                 case 'ln': return Math.log(a);
                 case 'sin': return Math.sin(degMode ? toRadians(a) : a);
@@ -391,12 +394,7 @@ function handleButton(action, value) {
 
     if (value !== undefined) {
         if (alphaMode) {
-            const alphaMap = {
-                '7': 'N', '8': 'O', '9': 'P',
-                '4': 'Q', '5': 'R', '6': 'S',
-                '1': 'V', '2': 'W', '3': 'Z',
-                '0': 'θ', '.': 'r'
-            };
+            const alphaMap = { '.': 'i' };
             if (alphaMap[value]) insertText(alphaMap[value]);
             resetModifiers();
             return;
@@ -508,12 +506,12 @@ function handleButton(action, value) {
             break;
 
         case 'exp':
-            insertText(shiftMode ? 'π' : '×10^(');
+            insertText(alphaMode ? 'e' : shiftMode ? 'π' : '×10^(');
             resetModifiers();
             break;
 
         case 'negate':
-            insertText('(-');
+            insertText(shiftMode ? 'A' : '(-');
             resetModifiers();
             break;
 
@@ -533,12 +531,28 @@ function handleButton(action, value) {
             break;
 
         case 'power':
-            insertText(shiftMode ? '^(-1)' : '^(', true);
+            insertText('^(' , true);
             resetModifiers();
             break;
 
         case 'sqrt':
-            insertText(shiftMode ? '∛(' : '√(');
+            insertText('√(');
+            resetModifiers();
+            break;
+
+        case 'abs':
+            insertText('abs(');
+            resetModifiers();
+            break;
+
+        case 'fraction':
+            insertText('/');
+            resetModifiers();
+            break;
+
+        case 'apps':
+        case 'convt':
+            // Unassigned effect placeholder to preserve UI button fidelity
             resetModifiers();
             break;
 
@@ -564,16 +578,6 @@ function handleButton(action, value) {
 
         case 'tan':
             insertText(shiftMode ? 'atan(' : hypMode ? 'tanh(' : 'tan(');
-            resetModifiers();
-            break;
-
-        case 'x-1':
-            insertText(shiftMode ? '!' : '^(-1)', true);
-            resetModifiers();
-            break;
-
-        case 'logbase':
-            insertText(shiftMode ? '√(' : 'logₐ(10,');
             resetModifiers();
             break;
 
@@ -633,19 +637,9 @@ function handleButton(action, value) {
         }
 
         case 'mode':
-            degMode = !degMode;
-            updateIndicators();
-            resetModifiers();
-            break;
-
         case 'dms':
             degMode = !degMode;
             updateIndicators();
-            resetModifiers();
-            break;
-
-        case 'integral':
-            insertText('√(');
             resetModifiers();
             break;
     }
