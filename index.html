@@ -28,7 +28,7 @@
                 </div>
             </div>
             <div class="solar" aria-hidden="true">
-                <div></div><div></div><div></div><div></div>
+                <div></div><div></div><div></div>
             </div>
         </section>
 
@@ -52,16 +52,25 @@
         </div>
 
         <section class="buttonarea1" aria-label="Scientific functions">
-            <button id="replay" type="button" class="btn" data-action="replay" title="Replay history">
-                <span class="main-label">REPLAY</span>
-            </button>
+            <div id="replay" class="dpad" aria-label="Replay and directional pad">
+                <button type="button" class="dpad-btn dpad-up" data-action="replay-up" aria-label="Previous history"></button>
+                <button type="button" class="dpad-btn dpad-left" data-action="replay-left" aria-label="Move left"></button>
+                <button type="button" class="btn dpad-center" data-action="replay" title="Replay history">
+                    <span class="main-label">REPLAY</span>
+                </button>
+                <button type="button" class="dpad-btn dpad-right" data-action="replay-right" aria-label="Move right"></button>
+                <button type="button" class="dpad-btn dpad-down" data-action="replay-down" aria-label="Next history"></button>
+            </div>
             <button type="button" class="btn button3" data-action="shift">
+                <span class="shift-label">SHIFT</span>
                 <span class="main-label">SHIFT</span>
             </button>
             <button type="button" class="btn button3" data-action="alpha">
+                <span class="alpha-label">ALPHA</span>
                 <span class="main-label">ALPHA</span>
             </button>
             <button type="button" class="btn button3" data-action="mode">
+                <span class="shift-label">SET-UP</span>
                 <span class="main-label">MODE</span>
             </button>
             <button type="button" class="btn button3" data-action="on">
@@ -69,7 +78,7 @@
             </button>
 
             <button type="button" class="btn button1" data-action="calc">
-                <span class="shift-label">ANS</span>
+                <span class="shift-label">SOLVE</span>
                 <span class="main-label">CALC</span>
             </button>
             <button type="button" class="btn button1" data-action="integral">
@@ -161,7 +170,7 @@
                 <span class="main-label">)</span>
             </button>
             <button type="button" class="btn button1" data-action="sd">
-                <span class="shift-label">▶DEC</span>
+                <span class="shift-label">F⇔D</span>
                 <span class="main-label">S⇔D</span>
             </button>
             <button type="button" class="btn button1" data-action="mplus">
@@ -182,15 +191,17 @@
                 <span class="main-label">8</span>
             </button>
             <button type="button" class="btn button2" data-value="9">
-                <span class="shift-label">HEX</span>
+                <span class="shift-label">CLR</span>
                 <span class="alpha-label">P</span>
                 <span class="main-label">9</span>
             </button>
             <button type="button" class="btn button2" id="del" data-action="del">
+                <span class="shift-label">INS</span>
                 <span class="main-label">DEL</span>
             </button>
             <button type="button" class="btn button2" id="ac" data-action="ac">
-                <span class="main-label">AC</span>
+                <span class="shift-label">OFF</span>
+                <span class="main-label">CA</span>
             </button>
 
             <button type="button" class="btn button2" data-value="4">
@@ -229,35 +240,32 @@
                 <span class="main-label">3</span>
             </button>
             <button type="button" class="btn button2" data-action="add">
-                <span class="alpha-label">+</span>
+                <span class="shift-label">Pol</span>
                 <span class="main-label">+</span>
             </button>
             <button type="button" class="btn button2" data-action="sub">
-                <span class="alpha-label">−</span>
+                <span class="shift-label">Rec</span>
                 <span class="main-label">−</span>
             </button>
 
             <button type="button" class="btn button2" data-value="0">
-                <span class="shift-label">Ran#</span>
-                <span class="alpha-label">θ</span>
+                <span class="shift-label">ROUND</span>
                 <span class="main-label">0</span>
             </button>
             <button type="button" class="btn button2" data-value=".">
-                <span class="shift-label">π</span>
-                <span class="alpha-label">r</span>
+                <span class="shift-label">Ran#</span>
                 <span class="main-label">.</span>
             </button>
             <button type="button" class="btn button2" data-action="exp">
-                <span class="shift-label">e</span>
-                <span class="alpha-label">i</span>
-                <span class="main-label">×10ˣ</span>
+                <span class="shift-label">π</span>
+                <span class="main-label">EXP</span>
             </button>
             <button type="button" class="btn button2" data-action="ans">
                 <span class="shift-label">DRG▶</span>
                 <span class="main-label">Ans</span>
             </button>
             <button type="button" class="btn button2" data-action="equals">
-                <span class="main-label">EXE</span>
+                <span class="main-label">=</span>
             </button>
         </section>
     </main>
