@@ -4,16 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CE HUB - Cess 01</title>
+    <title>CE Hub — Cess-01</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="style.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 </head>
 
 <body>
-    <div class="ambient"></div>
-
     <main>
         <section class="heading">
             <div class="solar" aria-hidden="true">
@@ -21,11 +17,12 @@
             </div>
             <div class="brand-row">
                 <div class="brand-container">
-                    <p class="brand">Canon</p>
+                    <p class="brand">CE Hub</p>
+                    <p class="model">Cess-01</p>
                 </div>
-                <div class="model-container">
-                    <p class="model">F-789SGA</p>
-                </div>
+                <button id="theme-toggle" type="button" class="theme-btn" title="Change Theme" aria-label="Change Theme">
+                    <i class="icon-settings" aria-hidden="true"></i>
+                </button>
             </div>
         </section>
 
@@ -38,15 +35,13 @@
                         <span class="indicator hyp" id="hyp-indicator">H</span>
                     </div>
                     <div class="status-indicators">
-                        <span class="indicator deg" id="deg-indicator">D</span>
-                        <span class="indicator rad active" id="rad-indicator">R</span>
-                        <span class="indicator active" id="tri-indicator">▲</span>
+                        <span class="indicator deg active" id="deg-indicator">D</span>
+                        <span class="indicator rad" id="rad-indicator">R</span>
                         <span class="indicator" id="m-indicator">M</span>
                     </div>
                 </div>
-                <p id="casiotext">Canon</p>
-                <div id="display-katex" class="display-katex" aria-hidden="true"></div>
-                <textarea class="display sr-display" id="display" readonly aria-label="Calculator display"></textarea>
+                <p id="casiotext">CE HUB</p>
+                <textarea class="display" id="display" readonly aria-label="Calculator display"></textarea>
             </div>
         </div>
 
@@ -54,21 +49,19 @@
             <div class="top-utility-row">
                 <div class="mod-group">
                     <button type="button" class="btn button3 mod-btn" data-action="shift">
-                        <span class="shift-label">SHIFT</span>
                         <span class="main-label">Shift</span>
                     </button>
                     <button type="button" class="btn button3 mod-btn" data-action="alpha">
-                        <span class="alpha-label">ALPHA</span>
                         <span class="main-label">Alpha</span>
                     </button>
                 </div>
 
                 <div id="replay" class="dpad" aria-label="Directional pad">
-                    <button type="button" class="dpad-btn dpad-up" data-action="replay-up" aria-label="Previous history">▲</button>
-                    <button type="button" class="dpad-btn dpad-left" data-action="replay-left" aria-label="Move left">◀</button>
+                    <button type="button" class="dpad-btn dpad-up" data-action="replay-up" aria-label="Up">▲</button>
+                    <button type="button" class="dpad-btn dpad-left" data-action="replay-left" aria-label="Left">◀</button>
                     <div class="dpad-hub" aria-hidden="true"></div>
-                    <button type="button" class="dpad-btn dpad-right" data-action="replay-right" aria-label="Move right">▶</button>
-                    <button type="button" class="dpad-btn dpad-down" data-action="replay-down" aria-label="Next history">▼</button>
+                    <button type="button" class="dpad-btn dpad-right" data-action="replay-right" aria-label="Right">▶</button>
+                    <button type="button" class="dpad-btn dpad-down" data-action="replay-down" aria-label="Down">▼</button>
                 </div>
 
                 <div class="sys-group">
@@ -96,11 +89,12 @@
                 <div class="dpad-spacer" aria-hidden="true"></div>
                 <div class="side-col">
                     <button type="button" class="btn button1" data-action="convt">
-                        <span class="shift-label">C-VAL</span>
+                        <span class="shift-label">C-VALUE</span>
                         <span class="main-label">CONVT</span>
                     </button>
                     <button type="button" class="btn button1" data-action="eng">
                         <span class="shift-label">∫□</span>
+                        <span class="alpha-label">ENG</span>
                         <span class="main-label">ENG</span>
                     </button>
                 </div>
@@ -108,15 +102,18 @@
 
             <div class="sci-grid-6">
                 <button type="button" class="btn button1" data-action="fraction">
-                    <span class="shift-label">d/c</span>
+                    <span class="shift-label">•#</span>
+                    <span class="alpha-label">DEC</span>
                     <span class="main-label">a/b</span>
                 </button>
                 <button type="button" class="btn button1" data-action="sqrt">
                     <span class="shift-label">∛</span>
+                    <span class="alpha-label">HEX</span>
                     <span class="main-label">√□</span>
                 </button>
                 <button type="button" class="btn button1" data-action="power">
                     <span class="shift-label">x!</span>
+                    <span class="alpha-label">BIN</span>
                     <span class="main-label">x□</span>
                 </button>
                 <button type="button" class="btn button1" data-action="square">
@@ -126,16 +123,17 @@
                 </button>
                 <button type="button" class="btn button1" data-action="log">
                     <span class="shift-label">10²</span>
+                    <span class="alpha-label">log₁₀</span>
                     <span class="main-label">log</span>
                 </button>
                 <button type="button" class="btn button1" data-action="ln">
                     <span class="shift-label">e³</span>
+                    <span class="alpha-label">Blk</span>
                     <span class="main-label">ln</span>
                 </button>
 
                 <button type="button" class="btn button1" data-action="negate">
-                    <span class="shift-label">x⁻¹</span>
-                    <span class="alpha-label">A</span>
+                    <span class="shift-label">A</span>
                     <span class="main-label">(−)</span>
                 </button>
                 <button type="button" class="btn button1" data-action="dms">
@@ -168,7 +166,6 @@
                     <span class="main-label">RCL</span>
                 </button>
                 <button type="button" class="btn button1" data-action="abs">
-                    <span class="shift-label">DEC</span>
                     <span class="main-label">Abs</span>
                 </button>
                 <button type="button" class="btn button1" data-action="lparen">
@@ -176,12 +173,11 @@
                     <span class="main-label">(</span>
                 </button>
                 <button type="button" class="btn button1" data-action="rparen">
-                    <span class="shift-label">HEX</span>
+                    <span class="alpha-label">Y</span>
                     <span class="main-label">)</span>
                 </button>
                 <button type="button" class="btn button1" data-action="sd">
-                    <span class="shift-label">BIN</span>
-                    <span class="alpha-label">Y</span>
+                    <span class="shift-label">X abc↔d/c</span>
                     <span class="main-label">F⇔D</span>
                 </button>
                 <button type="button" class="btn button1" data-action="mplus">
@@ -204,10 +200,10 @@
                 <span class="main-label">9</span>
             </button>
             <button type="button" class="btn button2" id="del" data-action="del">
-                <span class="shift-label">INS</span>
+                <span class="shift-label">Insert</span>
                 <span class="main-label">DEL</span>
             </button>
-            <button type="button" class="btn button2" id="ac" data-action="ac">
+            <button type="button" class="btn button2" id="ac" data-action="ca">
                 <span class="shift-label">OFF</span>
                 <span class="main-label">CA</span>
             </button>
@@ -254,7 +250,7 @@
             </button>
             <button type="button" class="btn button2" data-value=".">
                 <span class="shift-label">Rand</span>
-                <span class="alpha-label">i</span>
+                <span class="alpha-label">i-Rand</span>
                 <span class="main-label">.</span>
             </button>
             <button type="button" class="btn button2" data-action="exp">
@@ -274,4 +270,5 @@
 
     <script src="script.js"></script>
 </body>
+
 </html>
