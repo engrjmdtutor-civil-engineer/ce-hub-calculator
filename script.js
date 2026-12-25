@@ -1,49 +1,50 @@
 // ========== CE HUB - Cess-01 CALCULATOR ENGINE ==========
 
-const display = document.getElementById('display');
-const casioText = document.getElementById('casiotext');
-const shiftIndicator = document.getElementById('shift-indicator');
-const alphaIndicator = document.getElementById('alpha-indicator');
-const hypIndicator = document.getElementById('hyp-indicator');
-const degIndicator = document.getElementById('deg-indicator');
-const radIndicator = document.getElementById('rad-indicator');
-const mIndicator = document.getElementById('m-indicator');
-const themeToggle = document.getElementById('theme-toggle');
+const el = (id) => document.getElementById(id);
 
-let expression = '';
-let lastResultText = '';
-let justEvaluated = false;
-let answer = 0;
-let memory = 0;
-let shiftMode = false;
-let alphaMode = false;
-let degMode = true;
-let hypMode = false;
-let history = [];
-let historyIndex = -1;
+const display = el('display');
+const casioText = el('casiotext');
+const themeToggle = el('theme-toggle');
 
-// === THEME TOGGLE ===
+const indicators = {
+    shift: el('shift-indicator'),
+    alpha: el('alpha-indicator'),
+    hyp: el('hyp-indicator'),
+    deg: el('deg-indicator'),
+    rad: el('rad-indicator'),
+    mem: el('m-indicator'),
+};
+
+const state = {
+    expression: '',
+    lastResultText: '',
+    justEvaluated: false,
+    answer: 0,
+    memory: 0,
+    shift: false,
+    alpha: false,
+    hyp: false,
+    deg: true,
+    history: [],
+    historyIndex: -1,
+};
+
+// === THEME ===
 function setTheme(themeName) {
     document.documentElement.setAttribute('data-theme', themeName);
-    try {
-        localStorage.setItem('calculator-theme', themeName);
-    } catch (_) {}
+    try { localStorage.setItem('calculator-theme', themeName); } catch (_) {}
 }
 
 function initTheme() {
-    let savedTheme = 'midnight';
-    try {
-        savedTheme = localStorage.getItem('calculator-theme') || 'midnight';
-    } catch (_) {}
-    setTheme(savedTheme);
+    let saved = 'midnight';
+    try { saved = localStorage.getItem('calculator-theme') || 'midnight'; } catch (_) {}
+    setTheme(saved);
 }
 
-if (themeToggle) {
-    themeToggle.addEventListener('click', () => {
-        const current = document.documentElement.getAttribute('data-theme');
-        setTheme(current === 'midnight' ? 'classic' : 'midnight');
-    });
-}
+themeToggle?.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    setTheme(current === 'midnight' ? 'classic' : 'midnight');
+});
 
 initTheme();
 
@@ -55,41 +56,33 @@ if (casioText) {
 }
 
 function updateIndicators() {
-    shiftIndicator.classList.toggle('active', shiftMode);
-    alphaIndicator.classList.toggle('active', alphaMode);
-    hypIndicator.classList.toggle('active', hypMode);
-    degIndicator.classList.toggle('active', degMode);
-    radIndicator.classList.toggle('active', !degMode);
-    mIndicator.classList.toggle('active', memory !== 0);
+    indicators.shift?.classList.toggle('active', state.shift);
+    indicators.alpha?.classList.toggle('active', state.alpha);
+    indicators.hyp?.classList.toggle('active', state.hyp);
+    indicators.deg?.classList.toggle('active', state.deg);
+    indicators.rad?.classList.toggle('active', !state.deg);
+    indicators.mem?.classList.toggle('active', state.memory !== 0);
 
-    document.querySelectorAll('.button3').forEach(btn => {
-        btn.classList.toggle('active-shift', shiftMode && btn.dataset.action === 'shift');
-        btn.classList.toggle('active-alpha', alphaMode && btn.dataset.action === 'alpha');
+    document.querySelectorAll('.button3').forEach((btn) => {
+        btn.classList.toggle('active-shift', state.shift && btn.dataset.action === 'shift');
+        btn.classList.toggle('active-alpha', state.alpha && btn.dataset.action === 'alpha');
     });
 }
 
-function resetModifiers() {
-    shiftMode = false;
-    alphaMode = false;
-    hypMode = false;
-    updateIndicators();
+function resetModifiers(keepIndicators = false) {
+    state.shift = false;
+    state.alpha = false;
+    state.hyp = false;
+    if (!keepIndicators) updateIndicators();
 }
 
 function updateDisplay(overrideText = null) {
-    if (overrideText !== null) {
-        display.value = overrideText;
-        return;
-    }
-    display.value = expression === '' ? '0' : expression;
+    display.value = overrideText !== null ? overrideText : (state.expression || '0');
 }
 
-function toRadians(deg) {
-    return (deg * Math.PI) / 180;
-}
-
-function toDegrees(rad) {
-    return (rad * 180) / Math.PI;
-}
+// === MATH HELPERS ===
+const toRadians = (deg) => (deg * Math.PI) / 180;
+const toDegrees = (rad) => (rad * 180) / Math.PI;
 
 function factorial(n) {
     if (!Number.isFinite(n) || n < 0 || n > 170 || !Number.isInteger(n)) return NaN;
@@ -98,15 +91,15 @@ function factorial(n) {
     return res;
 }
 
-function permutations(n, r) {
-    if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n) return NaN;
-    return factorial(n) / factorial(n - r);
-}
+const permutations = (n, r) =>
+    (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n)
+        ? NaN
+        : factorial(n) / factorial(n - r);
 
-function combinations(n, r) {
-    if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n) return NaN;
-    return permutations(n, r) / factorial(r);
-}
+const combinations = (n, r) =>
+    (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n)
+        ? NaN
+        : permutations(n, r) / factorial(r);
 
 function decimalToFraction(decimal, tolerance = 1e-9) {
     if (!Number.isFinite(decimal)) return null;
@@ -121,19 +114,15 @@ function decimalToFraction(decimal, tolerance = 1e-9) {
         const whole = Math.floor(x);
         const num = a + whole * c;
         const den = b + whole * d;
-        if (Math.abs(x - whole) < tolerance) {
-            return { num: sign * num, den };
-        }
+        if (Math.abs(x - whole) < tolerance) return { num: sign * num, den };
         x = 1 / (x - whole);
-        a = c; b = d; c = num; d = den;
+        [a, b, c, d] = [c, d, num, den];
     }
     return null;
 }
 
 function formatResult(value) {
-    if (typeof value !== 'number' || Number.isNaN(value) || !Number.isFinite(value)) {
-        return 'Error';
-    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 'Error';
     if (Math.abs(value) > 1e10 || (Math.abs(value) < 1e-6 && value !== 0)) {
         return value.toExponential(6);
     }
@@ -155,162 +144,140 @@ function normalizeExpression(expr) {
 
 function tokenize(input) {
     const tokens = [];
-    let i = 0;
     const str = input.replace(/\s+/g, '');
+    let i = 0;
 
     while (i < str.length) {
         const ch = str[i];
-
         if ((ch >= '0' && ch <= '9') || ch === '.') {
             let num = ch;
             i++;
-            while (i < str.length && ((str[i] >= '0' && str[i] <= '9') || str[i] === '.')) {
-                num += str[i++];
-            }
+            while (i < str.length && ((str[i] >= '0' && str[i] <= '9') || str[i] === '.')) num += str[i++];
             if ((num.match(/\./g) || []).length > 1) throw new Error('Syntax');
             tokens.push({ type: 'num', value: Number(num) });
-            continue;
-        }
-
-        if (/[a-zA-Z√∛]/.test(ch)) {
+        } else if (/[a-zA-Z√∛]/.test(ch)) {
             let ident = ch;
             i++;
-            while (i < str.length && /[a-zA-Z0-9_]/.test(str[i])) {
-                ident += str[i++];
-            }
+            while (i < str.length && /[a-zA-Z0-9_]/.test(str[i])) ident += str[i++];
             tokens.push({ type: 'ident', value: ident });
-            continue;
-        }
-
-        if ('+-*/^(),!'.includes(ch)) {
+        } else if ('+-*/^(),!'.includes(ch)) {
             tokens.push({ type: 'op', value: ch });
             i++;
-            continue;
+        } else {
+            throw new Error('Syntax');
         }
-
-        throw new Error('Syntax');
     }
-
     return tokens;
 }
 
 function evaluateSafe(rawExpr) {
     const tokens = tokenize(normalizeExpression(rawExpr));
     let pos = 0;
-
     const peek = () => tokens[pos];
     const consume = () => tokens[pos++];
 
-    function parseExpr() {
-        let value = parseTerm();
-        while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+    const parseExpr = () => {
+        let val = parseTerm();
+        while (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
             const op = consume().value;
-            const right = parseTerm();
-            value = op === '+' ? value + right : value - right;
+            val = op === '+' ? val + parseTerm() : val - parseTerm();
         }
-        return value;
-    }
+        return val;
+    };
 
-    function parseTerm() {
-        let value = parsePower();
-        while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+    const parseTerm = () => {
+        let val = parsePower();
+        while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/')) {
             const op = consume().value;
-            const right = parsePower();
-            value = op === '*' ? value * right : value / right;
+            val = op === '*' ? val * parsePower() : val / parsePower();
         }
-        return value;
-    }
+        return val;
+    };
 
-    function parsePower() {
-        let value = parseUnary();
-        if (peek() && peek().type === 'op' && peek().value === '^') {
+    const parsePower = () => {
+        let val = parseUnary();
+        if (peek()?.type === 'op' && peek().value === '^') {
             consume();
-            value = Math.pow(value, parsePower());
+            val = Math.pow(val, parsePower());
         }
-        return value;
-    }
+        return val;
+    };
 
-    function parseUnary() {
-        if (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+    const parseUnary = () => {
+        if (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
             const op = consume().value;
             const val = parseUnary();
             return op === '-' ? -val : val;
         }
         return parsePostfix();
-    }
+    };
 
-    function parsePostfix() {
-        let value = parsePrimary();
-        while (peek() && peek().type === 'op' && peek().value === '!') {
+    const parsePostfix = () => {
+        let val = parsePrimary();
+        while (peek()?.type === 'op' && peek().value === '!') {
             consume();
-            value = factorial(value);
+            val = factorial(val);
         }
-        return value;
-    }
+        return val;
+    };
 
-    function parsePrimary() {
+    const parsePrimary = () => {
         const tok = peek();
         if (!tok) throw new Error('Syntax');
 
-        if (tok.type === 'num') {
-            consume();
-            return tok.value;
-        }
+        if (tok.type === 'num') return consume().value;
 
         if (tok.type === 'op' && tok.value === '(') {
             consume();
             const val = parseExpr();
-            if (!peek() || peek().type !== 'op' || peek().value !== ')') throw new Error('Syntax');
+            if (peek()?.type !== 'op' || peek().value !== ')') throw new Error('Syntax');
             consume();
             return val;
         }
 
         if (tok.type === 'ident') {
-            consume();
-            const name = tok.value;
+            const name = consume().value;
+            const constants = { pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory };
+            if (name in constants) return constants[name];
 
-            if (name === 'pi') return Math.PI;
-            if (name === 'e') return Math.E;
-            if (name === 'ans') return answer;
-            if (name === 'mem') return memory;
-
-            if (!peek() || peek().type !== 'op' || peek().value !== '(') throw new Error('Syntax');
+            if (peek()?.type !== 'op' || peek().value !== '(') throw new Error('Syntax');
             consume();
             const args = [];
-            if (!(peek() && peek().type === 'op' && peek().value === ')')) {
+            if (peek()?.type !== 'op' || peek().value !== ')') {
                 args.push(parseExpr());
-                while (peek() && peek().type === 'op' && peek().value === ',') {
+                while (peek()?.type === 'op' && peek().value === ',') {
                     consume();
                     args.push(parseExpr());
                 }
             }
-            if (!peek() || peek().type !== 'op' || peek().value !== ')') throw new Error('Syntax');
+            if (peek()?.type !== 'op' || peek().value !== ')') throw new Error('Syntax');
             consume();
 
             const [a, b] = args;
-            switch (name) {
-                case '√': return Math.sqrt(a);
-                case '∛': return Math.cbrt(a);
-                case 'abs': return Math.abs(a);
-                case 'log': return Math.log10(a);
-                case 'ln': return Math.log(a);
-                case 'sin': return Math.sin(degMode ? toRadians(a) : a);
-                case 'cos': return Math.cos(degMode ? toRadians(a) : a);
-                case 'tan': return Math.tan(degMode ? toRadians(a) : a);
-                case 'asin': return degMode ? toDegrees(Math.asin(a)) : Math.asin(a);
-                case 'acos': return degMode ? toDegrees(Math.acos(a)) : Math.acos(a);
-                case 'atan': return degMode ? toDegrees(Math.atan(a)) : Math.atan(a);
-                case 'sinh': return Math.sinh(a);
-                case 'cosh': return Math.cosh(a);
-                case 'tanh': return Math.tanh(a);
-                case 'P': return permutations(a, b);
-                case 'C': return combinations(a, b);
-                default: throw new Error('Syntax');
-            }
+            const trig = (fn, inv = false) => (inv ? (state.deg ? toDegrees(fn(a)) : fn(a)) : fn(state.deg ? toRadians(a) : a));
+            const fns = {
+                '√': () => Math.sqrt(a),
+                '∛': () => Math.cbrt(a),
+                abs: () => Math.abs(a),
+                log: () => Math.log10(a),
+                ln: () => Math.log(a),
+                sin: () => trig(Math.sin),
+                cos: () => trig(Math.cos),
+                tan: () => trig(Math.tan),
+                asin: () => trig(Math.asin, true),
+                acos: () => trig(Math.acos, true),
+                atan: () => trig(Math.atan, true),
+                sinh: () => Math.sinh(a),
+                cosh: () => Math.cosh(a),
+                tanh: () => Math.tanh(a),
+                P: () => permutations(a, b),
+                C: () => combinations(a, b),
+            };
+            if (!(name in fns)) throw new Error('Syntax');
+            return fns[name]();
         }
-
         throw new Error('Syntax');
-    }
+    };
 
     const result = parseExpr();
     if (pos !== tokens.length) throw new Error('Syntax');
@@ -318,37 +285,36 @@ function evaluateSafe(rawExpr) {
 }
 
 function evaluate() {
-    if (!expression.trim()) return;
-
-    history.push(expression);
-    historyIndex = history.length;
+    if (!state.expression.trim()) return;
+    state.history.push(state.expression);
+    state.historyIndex = state.history.length;
 
     try {
-        const result = evaluateSafe(expression);
+        const result = evaluateSafe(state.expression);
         const formatted = formatResult(result);
         if (formatted === 'Error') {
             updateDisplay('Math ERROR');
-            justEvaluated = true;
+            state.justEvaluated = true;
             return;
         }
-        answer = result;
-        lastResultText = formatted;
-        justEvaluated = true;
-        updateDisplay(`${expression}\n= ${formatted}`);
+        state.answer = result;
+        state.lastResultText = formatted;
+        state.justEvaluated = true;
+        updateDisplay(`${state.expression}\n= ${formatted}`);
     } catch (_) {
         updateDisplay('Syntax ERROR');
-        justEvaluated = true;
+        state.justEvaluated = true;
     }
 }
 
 function insertText(text, isOperator = false) {
-    if (justEvaluated) {
-        expression = isOperator && lastResultText && lastResultText !== 'Error'
-            ? `${lastResultText}${text}`
+    if (state.justEvaluated) {
+        state.expression = isOperator && state.lastResultText && state.lastResultText !== 'Error'
+            ? `${state.lastResultText}${text}`
             : text;
-        justEvaluated = false;
+        state.justEvaluated = false;
     } else {
-        expression += text;
+        state.expression += text;
     }
     updateDisplay();
 }
@@ -361,306 +327,146 @@ function nudgeCaret(delta) {
 }
 
 function getActiveNumericTarget() {
-    const raw = (justEvaluated && lastResultText ? lastResultText : expression).trim();
+    const raw = (state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression).trim();
     if (!raw) return NaN;
     if (/^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(raw)) return Number(raw);
-    try {
-        return evaluateSafe(raw);
-    } catch (_) {
-        return NaN;
-    }
+    try { return evaluateSafe(raw); } catch (_) { return NaN; }
 }
 
+const trigAction = (base) =>
+    state.shift ? `a${base}(` : state.hyp ? `${base}h(` : `${base}(`;
+
+const actionHandlers = {
+    on: () => {
+        state.expression = '';
+        state.lastResultText = '';
+        state.justEvaluated = false;
+        state.answer = 0;
+        state.memory = 0;
+        updateDisplay();
+    },
+    ac: () => {
+        state.expression = '';
+        state.lastResultText = '';
+        state.justEvaluated = false;
+        updateDisplay();
+    },
+    del: () => {
+        state.justEvaluated = false;
+        state.expression = state.expression.slice(0, -1);
+        updateDisplay();
+    },
+    'replay-up': () => {
+        if (!state.history.length) return;
+        state.historyIndex = Math.max(0, state.historyIndex - 1);
+        state.expression = state.history[state.historyIndex];
+        state.justEvaluated = false;
+        updateDisplay();
+    },
+    'replay-down': () => {
+        if (!state.history.length) return;
+        state.historyIndex = Math.min(state.history.length - 1, state.historyIndex + 1);
+        state.expression = state.history[state.historyIndex];
+        state.justEvaluated = false;
+        updateDisplay();
+    },
+    'replay-left': () => nudgeCaret(-1),
+    'replay-right': () => nudgeCaret(1),
+    equals: evaluate,
+    calc: evaluate,
+    add: () => insertText('+', true),
+    sub: () => insertText('−', true),
+    mul: () => insertText(state.shift ? 'P(' : '×', !state.shift),
+    div: () => insertText(state.shift ? 'C(' : '÷', !state.shift),
+    ans: () => {
+        if (state.shift) { state.deg = !state.deg; updateIndicators(); }
+        else insertText('Ans');
+    },
+    exp: () => insertText(state.alpha ? 'e' : state.shift ? 'π' : '×10^('),
+    negate: () => insertText(state.shift ? '^(-1)' : '(-'),
+    lparen: () => insertText('('),
+    rparen: () => insertText(')'),
+    square: () => insertText(state.shift ? '³' : '²', true),
+    power: () => insertText(state.shift ? '!' : '^(', true),
+    sqrt: () => insertText(state.shift ? '∛(' : '√('),
+    abs: () => insertText('abs('),
+    fraction: () => insertText('/'),
+    log: () => insertText(state.shift ? '10^(' : 'log('),
+    ln: () => insertText(state.shift ? 'e^(' : 'ln('),
+    sin: () => insertText(trigAction('sin')),
+    cos: () => insertText(trigAction('cos')),
+    tan: () => insertText(trigAction('tan')),
+    sd: () => {
+        const target = (state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression).trim();
+        if (!target) return;
+        if (target.includes('/')) {
+            try {
+                const text = formatResult(evaluateSafe(target));
+                state.expression = state.lastResultText = text;
+                updateDisplay(text);
+            } catch (_) {}
+        } else {
+            const frac = decimalToFraction(getActiveNumericTarget());
+            if (frac && frac.den > 1) {
+                const text = `${frac.num}/${frac.den}`;
+                state.expression = state.lastResultText = text;
+                updateDisplay(text);
+            }
+        }
+    },
+    mplus: () => { state.memory += state.shift ? -state.answer : state.answer; updateIndicators(); },
+    rcl: () => {
+        if (state.shift) { state.memory = state.answer; updateIndicators(); }
+        else insertText('M');
+    },
+    eng: () => {
+        const num = getActiveNumericTarget();
+        if (Number.isFinite(num)) {
+            const text = num.toExponential(3);
+            state.expression = state.lastResultText = text;
+            updateDisplay(text);
+        }
+    },
+    mode: () => { state.deg = !state.deg; updateIndicators(); },
+    dms: () => { state.deg = !state.deg; updateIndicators(); },
+    apps: () => {},
+    convt: () => {},
+};
+
 function handleButton(action, value) {
-    if (action === 'shift') {
-        shiftMode = !shiftMode;
-        alphaMode = false;
-        updateIndicators();
-        return;
-    }
-
-    if (action === 'alpha') {
-        alphaMode = !alphaMode;
-        shiftMode = false;
-        updateIndicators();
-        return;
-    }
-
-    if (action === 'hyp') {
-        hypMode = !hypMode;
-        updateIndicators();
-        return;
-    }
+    if (action === 'shift') { state.shift = !state.shift; state.alpha = false; updateIndicators(); return; }
+    if (action === 'alpha') { state.alpha = !state.alpha; state.shift = false; updateIndicators(); return; }
+    if (action === 'hyp') { state.hyp = !state.hyp; updateIndicators(); return; }
 
     if (value !== undefined) {
-        if (alphaMode) {
-            if (value === '.') insertText('i');
-            resetModifiers();
-            return;
-        }
-
-        if (shiftMode && value === '.') {
-            insertText(String(Math.random()));
-            resetModifiers();
-            return;
-        }
-
-        insertText(value);
+        if (state.alpha && value === '.') insertText('i');
+        else if (state.shift && value === '.') insertText(String(Math.random()));
+        else if (!state.alpha) insertText(value);
         resetModifiers();
         return;
     }
 
-    switch (action) {
-        case 'on':
-            expression = '';
-            lastResultText = '';
-            justEvaluated = false;
-            answer = 0;
-            memory = 0;
-            resetModifiers();
-            updateDisplay();
-            break;
-
-        case 'ac':
-            expression = '';
-            lastResultText = '';
-            justEvaluated = false;
-            resetModifiers();
-            updateDisplay();
-            break;
-
-        case 'del':
-            justEvaluated = false;
-            expression = expression.slice(0, -1);
-            resetModifiers();
-            updateDisplay();
-            break;
-
-        case 'replay-up':
-            if (history.length > 0) {
-                historyIndex = Math.max(0, historyIndex - 1);
-                expression = history[historyIndex];
-                justEvaluated = false;
-                updateDisplay();
-            }
-            resetModifiers();
-            break;
-
-        case 'replay-down':
-            if (history.length > 0) {
-                historyIndex = Math.min(history.length - 1, historyIndex + 1);
-                expression = history[historyIndex];
-                justEvaluated = false;
-                updateDisplay();
-            }
-            resetModifiers();
-            break;
-
-        case 'replay-left':
-            nudgeCaret(-1);
-            resetModifiers();
-            break;
-
-        case 'replay-right':
-            nudgeCaret(1);
-            resetModifiers();
-            break;
-
-        case 'equals':
-        case 'calc':
-            evaluate();
-            resetModifiers();
-            break;
-
-        case 'add':
-            insertText('+', true);
-            resetModifiers();
-            break;
-
-        case 'sub':
-            insertText('−', true);
-            resetModifiers();
-            break;
-
-        case 'mul':
-            insertText(shiftMode ? 'P(' : '×', !shiftMode);
-            resetModifiers();
-            break;
-
-        case 'div':
-            insertText(shiftMode ? 'C(' : '÷', !shiftMode);
-            resetModifiers();
-            break;
-
-        case 'ans':
-            if (shiftMode) {
-                degMode = !degMode;
-                updateIndicators();
-            } else {
-                insertText('Ans');
-            }
-            resetModifiers();
-            break;
-
-        case 'exp':
-            insertText(alphaMode ? 'e' : shiftMode ? 'π' : '×10^(');
-            resetModifiers();
-            break;
-
-        case 'negate':
-            insertText(shiftMode ? '^(-1)' : '(-');
-            resetModifiers();
-            break;
-
-        case 'lparen':
-            insertText('(');
-            resetModifiers();
-            break;
-
-        case 'rparen':
-            insertText(')');
-            resetModifiers();
-            break;
-
-        case 'square':
-            insertText(shiftMode ? '³' : '²', true);
-            resetModifiers();
-            break;
-
-        case 'power':
-            insertText(shiftMode ? '!' : '^(', true);
-            resetModifiers();
-            break;
-
-        case 'sqrt':
-            insertText(shiftMode ? '∛(' : '√(');
-            resetModifiers();
-            break;
-
-        case 'abs':
-            insertText('abs(');
-            resetModifiers();
-            break;
-
-        case 'fraction':
-            insertText('/');
-            resetModifiers();
-            break;
-
-        case 'apps':
-        case 'convt':
-            resetModifiers();
-            break;
-
-        case 'log':
-            insertText(shiftMode ? '10^(' : 'log(');
-            resetModifiers();
-            break;
-
-        case 'ln':
-            insertText(shiftMode ? 'e^(' : 'ln(');
-            resetModifiers();
-            break;
-
-        case 'sin':
-            insertText(shiftMode ? 'asin(' : hypMode ? 'sinh(' : 'sin(');
-            resetModifiers();
-            break;
-
-        case 'cos':
-            insertText(shiftMode ? 'acos(' : hypMode ? 'cosh(' : 'cos(');
-            resetModifiers();
-            break;
-
-        case 'tan':
-            insertText(shiftMode ? 'atan(' : hypMode ? 'tanh(' : 'tan(');
-            resetModifiers();
-            break;
-
-        case 'sd': {
-            const target = (justEvaluated && lastResultText ? lastResultText : expression).trim();
-            if (!target) break;
-
-            if (target.includes('/')) {
-                try {
-                    const val = evaluateSafe(target);
-                    expression = formatResult(val);
-                    lastResultText = expression;
-                    updateDisplay(expression);
-                } catch (_) {}
-            } else {
-                const num = getActiveNumericTarget();
-                if (Number.isFinite(num)) {
-                    const frac = decimalToFraction(num);
-                    if (frac && frac.den > 1) {
-                        const fracText = `${frac.num}/${frac.den}`;
-                        expression = fracText;
-                        lastResultText = fracText;
-                        updateDisplay(fracText);
-                    }
-                }
-            }
-            resetModifiers();
-            break;
-        }
-
-        case 'mplus':
-            memory += shiftMode ? -answer : answer;
-            updateIndicators();
-            resetModifiers();
-            break;
-
-        case 'rcl':
-            if (shiftMode) {
-                memory = answer;
-                updateIndicators();
-            } else {
-                insertText('M');
-            }
-            resetModifiers();
-            break;
-
-        case 'eng': {
-            const num = getActiveNumericTarget();
-            if (Number.isFinite(num)) {
-                const engText = num.toExponential(3);
-                expression = engText;
-                lastResultText = engText;
-                updateDisplay(engText);
-            }
-            resetModifiers();
-            break;
-        }
-
-        case 'mode':
-        case 'dms':
-            degMode = !degMode;
-            updateIndicators();
-            resetModifiers();
-            break;
-    }
+    actionHandlers[action]?.();
+    resetModifiers();
 }
 
-document.querySelectorAll('.btn, .dpad-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        handleButton(btn.dataset.action, btn.dataset.value);
-    });
+document.querySelectorAll('.btn, .dpad-btn').forEach((btn) => {
+    btn.addEventListener('click', () => handleButton(btn.dataset.action, btn.dataset.value));
 });
 
+const keyMap = {
+    '+': 'add', '-': 'sub', '*': 'mul', '/': 'div',
+    Enter: 'equals', '=': 'equals', Escape: 'ac', Backspace: 'del',
+    '(': 'lparen', ')': 'rparen', '^': 'power',
+};
+
 document.addEventListener('keydown', (e) => {
-    const key = e.key;
-    if (key >= '0' && key <= '9') handleButton(undefined, key);
-    else if (key === '.') handleButton(undefined, '.');
-    else if (key === '+') handleButton('add');
-    else if (key === '-') handleButton('sub');
-    else if (key === '*') handleButton('mul');
-    else if (key === '/') { e.preventDefault(); handleButton('div'); }
-    else if (key === 'Enter' || key === '=') { e.preventDefault(); handleButton('equals'); }
-    else if (key === 'Escape') handleButton('ac');
-    else if (key === 'Backspace') handleButton('del');
-    else if (key === '(') handleButton('lparen');
-    else if (key === ')') handleButton('rparen');
-    else if (key === '^') handleButton('power');
+    const { key } = e;
+    if ((key >= '0' && key <= '9') || key === '.') return handleButton(undefined, key);
+    if (key in keyMap) {
+        if (key === '/' || key === 'Enter' || key === '=') e.preventDefault();
+        handleButton(keyMap[key]);
+    }
 });
 
 updateIndicators();
