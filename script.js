@@ -1,4 +1,4 @@
-// ========== CASIO fx-991ES PLUS CALCULATOR ENGINE ==========
+// ========== CE HUB - Cess 01 CALCULATOR ENGINE ==========
 
 const display = document.getElementById('display');
 const casioText = document.getElementById('casiotext');
@@ -418,6 +418,7 @@ function handleButton(action, value) {
             break;
 
         case 'ac':
+        case 'ca':
             expression = '';
             lastResultText = '';
             justEvaluated = false;
@@ -433,12 +434,28 @@ function handleButton(action, value) {
             break;
 
         case 'replay':
+        case 'replay-up':
             if (history.length > 0) {
                 historyIndex = Math.max(0, historyIndex - 1);
                 expression = history[historyIndex];
                 justEvaluated = false;
                 updateDisplay();
             }
+            resetModifiers();
+            break;
+
+        case 'replay-down':
+            if (history.length > 0) {
+                historyIndex = Math.min(history.length - 1, historyIndex + 1);
+                expression = history[historyIndex];
+                justEvaluated = false;
+                updateDisplay();
+            }
+            resetModifiers();
+            break;
+
+        case 'replay-left':
+        case 'replay-right':
             resetModifiers();
             break;
 
@@ -479,7 +496,7 @@ function handleButton(action, value) {
             break;
 
         case 'exp':
-            insertText(shiftMode ? 'e' : '×10^(');
+            insertText(shiftMode ? 'π' : '×10^(');
             resetModifiers();
             break;
 
@@ -622,7 +639,7 @@ function handleButton(action, value) {
     }
 }
 
-document.querySelectorAll('.btn').forEach(btn => {
+document.querySelectorAll('.btn, .dpad-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         handleButton(btn.dataset.action, btn.dataset.value);
     });
