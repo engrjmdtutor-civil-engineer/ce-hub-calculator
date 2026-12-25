@@ -6,7 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CE Hub — Cess-01</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="style.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 </head>
 
 <body>
@@ -45,6 +48,7 @@
                     </div>
                 </div>
                 <p id="casiotext">CE HUB</p>
+                <div class="katex-display-layer" id="katex-display" aria-hidden="true"></div>
                 <textarea class="display" id="display" readonly aria-label="Calculator display"></textarea>
             </div>
         </div>
@@ -273,5 +277,4 @@
 
     <script src="script.js"></script>
 </body>
-
 </html>
