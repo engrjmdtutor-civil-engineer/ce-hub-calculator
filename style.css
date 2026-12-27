@@ -76,8 +76,10 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
-    padding: 16px;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    padding: clamp(6px, 1.4vh, 14px) clamp(8px, 2vw, 16px);
     background-color: var(--bg-body);
     background-image: var(--bg-backdrop-overlay), url("assets/homebg.jpeg");
     background-size: cover;
@@ -85,25 +87,28 @@ body {
     background-repeat: no-repeat;
     background-attachment: fixed;
     font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    overflow-x: hidden;
+    overflow: hidden;
     transition: background-color 0.35s ease, background-image 0.35s ease;
 }
 
 main {
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     align-items: center;
     background: var(--calc-body-bg);
     backdrop-filter: blur(6px);
     border: 3px solid #121518;
     box-shadow: var(--calc-shadow), var(--calc-highlight);
     border-radius: 18px 18px 28px 28px;
-    width: 440px;
+    width: min(440px, 100%);
     max-width: 100%;
-    padding: 18px 16px 22px;
+    height: 100%;
+    max-height: 920px;
+    padding: clamp(8px, 1.4vh, 16px) clamp(10px, 2.5vw, 16px) clamp(10px, 1.8vh, 18px);
 }
 
-.heading { width: 100%; padding: 0 2px; margin-bottom: 10px; }
+.heading { width: 100%; padding: 0 2px; margin-bottom: clamp(4px, 0.8vh, 10px); flex-shrink: 0; }
 
 .solar {
     border: 2px solid #15181a;
@@ -112,13 +117,13 @@ main {
     background: #2b1d1a;
     box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
     width: 74%;
-    margin: 0 auto 10px;
+    margin: 0 auto clamp(4px, 0.8vh, 10px);
 }
 
 .solar div {
     background: linear-gradient(180deg, #63443c 0%, #3d2824 50%, #5b3e37 100%);
     border-radius: 3px;
-    height: 24px;
+    height: clamp(12px, 2.2vh, 24px);
 }
 
 .brand-row {
@@ -128,8 +133,8 @@ main {
     padding: 0 4px;
 }
 
-.brand { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--brand-color); letter-spacing: 1px; }
-.model { font-size: 0.74rem; font-weight: 700; color: var(--subtext-color); letter-spacing: 0.7px; }
+.brand { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: clamp(0.95rem, 1.8vh, 1.15rem); color: var(--brand-color); letter-spacing: 1px; }
+.model { font-size: clamp(0.64rem, 1.1vh, 0.74rem); font-weight: 700; color: var(--subtext-color); letter-spacing: 0.7px; }
 
 .theme-btn {
     background: rgba(255, 255, 255, 0.14);
@@ -147,25 +152,28 @@ main {
 .theme-btn:hover { background: rgba(255, 255, 255, 0.24); color: var(--brand-color); }
 .icon-settings::before { content: "⚙"; font-size: 14px; }
 
-.displayarea { width: 100%; margin-bottom: 14px; }
+.displayarea { width: 100%; margin-bottom: clamp(6px, 1.1vh, 12px); flex: 0 1 auto; min-height: 0; }
 
 .display-container {
     background: var(--display-bg);
     border: 4px solid #171a1d;
     border-radius: 8px;
-    padding: 8px 11px;
+    padding: clamp(5px, 0.8vh, 8px) 11px;
     box-shadow: inset 0 3px 9px rgba(0, 0, 0, 0.42);
     position: relative;
-    min-height: 104px;
+    min-height: clamp(68px, 11vh, 104px);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
 }
 
 .status-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
     font-family: 'Share Tech Mono', monospace;
-    font-size: 0.74rem;
+    font-size: clamp(0.64rem, 1.1vh, 0.74rem);
     color: #20261c;
 }
 
@@ -177,12 +185,13 @@ main {
     background: transparent;
     border: none;
     width: 100%;
-    min-height: 68px;
+    flex: 1;
+    min-height: clamp(40px, 6.5vh, 68px);
     resize: none;
     font-family: 'Share Tech Mono', monospace;
-    font-size: 1.28rem;
+    font-size: clamp(1rem, 2vh, 1.28rem);
     color: var(--display-text);
-    line-height: 1.32;
+    line-height: 1.25;
     cursor: default;
 }
 
@@ -195,7 +204,7 @@ main {
     transform: translate(-50%, -50%);
     font-family: 'Orbitron', sans-serif;
     font-weight: 700;
-    font-size: 1.25rem;
+    font-size: clamp(1rem, 2vh, 1.25rem);
     color: #4f5749;
     animation: startupFade 2.5s forwards;
     pointer-events: none;
@@ -208,15 +217,15 @@ main {
     100% { opacity: 0; }
 }
 
-.buttonarea1 { display: flex; flex-direction: column; gap: 14px; width: 100%; margin-bottom: 16px; }
-.top-utility-row, .side-pair-row { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; }
+.buttonarea1 { display: flex; flex-direction: column; justify-content: space-between; gap: clamp(6px, 1.1vh, 12px); width: 100%; margin-bottom: clamp(8px, 1.3vh, 14px); flex: 1 1 auto; min-height: 0; }
+.top-utility-row, .side-pair-row { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: clamp(4px, 1vw, 8px); }
 .top-utility-row { align-items: center; }
 .side-pair-row { align-items: end; }
-.mod-group, .sys-group { display: flex; gap: 6px; }
-.side-col { display: flex; flex-direction: column; gap: 16px; }
+.mod-group, .sys-group { display: flex; gap: clamp(4px, 1vw, 6px); }
+.side-col { display: flex; flex-direction: column; gap: clamp(8px, 1.5vh, 14px); }
 
 .apps-frame {
-    padding: 3px;
+    padding: 2px 3px;
     border: 1.5px solid var(--amber);
     border-radius: 8px;
     display: flex;
@@ -226,31 +235,32 @@ main {
 
 .apps-label {
     color: var(--amber);
-    font-size: 11px;
+    font-size: clamp(9px, 1.3vh, 11px);
     font-weight: 700;
     text-align: center;
     line-height: 1;
 }
 
-.apps-frame .btn { height: 32px; }
+.apps-frame .btn { height: clamp(22px, 3.4vh, 32px); }
 
 #replay.dpad {
+    --dpad-cell: clamp(26px, 4.1vh, 38px);
     display: grid;
-    grid-template-columns: 38px 38px 38px;
-    grid-template-rows: 38px 38px 38px;
+    grid-template-columns: var(--dpad-cell) var(--dpad-cell) var(--dpad-cell);
+    grid-template-rows: var(--dpad-cell) var(--dpad-cell) var(--dpad-cell);
     justify-content: center;
     align-items: center;
-    gap: 4px;
+    gap: clamp(2px, 0.4vh, 4px);
 }
 
 .dpad-btn {
     border: 0;
     background: #484f52;
     color: #fff;
-    width: 38px;
-    height: 38px;
+    width: 100%;
+    height: 100%;
     border-radius: 50%;
-    font-size: 0.72rem;
+    font-size: clamp(0.6rem, 1vh, 0.72rem);
     cursor: pointer;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
     transition: transform 0.06s ease;
@@ -263,8 +273,8 @@ main {
 .dpad-right { grid-column: 3; grid-row: 2; }
 .dpad-hub { grid-column: 2; grid-row: 2; width: 100%; height: 100%; border-radius: 50%; background: #1d2023; border: 1px solid #101214; }
 
-.sci-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 8px; margin-top: 2px; }
-.buttonarea2 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 8px; width: 100%; }
+.sci-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(11px, 1.8vh, 17px) clamp(4px, 1.4vw, 8px); margin-top: 2px; flex: 1 1 auto; align-content: space-evenly; }
+.buttonarea2 { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(11px, 1.8vh, 17px) clamp(4px, 1.4vw, 8px); width: 100%; flex: 1 1 auto; align-content: space-evenly; }
 
 .btn {
     position: relative;
@@ -282,14 +292,14 @@ main {
 
 .btn:hover { filter: brightness(1.06); }
 .btn:active { transform: translateY(2px); }
-.btn .main-label { font-size: 0.88rem; white-space: nowrap; }
+.btn .main-label { font-size: clamp(0.72rem, 1.35vh, 0.88rem); white-space: nowrap; }
 .btn .main-label.italic, .btn .italic { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
 .btn sup, .btn sub { font-size: 68%; line-height: 0; }
 
 .mod-label {
     position: absolute;
-    top: -13px;
-    font-size: 10.5px;
+    top: clamp(-12px, -1.55vh, -10px);
+    font-size: clamp(8px, 1.2vh, 10.2px);
     font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.02em;
@@ -313,9 +323,10 @@ main {
 .button3 {
     background: var(--btn-top-bg);
     color: var(--btn-top-text);
-    height: 40px;
-    padding: 0 6px;
-    font-size: 12px;
+    height: clamp(28px, 4.4vh, 40px);
+    width: 100%;
+    padding: 0 clamp(3px, 0.8vw, 6px);
+    font-size: clamp(10px, 1.4vh, 12px);
     box-shadow: 0 3px 0 var(--btn-top-edge), 0 4px 8px rgba(0, 0, 0, 0.4);
 }
 .button3:active { box-shadow: 0 1px 0 var(--btn-top-edge); }
@@ -323,8 +334,8 @@ main {
 .button1 {
     background: var(--btn-func-bg);
     color: var(--btn-func-text);
-    height: 40px;
-    padding: 0 4px;
+    height: clamp(28px, 4.4vh, 40px);
+    padding: 0 clamp(2px, 0.6vw, 4px);
     box-shadow: 0 3px 0 var(--btn-func-edge), 0 4px 8px rgba(0, 0, 0, 0.4);
 }
 .button1:active { box-shadow: 0 1px 0 var(--btn-func-edge); }
@@ -332,11 +343,11 @@ main {
 .button2 {
     background: var(--btn-num-bg);
     color: var(--btn-num-text);
-    height: 42px;
+    height: clamp(30px, 4.7vh, 42px);
     box-shadow: 0 3px 0 var(--btn-num-edge), 0 4px 8px rgba(0, 0, 0, 0.35);
 }
 .button2:active { box-shadow: 0 1px 0 var(--btn-num-edge); }
-.button2 .main-label { font-size: 1.08rem; }
+.button2 .main-label { font-size: clamp(0.88rem, 1.75vh, 1.08rem); }
 
 .button3.active-shift { background: var(--amber) !important; color: #16181a; }
 .button3.active-alpha { background: var(--blue) !important; color: #111516; }
