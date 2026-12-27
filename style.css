@@ -164,16 +164,16 @@ main {
 .theme-btn:hover { background: rgba(255, 255, 255, 0.24); color: var(--brand-color); }
 .icon-settings::before { content: "⚙"; font-size: 14px; }
 
-.displayarea { width: 100%; margin-bottom: 12px; flex-shrink: 0; }
+.displayarea { width: 100%; margin-bottom: 10px; flex-shrink: 0; }
 
 .display-container {
     background: var(--display-bg);
     border: 4px solid #171a1d;
     border-radius: 8px;
-    padding: 8px 11px;
+    padding: 7px 11px 9px;
     box-shadow: inset 0 3px 9px rgba(0, 0, 0, 0.42);
     position: relative;
-    height: 104px;
+    height: 142px;
     display: flex;
     flex-direction: column;
 }
@@ -182,7 +182,7 @@ main {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
     font-family: 'Share Tech Mono', monospace;
     font-size: 0.74rem;
     color: #20261c;
@@ -192,24 +192,45 @@ main {
 .indicator { opacity: 0.25; }
 .indicator.active { opacity: 1; font-weight: 700; }
 
-.display {
-    background: transparent;
-    border: none;
-    width: 100%;
+.display-screen {
     flex: 1;
-    resize: none;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 1.28rem;
-    color: var(--display-text);
-    line-height: 1.25;
-    cursor: default;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2px;
+    overflow: hidden;
 }
 
-.display:focus { outline: none; }
+.display-line {
+    width: 100%;
+    text-align: left;
+    color: var(--display-text);
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: none;
+}
+
+.display-line::-webkit-scrollbar { display: none; height: 0; }
+
+.display-line.expression { font-size: 1.1rem; line-height: 1.4; min-height: 26px; }
+.display-line.result { font-size: 1.34rem; line-height: 1.35; min-height: 28px; padding-bottom: 2px; }
+
+.display-line .katex { font-size: 1em; color: inherit; }
+.display-line .katex-display { margin: 0; }
+
+.display-line.plain {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.95rem;
+    line-height: 1.25;
+    white-space: pre;
+    padding-top: 2px;
+}
 
 #casiotext {
     position: absolute;
-    top: 56%;
+    top: 58%;
     left: 50%;
     transform: translate(-50%, -50%);
     font-family: 'Orbitron', sans-serif;
@@ -227,12 +248,12 @@ main {
     100% { opacity: 0; }
 }
 
-.buttonarea1 { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; width: 100%; margin-bottom: 14px; flex: 1; }
+.buttonarea1 { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 14px; flex: 1; }
 .top-utility-row, .side-pair-row { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; }
 .top-utility-row { align-items: center; }
 .side-pair-row { align-items: end; }
 .mod-group, .sys-group { display: flex; gap: 6px; }
-.side-col { display: flex; flex-direction: column; gap: 14px; }
+.side-col { display: flex; flex-direction: column; gap: 10px; }
 
 .apps-frame {
     padding: 3px;
@@ -251,12 +272,12 @@ main {
     line-height: 1;
 }
 
-.apps-frame .btn { height: 32px; }
+.apps-frame .btn { height: 28px; }
 
 #replay.dpad {
     display: grid;
-    grid-template-columns: 38px 38px 38px;
-    grid-template-rows: 38px 38px 38px;
+    grid-template-columns: 32px 32px 32px;
+    grid-template-rows: 32px 32px 32px;
     justify-content: center;
     align-items: center;
     gap: 4px;
@@ -266,10 +287,10 @@ main {
     border: 0;
     background: #484f52;
     color: #fff;
-    width: 38px;
-    height: 38px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    font-size: 0.72rem;
+    font-size: 0.66rem;
     cursor: pointer;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
     transition: transform 0.06s ease;
@@ -282,8 +303,8 @@ main {
 .dpad-right { grid-column: 3; grid-row: 2; }
 .dpad-hub { grid-column: 2; grid-row: 2; width: 100%; height: 100%; border-radius: 50%; background: #1d2023; border: 1px solid #101214; }
 
-.sci-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 8px; margin-top: 2px; }
-.buttonarea2 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 8px; width: 100%; flex-shrink: 0; }
+.sci-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px 8px; margin-top: 2px; }
+.buttonarea2 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 8px; width: 100%; flex-shrink: 0; }
 
 .btn {
     position: relative;

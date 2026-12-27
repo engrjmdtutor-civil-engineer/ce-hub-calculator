@@ -2,7 +2,8 @@
 
 const el = (id) => document.getElementById(id);
 
-const display = el('display');
+const displayExpr = el('display-expr');
+const displayResult = el('display-result');
 const casioText = el('casiotext');
 const themeToggle = el('theme-toggle');
 
@@ -87,13 +88,139 @@ function resetModifiers(keepIndicators = false) {
     if (!keepIndicators) updateIndicators();
 }
 
-function updateDisplay(overrideText = null) {
-    display.value = overrideText !== null ? overrideText : (state.expression || '0');
+// === DISPLAY (KaTeX) ===
+// The expression sits on the upper line, an answer or result on the lower one.
+const CARET_MARK = '\u0001';
+
+function convertRoots(src) {
+    const openers = { '√': '\\sqrt', '∛': '\\sqrt[3]' };
+    let out = '';
+
+    for (let i = 0; i < src.length; i++) {
+        const ch = src[i];
+        if ((ch === '√' || ch === '∛') && src[i + 1] === '(') {
+            let depth = 0;
+            let j = i + 1;
+            for (; j < src.length; j++) {
+                if (src[j] === '(') depth++;
+                else if (src[j] === ')') { depth--; if (depth === 0) break; }
+            }
+            const inner = src.slice(i + 2, j);
+            out += `${openers[ch]}{${convertRoots(inner)}}`;
+            i = j;
+        } else {
+            out += ch;
+        }
+    }
+
+    return out;
+}
+
+function toLatex(src) {
+    let s = String(src);
+
+    // balance a half-typed expression so KaTeX can still render it
+    const openCount = (s.match(/\(/g) || []).length;
+    const closeCount = (s.match(/\)/g) || []).length;
+    if (openCount > closeCount) s += ')'.repeat(openCount - closeCount);
+
+    // sexagesimal: 12°34′56″ -> 12^\circ 34' 56''
+    s = s.replace(/°\s*(\d)/g, '^\\circ $1');
+
+    // roots
+    s = convertRoots(s);
+
+    // fractions: 3 1/2 and 1/2
+    s = s.replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '$1\\frac{$2}{$3}');
+    s = s.replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '\\frac{$1}{$2}');
+
+    // function names
+    s = s.replace(/(asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|ln|log|abs)\(/g, (match, name) => {
+        const inverse = { asin: '\\sin^{-1}', acos: '\\cos^{-1}', atan: '\\tan^{-1}' }[name];
+        if (inverse) return `${inverse}(`;
+        if (name === 'abs') return '\\mathrm{abs}(';
+        return `\\${name}(`;
+    });
+
+    // powers written with a bracket
+    s = s.replace(/\^\(([^()]*)\)/g, '^{$1}');
+
+    // operators and symbols
+    s = s
+        .replace(/×/g, '\\times ')
+        .replace(/÷/g, '\\div ')
+        .replace(/−/g, '-')
+        .replace(/²/g, '^{2}')
+        .replace(/³/g, '^{3}')
+        .replace(/π/g, '\\pi ')
+        .replace(/′/g, "'")
+        .replace(/″/g, "''")
+        .replace(/Ans/g, '\\mathrm{Ans}')
+        .replace(/°/g, '^\\circ ')
+        .replace(/(\d)e([+-]?\d+)\b/g, '$1\\times 10^{$2}');
+
+    // parentheses
+    s = s.replace(/\(/g, '\\left(').replace(/\)/g, '\\right)');
+
+    // caret marker
+    s = s.replace(/\u0001/g, '\\color{#1e7a4a}{|}');
+
+    return s;
+}
+
+function renderLine(node, text, plain) {
+    if (!node) return;
+    node.classList.toggle('plain', plain);
+
+    if (!text) {
+        node.textContent = '';
+        return;
+    }
+
+    if (plain || !window.katex) {
+        node.textContent = text;
+        return;
+    }
+
+    try {
+        node.innerHTML = window.katex.renderToString(toLatex(text), {
+            throwOnError: true,
+            displayMode: false,
+            strict: 'ignore',
+        });
+    } catch (_) {
+        node.textContent = text;
+    }
+}
+
+function withCaret(text) {
+    if (state.justEvaluated || !state.expression) return text;
+    const at = Math.max(0, Math.min(state.cursor, state.expression.length));
+    return state.expression.slice(0, at) + CARET_MARK + state.expression.slice(at);
+}
+
+function updateDisplay(overrideText = null, plain = false) {
+    if (!displayExpr || !displayResult) return;
+
+    let top = '';
+    let bottom = '';
 
     if (overrideText === null) {
-        const pos = Math.max(0, Math.min(state.cursor, state.expression.length));
-        try { display.setSelectionRange(pos, pos); } catch (_) {}
+        top = withCaret(state.expression || '0');
+    } else {
+        const lines = String(overrideText).split('\n');
+        if (lines.length > 1) {
+            top = lines[0];
+            bottom = lines.slice(1).join(' ');
+        } else if (plain) {
+            top = lines[0];
+        } else {
+            bottom = lines[0];
+        }
     }
+
+    renderLine(displayExpr, top, plain);
+    renderLine(displayResult, bottom, plain);
 }
 
 // === MATH HELPERS ===
@@ -378,7 +505,7 @@ function evaluate() {
 
         if (formatted === 'Error') {
             state.lastResultText = 'Error';
-            updateDisplay('Math ERROR');
+            updateDisplay('Math ERROR', true);
             state.justEvaluated = true;
             return;
         }
@@ -391,7 +518,7 @@ function evaluate() {
         updateDisplay(`${state.expression}\n= ${formatted}`);
     } catch (_) {
         state.lastResultText = 'Error';
-        updateDisplay('Syntax ERROR');
+        updateDisplay('Syntax ERROR', true);
         state.justEvaluated = true;
     }
 }
@@ -464,7 +591,7 @@ const conversionCategories = [
 ];
 
 function showSetting(text) {
-    updateDisplay(state.expression ? `${state.expression}\n${text}` : text);
+    updateDisplay(state.expression ? `${state.expression}\n${text}` : text, true);
 }
 
 function paginate(items, max = MENU_LINE_CHARS) {
@@ -491,7 +618,7 @@ function renderMenu() {
     if (!menu) return;
 
     if (menu.onDigit) {
-        updateDisplay(menu.title);
+        updateDisplay(menu.title, true);
         return;
     }
 
@@ -501,7 +628,7 @@ function renderMenu() {
         : menu.title;
     const line = page.map((entry, i) => `${i + 1}:${entry.label}`).join('  ');
 
-    updateDisplay(`${heading}\n${line}`);
+    updateDisplay(`${heading}\n${line}`, true);
 }
 
 function openPagedMenu(title, items, page = 0) {
@@ -524,7 +651,7 @@ function openDigitPrompt(title, onDigit) {
     state.alpha = false;
     state.hyp = false;
     updateIndicators();
-    updateDisplay(title);
+    updateDisplay(title, true);
 }
 
 function convertUnit(category, fromIndex, toIndex, value) {
