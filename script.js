@@ -22,6 +22,8 @@ const state = {
     lastResultText: '',
     justEvaluated: false,
     answer: 0,
+    // Text of a complex or matrix answer. Null when the answer is a real number.
+    answerText: null,
     memory: 0,
     shift: false,
     alpha: false,
@@ -538,6 +540,7 @@ function evaluate() {
         }
 
         state.answer = result;
+        state.answerText = null;
         state.lastResultText = formatted;
         state.justEvaluated = true;
         state.cursor = state.expression.length;
@@ -567,8 +570,11 @@ function evaluateWithMathJs(source) {
 
             if (numeric) {
                 state.answer = value;
+                state.answerText = null;
                 state.lastResultText = formatResult(value);
             } else {
+                // Complex or matrix: keep its text, so Ans can give it back.
+                state.answerText = result.text;
                 state.lastResultText = result.text;
             }
 
@@ -671,6 +677,7 @@ function saveWorkState() {
             variables: state.variables,
             memory: state.memory,
             answer: state.answer,
+            answerText: state.answerText,
             angle: state.angle,
             numberFormat: state.numberFormat,
             normMode: state.normMode,
@@ -698,6 +705,7 @@ function loadWorkState() {
 
     const answer = Number(saved.answer);
     if (Number.isFinite(answer)) state.answer = answer;
+    if (typeof saved.answerText === 'string' && saved.answerText.trim()) state.answerText = saved.answerText;
 
     if (angleNames.includes(saved.angle)) state.angle = saved.angle;
     if (['FIX', 'SCI', 'NORM'].includes(saved.numberFormat)) state.numberFormat = saved.numberFormat;
@@ -797,6 +805,7 @@ function applyUnitConversion(category, fromIndex, toIndex) {
     state.expression = text;
     state.lastResultText = text;
     state.answer = result;
+    state.answerText = null;
     state.justEvaluated = true;
     state.cursor = text.length;
     state.engExponent = null;
@@ -937,6 +946,7 @@ function clearAll() {
     Object.keys(state.variables).forEach((key) => { state.variables[key] = 0; });
     state.memory = 0;
     state.answer = 0;
+    state.answerText = null;
     state.lastResultText = '';
     state.justEvaluated = false;
     state.cursor = state.expression.length;
@@ -979,6 +989,7 @@ function roundValue() {
     state.expression = text;
     state.lastResultText = text;
     state.answer = rounded;
+    state.answerText = null;
     state.justEvaluated = true;
     state.cursor = text.length;
     state.engExponent = null;
@@ -1026,6 +1037,7 @@ function primeFactorize() {
     state.expression = text;
     state.lastResultText = text;
     state.answer = value;
+    state.answerText = null;
     state.justEvaluated = true;
     state.cursor = text.length;
     state.engExponent = null;
@@ -1057,6 +1069,7 @@ const actionHandlers = {
         state.lastResultText = '';
         state.justEvaluated = false;
         state.answer = 0;
+        state.answerText = null;
         state.memory = 0;
         saveWorkState();
         state.cursor = 0;
@@ -1115,6 +1128,10 @@ const actionHandlers = {
         if (state.shift) {
             const next = angleNames[(angleNames.indexOf(state.angle) + 1) % angleNames.length];
             setAngle(next);
+        } else if (state.answerText) {
+            // Complex and matrix answers cannot use the Ans token, so paste
+            // the text in brackets.
+            insertText(`(${state.answerText})`);
         } else {
             insertText('Ans');
         }
@@ -1190,6 +1207,7 @@ const actionHandlers = {
         state.expression = text;
         state.lastResultText = text;
         state.answer = num;
+        state.answerText = null;
         state.justEvaluated = true;
         state.cursor = text.length;
         updateDisplay(text);
@@ -1213,6 +1231,7 @@ const actionHandlers = {
             state.expression = text;
             state.lastResultText = text;
             state.answer = value;
+            state.answerText = null;
             state.justEvaluated = true;
             state.cursor = text.length;
             updateDisplay(`${current}\n= ${text}`);
@@ -1220,6 +1239,7 @@ const actionHandlers = {
             const text = decimalToDms(value);
             state.lastResultText = text;
             state.answer = value;
+            state.answerText = null;
             state.justEvaluated = true;
             state.cursor = state.expression.length;
             updateDisplay(`${current}\n= ${text}`);
