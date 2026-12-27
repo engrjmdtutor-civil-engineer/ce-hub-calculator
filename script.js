@@ -35,6 +35,8 @@ const state = {
     cursor: 0,
     menu: null,
     engExponent: null,
+    storePending: false,
+    variables: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0 },
 };
 
 // === THEME ===
@@ -309,7 +311,9 @@ function evaluateSafe(rawExpr) {
 
         if (tok.type === 'ident') {
             const name = consume().value;
-            const constants = { pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory };
+            const constants = {
+                pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory, ...state.variables,
+            };
             if (name in constants) return constants[name];
 
             if (peek()?.type !== 'op' || peek().value !== '(') throw new Error('Syntax');
@@ -652,6 +656,46 @@ function getActiveNumericTarget() {
 const trigAction = (base) =>
     state.shift ? `a${base}(` : state.hyp ? `${base}h(` : `${base}(`;
 
+// === VARIABLES (Alpha + letter) ===
+// A, B, C, D, E, F, X and Y read the variable store; M reads the M memory.
+// Alpha + letter inserts the variable, and after STO it stores into it.
+const alphaLetters = {
+    negate: 'A',
+    dms: 'B',
+    hyp: 'C',
+    sin: 'D',
+    cos: 'E',
+    tan: 'F',
+    rparen: 'X',
+    sd: 'Y',
+    mplus: 'M',
+};
+
+function setVariable(letter, value) {
+    if (letter === 'M') {
+        state.memory = value;
+        updateIndicators();
+        return;
+    }
+    state.variables[letter] = value;
+}
+
+function handleAlphaLetter(letter) {
+    if (state.storePending) {
+        state.storePending = false;
+        const value = getActiveNumericTarget();
+        if (!Number.isFinite(value)) {
+            showSetting('STO: no value');
+            return;
+        }
+        setVariable(letter, value);
+        showSetting(`STO ${letter} = ${formatResult(value)}`);
+        return;
+    }
+
+    insertText(letter);
+}
+
 const actionHandlers = {
     on: () => {
         state.expression = '';
@@ -662,6 +706,7 @@ const actionHandlers = {
         state.cursor = 0;
         state.menu = null;
         state.engExponent = null;
+        state.storePending = false;
         updateDisplay();
     },
     ac: () => {
@@ -671,6 +716,7 @@ const actionHandlers = {
         state.cursor = 0;
         state.menu = null;
         state.engExponent = null;
+        state.storePending = false;
         updateDisplay();
     },
     del: () => {
@@ -761,9 +807,9 @@ const actionHandlers = {
     },
     rcl: () => {
         if (state.shift) {
-            const value = getActiveNumericTarget();
-            if (Number.isFinite(value)) state.memory = value;
-            updateIndicators();
+            // STO: wait for an Alpha letter to pick the variable.
+            state.storePending = true;
+            showSetting('STO A B C D E F X Y M');
         } else {
             insertText('M');
         }
@@ -864,6 +910,16 @@ function handleButton(action, value) {
         state.shift = false;
         updateIndicators();
         return;
+    }
+
+    if (state.alpha && alphaLetters[action]) {
+        handleAlphaLetter(alphaLetters[action]);
+        resetModifiers();
+        return;
+    }
+
+    if (state.storePending && action !== 'alpha' && action !== 'shift') {
+        state.storePending = false;
     }
 
     if (action === 'hyp') {
