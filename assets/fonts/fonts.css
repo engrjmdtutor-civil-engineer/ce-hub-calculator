@@ -1,0 +1,19 @@
+/* Local copies of the fonts the calculator uses.
+   Orbitron and Share Tech Mono are licensed under the SIL Open Font License 1.1.
+   See OFL-Orbitron.txt and OFL-ShareTechMono.txt in this folder. */
+
+@font-face {
+    font-family: 'Orbitron';
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: swap;
+    src: url('orbitron-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Share Tech Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('share-tech-mono-latin.woff2') format('woff2');
+}
