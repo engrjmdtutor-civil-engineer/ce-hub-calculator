@@ -27,6 +27,9 @@ const state = {
     deg: true,
     history: [],
     historyIndex: -1,
+    cursor: 0,
+    menu: null,
+    engExponent: null,
 };
 
 // === THEME ===
@@ -78,6 +81,11 @@ function resetModifiers(keepIndicators = false) {
 
 function updateDisplay(overrideText = null) {
     display.value = overrideText !== null ? overrideText : (state.expression || '0');
+
+    if (overrideText === null) {
+        const pos = Math.max(0, Math.min(state.cursor, state.expression.length));
+        try { display.setSelectionRange(pos, pos); } catch (_) {}
+    }
 }
 
 // === MATH HELPERS ===
@@ -121,6 +129,28 @@ function decimalToFraction(decimal, tolerance = 1e-9) {
     return null;
 }
 
+function decimalToDms(value) {
+    if (!Number.isFinite(value)) return 'Error';
+    const sign = value < 0 ? '-' : '';
+    const abs = Math.abs(value);
+    let d = Math.floor(abs);
+    let mFull = (abs - d) * 60;
+    let m = Math.floor(mFull);
+    let s = Math.round((mFull - m) * 60 * 1e6) / 1e6;
+    if (s >= 60) { s -= 60; m += 1; }
+    if (m >= 60) { m -= 60; d += 1; }
+    return `${sign}${d}°${m}′${Number(s.toPrecision(10))}″`;
+}
+
+function engineeringNotation(value, exponent) {
+    const exp = Number.isInteger(exponent)
+        ? exponent
+        : Math.floor(Math.log10(Math.abs(value)) / 3) * 3;
+    const mantissa = value / Math.pow(10, exp);
+    const text = `${Number(mantissa.toPrecision(10))}×10^(${exp})`;
+    return { text, exp };
+}
+
 function formatResult(value) {
     if (typeof value !== 'number' || !Number.isFinite(value)) return 'Error';
     if (Math.abs(value) > 1e10 || (Math.abs(value) < 1e-6 && value !== 0)) {
@@ -131,6 +161,10 @@ function formatResult(value) {
 
 function normalizeExpression(expr) {
     return expr
+        .replace(/(\d+(?:\.\d+)?)°(?:(\d+(?:\.\d+)?)′)?(?:(\d+(?:\.\d+)?)″)?/g,
+            (_, deg, min, sec) => `(${deg}+${min || 0}/60+${sec || 0}/3600)`)
+        .replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '($1+$2/$3)')
+        .replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '($1/$2)')
         .replace(/×10\^\(/g, '*10^(')
         .replace(/×/g, '*')
         .replace(/÷/g, '/')
@@ -334,6 +368,8 @@ function evaluate() {
         state.answer = result;
         state.lastResultText = formatted;
         state.justEvaluated = true;
+        state.cursor = state.expression.length;
+        state.engExponent = null;
         updateDisplay(`${state.expression}\n= ${formatted}`);
     } catch (_) {
         state.lastResultText = 'Error';
@@ -343,6 +379,9 @@ function evaluate() {
 }
 
 function insertText(text, isOperator = false) {
+    state.menu = null;
+    state.engExponent = null;
+
     if (state.justEvaluated) {
         const hasValidLastResult =
             state.lastResultText && state.lastResultText !== 'Error';
@@ -351,18 +390,65 @@ function insertText(text, isOperator = false) {
             ? `${state.lastResultText}${text}`
             : text;
         state.justEvaluated = false;
+        state.cursor = state.expression.length;
     } else {
-        state.expression += text;
+        const at = Math.max(0, Math.min(state.cursor, state.expression.length));
+        state.expression = state.expression.slice(0, at) + text + state.expression.slice(at);
+        state.cursor = at + text.length;
     }
 
     updateDisplay();
 }
 
 function nudgeCaret(delta) {
-    display.focus();
-    const start = display.selectionStart ?? display.value.length;
-    const next = Math.max(0, Math.min(display.value.length, start + delta));
-    display.setSelectionRange(next, next);
+    const base = state.justEvaluated ? state.expression.length : state.cursor;
+    state.cursor = Math.max(0, Math.min(state.expression.length, base + delta));
+    state.justEvaluated = false;
+    updateDisplay();
+}
+
+// === MENUS (SET-UP style prompts drawn on the display) ===
+const unitConversions = [
+    { label: 'in→cm', factor: 2.54 },
+    { label: 'ft→m', factor: 0.3048 },
+    { label: 'yd→m', factor: 0.9144 },
+    { label: 'mile→km', factor: 1.609344 },
+    { label: 'n mile→m', factor: 1852 },
+    { label: 'acre→m²', factor: 4046.8564224 },
+    { label: 'gal(US)→L', factor: 3.785411784 },
+    { label: 'gal(UK)→L', factor: 4.54609 },
+    { label: 'oz→g', factor: 28.349523125 },
+    { label: 'lb→kg', factor: 0.45359237 },
+];
+
+function openMenu(title, labels, onSelect) {
+    state.menu = { labels, onSelect };
+    state.shift = false;
+    state.alpha = false;
+    state.hyp = false;
+    updateIndicators();
+
+    const lines = [];
+    for (let i = 0; i < labels.length; i += 5) {
+        lines.push(labels.slice(i, i + 5).map((label, j) => `${i + j}:${label}`).join('  '));
+    }
+    updateDisplay(`${title}\n${lines.join('\n')}`);
+}
+
+function applyConversion(index) {
+    const conv = unitConversions[index];
+    const value = getActiveNumericTarget();
+    if (!conv || !Number.isFinite(value)) { updateDisplay(); return; }
+
+    const result = value * conv.factor;
+    const text = formatResult(result);
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = result;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    updateDisplay(`${conv.label}  ${formatResult(value)}\n= ${text}`);
 }
 
 function getActiveNumericTarget() {
@@ -382,17 +468,31 @@ const actionHandlers = {
         state.justEvaluated = false;
         state.answer = 0;
         state.memory = 0;
+        state.cursor = 0;
+        state.menu = null;
+        state.engExponent = null;
         updateDisplay();
     },
     ac: () => {
         state.expression = '';
         state.lastResultText = '';
         state.justEvaluated = false;
+        state.cursor = 0;
+        state.menu = null;
+        state.engExponent = null;
         updateDisplay();
     },
     del: () => {
+        if (state.justEvaluated) {
+            state.expression = state.expression.slice(0, -1);
+            state.cursor = state.expression.length;
+        } else if (state.cursor > 0) {
+            const at = Math.min(state.cursor, state.expression.length);
+            state.expression = state.expression.slice(0, at - 1) + state.expression.slice(at);
+            state.cursor = at - 1;
+        }
         state.justEvaluated = false;
-        state.expression = state.expression.slice(0, -1);
+        state.engExponent = null;
         updateDisplay();
     },
     'replay-up': () => {
@@ -436,7 +536,7 @@ const actionHandlers = {
     power: () => insertText(state.shift ? '^(1/4)' : '^(', true),
     sqrt: () => insertText(state.shift ? '∛(' : '√('),
     abs: () => insertText('abs('),
-    fraction: () => insertText('÷', true),
+    fraction: () => insertText('\u2044'),
     log: () => insertText(state.shift ? '10^(' : 'log('),
     ln: () => insertText(state.shift ? 'e^(' : 'ln('),
     sin: () => insertText(trigAction('sin')),
@@ -484,25 +584,72 @@ const actionHandlers = {
         }
 
         const num = getActiveNumericTarget();
-        if (Number.isFinite(num)) {
-            const text = num.toExponential(3);
-            state.expression = state.lastResultText = text;
-            updateDisplay(text);
-        }
+        if (!Number.isFinite(num) || num === 0) return;
+
+        const startExp = state.engExponent !== null
+            ? state.engExponent + (state.shift ? -3 : 3)
+            : Math.floor(Math.log10(Math.abs(num)) / 3) * 3;
+        const { text, exp } = engineeringNotation(num, startExp);
+
+        state.engExponent = exp;
+        state.expression = text;
+        state.lastResultText = text;
+        state.answer = num;
+        state.justEvaluated = true;
+        state.cursor = text.length;
+        updateDisplay(text);
     },
     mode: () => {
         state.deg = !state.deg;
         updateIndicators();
     },
     dms: () => {
-        state.deg = !state.deg;
-        updateIndicators();
+        const value = getActiveNumericTarget();
+        if (!Number.isFinite(value)) return;
+
+        const current = (state.justEvaluated && state.lastResultText
+            ? state.lastResultText
+            : state.expression).trim();
+
+        if (/[°′″]/.test(current)) {
+            const text = formatResult(value);
+            state.expression = text;
+            state.lastResultText = text;
+            state.answer = value;
+            state.justEvaluated = true;
+            state.cursor = text.length;
+            updateDisplay(`${current}\n= ${text}`);
+        } else {
+            const text = decimalToDms(value);
+            state.lastResultText = text;
+            state.answer = value;
+            state.justEvaluated = true;
+            state.cursor = state.expression.length;
+            updateDisplay(`${current}\n= ${text}`);
+        }
+        state.engExponent = null;
     },
     apps: () => {},
-    convt: () => {},
+    convt: () => openMenu('CONVT', unitConversions.map((conv) => conv.label), applyConversion),
 };
 
 function handleButton(action, value) {
+    if (state.menu) {
+        const menu = state.menu;
+        if (value !== undefined && /^[0-9]$/.test(value)) {
+            const index = Number(value);
+            state.menu = null;
+            if (menu.labels[index] !== undefined) menu.onSelect(index);
+            else updateDisplay();
+        } else if (action === 'ac' || action === 'del') {
+            state.menu = null;
+            state.justEvaluated = false;
+            updateDisplay();
+        }
+        resetModifiers();
+        return;
+    }
+
     if (action === 'shift') {
         state.shift = !state.shift;
         state.alpha = false;
