@@ -341,24 +341,28 @@ main {
 
 .btn:hover { filter: brightness(1.06); }
 .btn:active { transform: translateY(2px); }
-.btn .main-label { font-size: 0.88rem; white-space: nowrap; }
+.btn .main-label { font-size: 0.95rem; white-space: nowrap; line-height: 1.1; }
 .btn .main-label.italic, .btn .italic { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
 .btn sup, .btn sub { font-size: 68%; line-height: 0; }
 
+/* Second function of a key: a small band inside the top edge of the button.
+   Inside keeps it clear of the button above, so labels cannot overlap. */
 .mod-label {
     position: absolute;
-    top: -13px;
-    font-size: 10.5px;
+    top: 3px;
+    font-size: 10px;
     font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
+    line-height: 1;
+    letter-spacing: -0.01em;
     white-space: nowrap;
     pointer-events: none;
+    max-width: calc(100% - 6px);
+    overflow: hidden;
 }
 
-.shift-label { left: 0; color: var(--shift-color); }
-.alpha-label { right: 0; color: var(--alpha-color); font-style: italic; }
-.base-label { right: 0; color: var(--base-color); font-style: italic; }
+.shift-label { left: 3px; color: var(--shift-color); text-align: left; }
+.alpha-label { right: 3px; color: var(--alpha-color); font-style: italic; text-align: right; }
+.base-label { right: 3px; color: var(--base-color); font-style: italic; }
 
 .sub-box {
     display: inline-block;
@@ -373,8 +377,8 @@ main {
     background: var(--btn-top-bg);
     color: var(--btn-top-text);
     height: 40px;
-    padding: 0 6px;
-    font-size: 12px;
+    padding: 9px 6px 2px;
+    font-size: 13px;
     box-shadow: 0 3px 0 var(--btn-top-edge), 0 4px 8px rgba(0, 0, 0, 0.4);
 }
 .button3:active { box-shadow: 0 1px 0 var(--btn-top-edge); }
@@ -383,7 +387,7 @@ main {
     background: var(--btn-func-bg);
     color: var(--btn-func-text);
     height: 40px;
-    padding: 0 4px;
+    padding: 9px 4px 2px;
     box-shadow: 0 3px 0 var(--btn-func-edge), 0 4px 8px rgba(0, 0, 0, 0.4);
 }
 .button1:active { box-shadow: 0 1px 0 var(--btn-func-edge); }
@@ -392,10 +396,11 @@ main {
     background: var(--btn-num-bg);
     color: var(--btn-num-text);
     height: 42px;
+    padding: 9px 2px 2px;
     box-shadow: 0 3px 0 var(--btn-num-edge), 0 4px 8px rgba(0, 0, 0, 0.35);
 }
 .button2:active { box-shadow: 0 1px 0 var(--btn-num-edge); }
-.button2 .main-label { font-size: 1.08rem; }
+.button2 .main-label { font-size: 1.15rem; }
 
 .button3.active-shift { background: var(--amber) !important; color: #16181a; }
 .button3.active-alpha { background: var(--blue) !important; color: #111516; }
