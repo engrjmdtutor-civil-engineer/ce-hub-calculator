@@ -500,6 +500,7 @@ function evaluate() {
         state.justEvaluated = true;
         state.cursor = state.expression.length;
         state.engExponent = null;
+        saveWorkState();
         updateDisplay(`${state.expression}\n= ${formatted}`);
     } catch (_) {
         state.lastResultText = 'Error';
@@ -532,6 +533,7 @@ function evaluateWithMathJs(source) {
             state.justEvaluated = true;
             state.cursor = state.expression.length;
             state.engExponent = null;
+            saveWorkState();
             updateDisplay(`${source}\n= ${result.text}`);
         })
         .catch(() => {
@@ -616,6 +618,52 @@ const conversionCategories = [
     },
     { name: 'SPD', units: [['m/s', 1], ['km/h', 1 / 3.6]] },
 ];
+
+// === SAVED WORK ===
+// Variables, Ans, M, angle unit, number format and insert mode survive a reload.
+const WORK_KEY = 'calculator-work';
+
+function saveWorkState() {
+    try {
+        localStorage.setItem(WORK_KEY, JSON.stringify({
+            variables: state.variables,
+            memory: state.memory,
+            answer: state.answer,
+            angle: state.angle,
+            numberFormat: state.numberFormat,
+            normMode: state.normMode,
+            fixDigits: state.fixDigits,
+            sciDigits: state.sciDigits,
+            insertMode: state.insertMode,
+        }));
+    } catch (_) {}
+}
+
+function loadWorkState() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(WORK_KEY) || 'null'); } catch (_) { saved = null; }
+    if (!saved || typeof saved !== 'object') return;
+
+    if (saved.variables && typeof saved.variables === 'object') {
+        Object.keys(state.variables).forEach((key) => {
+            const value = Number(saved.variables[key]);
+            if (Number.isFinite(value)) state.variables[key] = value;
+        });
+    }
+
+    const memory = Number(saved.memory);
+    if (Number.isFinite(memory)) state.memory = memory;
+
+    const answer = Number(saved.answer);
+    if (Number.isFinite(answer)) state.answer = answer;
+
+    if (angleNames.includes(saved.angle)) state.angle = saved.angle;
+    if (['FIX', 'SCI', 'NORM'].includes(saved.numberFormat)) state.numberFormat = saved.numberFormat;
+    if (saved.normMode === 1 || saved.normMode === 2) state.normMode = saved.normMode;
+    if (Number.isInteger(saved.fixDigits) && saved.fixDigits >= 0 && saved.fixDigits <= 9) state.fixDigits = saved.fixDigits;
+    if (Number.isInteger(saved.sciDigits) && saved.sciDigits >= 0 && saved.sciDigits <= 9) state.sciDigits = saved.sciDigits;
+    if (typeof saved.insertMode === 'boolean') state.insertMode = saved.insertMode;
+}
 
 function showSetting(text) {
     updateDisplay(state.expression ? `${state.expression}\n${text}` : text, true);
@@ -710,6 +758,7 @@ function applyUnitConversion(category, fromIndex, toIndex) {
     state.justEvaluated = true;
     state.cursor = text.length;
     state.engExponent = null;
+    saveWorkState();
     updateDisplay(`${from}→${to}  ${formatResult(value)}\n= ${text}`);
 }
 
@@ -741,6 +790,7 @@ const angleNames = ['DEG', 'RAD', 'GRA'];
 
 function setAngle(unit) {
     state.angle = unit;
+    saveWorkState();
     updateIndicators();
     showSetting(`Angle: ${unit}`);
 }
@@ -760,6 +810,7 @@ function openSetupMenu() {
             run: () => openDigitPrompt('FIX  0-9 ?', (digit) => {
                 state.numberFormat = 'FIX';
                 state.fixDigits = digit;
+                saveWorkState();
                 showSetting(`Fix ${digit}`);
             }),
         },
@@ -768,6 +819,7 @@ function openSetupMenu() {
             run: () => openDigitPrompt('SCI  0-9 ?', (digit) => {
                 state.numberFormat = 'SCI';
                 state.sciDigits = digit;
+                saveWorkState();
                 showSetting(`Sci ${digit}`);
             }),
         },
@@ -779,6 +831,7 @@ function openSetupMenu() {
                     run: () => {
                         state.numberFormat = 'NORM';
                         state.normMode = 1;
+                        saveWorkState();
                         showSetting('Norm 1');
                     },
                 },
@@ -787,6 +840,7 @@ function openSetupMenu() {
                     run: () => {
                         state.numberFormat = 'NORM';
                         state.normMode = 2;
+                        saveWorkState();
                         showSetting('Norm 2');
                     },
                 },
@@ -828,10 +882,12 @@ const alphaLetters = {
 function setVariable(letter, value) {
     if (letter === 'M') {
         state.memory = value;
+        saveWorkState();
         updateIndicators();
         return;
     }
     state.variables[letter] = value;
+    saveWorkState();
 }
 
 // === SECONDARY (Shift) KEY FUNCTIONS ===
@@ -843,12 +899,14 @@ function clearAll() {
     state.justEvaluated = false;
     state.cursor = state.expression.length;
     state.engExponent = null;
+    saveWorkState();
     updateIndicators();
     showSetting('CLR: M and A-Y = 0');
 }
 
 function toggleInsertMode() {
     state.insertMode = !state.insertMode;
+    saveWorkState();
     showSetting(state.insertMode ? 'Insert ON' : 'Overwrite ON');
 }
 
@@ -882,6 +940,7 @@ function roundValue() {
     state.justEvaluated = true;
     state.cursor = text.length;
     state.engExponent = null;
+    saveWorkState();
     updateDisplay(`${formatResult(value)}\n= ${text}`);
 }
 
@@ -928,6 +987,7 @@ function primeFactorize() {
     state.justEvaluated = true;
     state.cursor = text.length;
     state.engExponent = null;
+    saveWorkState();
     updateDisplay(`${value}\n= ${text}`);
 }
 
@@ -956,6 +1016,7 @@ const actionHandlers = {
         state.justEvaluated = false;
         state.answer = 0;
         state.memory = 0;
+        saveWorkState();
         state.cursor = 0;
         state.menu = null;
         state.engExponent = null;
@@ -1056,6 +1117,7 @@ const actionHandlers = {
         const value = getActiveNumericTarget();
         if (Number.isFinite(value)) {
             state.memory += state.shift ? -value : value;
+            saveWorkState();
         }
         updateIndicators();
     },
@@ -1241,5 +1303,6 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+loadWorkState();
 updateIndicators();
 updateDisplay();
