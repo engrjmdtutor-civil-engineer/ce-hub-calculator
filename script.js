@@ -521,6 +521,14 @@ function evaluate() {
     state.historyIndex = state.history.length;
     state.mathRequest++;
 
+    // A complex or matrix answer answers the Ans token too, so Ans never falls
+    // back to the older real number. The text already contains "i", so the
+    // expression goes to math.js.
+    if (state.answerText && /Ans/.test(state.expression)) {
+        evaluateWithMathJs(state.expression.replace(/Ans/g, `(${state.answerText})`));
+        return;
+    }
+
     // Complex numbers, matrices and the math.js-only functions go to the
     // optional engine. Everything else stays on the built-in parser.
     if (typeof MathEngine !== 'undefined' && MathEngine.needsMathJs(state.expression)) {
