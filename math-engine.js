@@ -60,6 +60,14 @@
     // math.js always works in radians, so override the trig names for DEG / GRA.
     function angleScope(math, scope, angle) {
         var base = Object.assign({}, scope);
+
+        // The keypad parser keeps atanh to real numbers, so |x| > 1 is NaN in
+        // both engines instead of a complex answer.
+        base.atanh = function (x) {
+            if (typeof x === 'number' && Math.abs(x) > 1) return NaN;
+            return math.atanh(x);
+        };
+
         if (!angle || angle === 'RAD') return base;
 
         var degrees = angle === 'GRA' ? 9 / 10 : 1;
@@ -130,6 +138,19 @@
         });
     }
 
+    // Two answers count as the same when they are close, with a relative
+    // tolerance so very large answers such as 170! do not fail on their last
+    // digits. Infinity and -Infinity must match exactly.
+    function matches(a, b) {
+        if (typeof a !== 'number' || typeof b !== 'number') return false;
+        // Both refuse the input: that is agreement, not a difference.
+        if (Number.isNaN(a) && Number.isNaN(b)) return true;
+        if (Number.isNaN(a) || Number.isNaN(b)) return false;
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return Object.is(a, b);
+        var scale = Math.max(1, Math.abs(a), Math.abs(b));
+        return Math.abs(a - b) <= 1e-9 * scale;
+    }
+
     // Side-by-side check for the hybrid plan: built-in parser vs math.js.
     function compare(source, options) {
         var opts = options || {};
@@ -137,8 +158,11 @@
 
         if (typeof global.evaluateSafe === 'function') {
             try {
-                var value = global.evaluateSafe(String(source));
-                builtIn.ok = Number.isFinite(value);
+                // Check both engines at the same angle unit.
+                var value = typeof global.evaluateWithAngle === 'function'
+                    ? global.evaluateWithAngle(String(source), opts.angle)
+                    : global.evaluateSafe(String(source));
+                builtIn.ok = typeof value === 'number' && !Number.isNaN(value);
                 builtIn.value = value;
                 builtIn.text = builtIn.ok && typeof global.formatResult === 'function'
                     ? global.formatResult(value)
@@ -149,9 +173,9 @@
         }
 
         return evaluate(source, opts).then(function (mathjs) {
-            var same = builtIn.ok
-                && Number.isFinite(mathjs.value)
-                && Math.abs(builtIn.value - mathjs.value) < 1e-9;
+            // Compare with a relative tolerance, so very large answers such as
+            // 170! do not fail on their last digits.
+            var same = matches(builtIn.value, mathjs.value);
             return { source: String(source), builtIn: builtIn, mathjs: mathjs, same: same };
         }).catch(function (error) {
             return { source: String(source), builtIn: builtIn, mathjs: { ok: false, error: error.message }, same: false };

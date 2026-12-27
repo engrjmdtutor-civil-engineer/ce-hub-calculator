@@ -99,6 +99,18 @@ const CARET_MARK = '\u0001';
 
 // Keypad text -> KaTeX. The rules live in calc-syntax.js and are shared with
 // math-engine.js, so the display and math.js cannot drift apart.
+// Run the built-in parser at another angle unit, then put the old one back.
+// math-engine.js uses this so compare() checks both engines at the same unit.
+function evaluateWithAngle(source, angle) {
+    const saved = state.angle;
+    state.angle = angle || saved;
+    try {
+        return evaluateSafe(String(source));
+    } finally {
+        state.angle = saved;
+    }
+}
+
 function toLatex(src) {
     return CalcSyntax.convert(src, 'latex', { balance: true });
 }
@@ -347,6 +359,7 @@ function tokenize(input) {
 // A name in front of "(" stays a function call: sin(30) is not sin × (30).
 const functionNames = new Set([
     'sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan',
+    'asinh', 'acosh', 'atanh',
     'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
 ]);
 
@@ -498,6 +511,9 @@ function evaluateSafe(rawExpr) {
                 sinh: () => Math.sinh(a),
                 cosh: () => Math.cosh(a),
                 tanh: () => Math.tanh(a),
+                asinh: () => Math.asinh(a),
+                acosh: () => Math.acosh(a),
+                atanh: () => Math.atanh(a),
                 P: () => permutations(a, b),
                 C: () => combinations(a, b),
             };
@@ -538,6 +554,14 @@ function evaluate() {
 
     try {
         const result = evaluateSafe(state.expression);
+
+        // A real-only parser cannot answer √ of a negative number or asin(2).
+        // math.js can, so it gets those instead of a Math ERROR.
+        if (Number.isNaN(result)) {
+            evaluateWithMathJs(state.expression);
+            return;
+        }
+
         const formatted = formatResult(result);
 
         if (formatted === 'Error') {
@@ -574,6 +598,14 @@ function evaluateWithMathJs(source) {
             if (request !== state.mathRequest) return;
 
             const value = result.value;
+
+            if (typeof value === 'number' && Number.isNaN(value)) {
+                state.lastResultText = 'Error';
+                state.justEvaluated = true;
+                updateDisplay('Math ERROR', true);
+                return;
+            }
+
             const numeric = typeof value === 'number' && Number.isFinite(value);
 
             if (numeric) {
