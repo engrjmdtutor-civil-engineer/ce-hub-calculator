@@ -217,6 +217,9 @@ main {
 .display-line.expression { font-size: 1.1rem; line-height: 1.4; min-height: 26px; }
 .display-line.result { font-size: 1.34rem; line-height: 1.35; min-height: 28px; padding-bottom: 2px; }
 
+/* answers sit at the lower right; menu options stay at the left */
+.display-line.result:not(.plain) { text-align: right; padding-right: 5px; }
+
 .display-line .katex { font-size: 1em; color: inherit; }
 .display-line .katex-display { margin: 0; }
 
