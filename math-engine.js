@@ -1,0 +1,209 @@
+// ========== CE HUB - OPTIONAL math.js ENGINE (preliminary) ==========
+// Purpose: a second, optional number engine that script.js can call later for
+// work its own parser cannot do: complex numbers, matrices, units, big
+// numbers. Normal arithmetic must stay in script.js, so the two engines never
+// fight over the same expression.
+//
+// math.js is NOT loaded when the page opens. ensureMathJs() adds the local
+// file assets/mathjs/math.min.js the first time a caller needs it, so the
+// calculator keeps its small start-up weight and works offline.
+//
+// Nothing calls this file yet. It is a bridge, not a replacement.
+
+(function (global) {
+    'use strict';
+
+    var MATHJS_PATH = 'assets/mathjs/math.min.js';
+    var loadPromise = null;
+
+    function isLoaded() {
+        return !!(global.math && typeof global.math.evaluate === 'function');
+    }
+
+    // Load the local math.js build once. Safe to call many times.
+    function ensureMathJs() {
+        if (isLoaded()) return Promise.resolve(global.math);
+        if (loadPromise) return loadPromise;
+
+        if (typeof document === 'undefined') {
+            loadPromise = Promise.reject(new Error('math.js needs a browser document'));
+            return loadPromise;
+        }
+
+        loadPromise = new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = MATHJS_PATH;
+            script.async = true;
+            script.onload = function () {
+                if (isLoaded()) resolve(global.math);
+                else reject(new Error('math.js loaded but not available'));
+            };
+            script.onerror = function () {
+                reject(new Error('math.js could not be loaded'));
+            };
+            document.head.appendChild(script);
+        });
+
+        return loadPromise;
+    }
+
+    // Close any bracket left open while typing, the same courtesy the display gives.
+    function balanceParens(text) {
+        var open = (text.match(/\(/g) || []).length;
+        var close = (text.match(/\)/g) || []).length;
+        return open > close ? text + ')'.repeat(open - close) : text;
+    }
+
+    // Root groups: √(...) -> sqrt(...), ∛(...) -> cbrt(...)
+    function convertRoots(text) {
+        var out = '';
+        for (var i = 0; i < text.length; i++) {
+            var ch = text[i];
+            var isRoot = ch === '√' || ch === '∛';
+            if (isRoot && text[i + 1] === '(') {
+                var depth = 0;
+                var j = i + 1;
+                for (; j < text.length; j++) {
+                    if (text[j] === '(') depth++;
+                    else if (text[j] === ')') { depth--; if (depth === 0) break; }
+                }
+                var name = ch === '√' ? 'sqrt' : 'cbrt';
+                out += name + '(' + convertRoots(text.slice(i + 2, j)) + ')';
+                i = j;
+            } else {
+                out += ch;
+            }
+        }
+        return out;
+    }
+
+    // Turn calculator keypad text into math.js text.
+    function toMathSyntax(source, options) {
+        var opts = options || {};
+        var s = String(source == null ? '' : source);
+
+        s = balanceParens(s);
+
+        // degrees, minutes, seconds -> decimal degrees
+        s = s.replace(
+            /(\d+(?:\.\d+)?)°(?:(?:(\d+(?:\.\d+)?)′))?(?:(?:(\d+(?:\.\d+)?)″))?/g,
+            function (match, deg, min, sec) {
+                return '(' + deg + '+' + (min || 0) + '/60+' + (sec || 0) + '/3600)';
+            }
+        );
+
+        s = convertRoots(s);
+
+        // fractions, including mixed numbers
+        s = s.replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '($1+$2/$3)');
+        s = s.replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '($1/$2)');
+
+        var scope = opts.scope || {};
+        var memoryName = opts.memoryName || 'mem';
+
+        s = s
+            .replace(/×/g, '*')
+            .replace(/÷/g, '/')
+            .replace(/−/g, '-')
+            .replace(/²/g, '^2')
+            .replace(/³/g, '^3')
+            .replace(/π/g, 'pi')
+            .replace(/Ans/g, 'ans')
+            .replace(/√/g, 'sqrt')
+            .replace(/∛/g, 'cbrt');
+
+        if (memoryName !== 'M') s = s.replace(/M/g, memoryName);
+
+        return s;
+    }
+
+    // math.js always works in radians, so override the trig names for DEG / GRA.
+    function angleScope(math, scope, angle) {
+        var base = Object.assign({}, scope);
+        if (!angle || angle === 'RAD') return base;
+
+        var degrees = angle === 'GRA' ? 9 / 10 : 1;
+        var toRad = function (v) { return (v * degrees * Math.PI) / 180; };
+        var fromRad = function (v) { return (v * 180) / (Math.PI * degrees); };
+
+        base.sin = function (x) { return math.sin(toRad(x)); };
+        base.cos = function (x) { return math.cos(toRad(x)); };
+        base.tan = function (x) { return math.tan(toRad(x)); };
+        base.asin = function (x) { return fromRad(math.asin(x)); };
+        base.acos = function (x) { return fromRad(math.acos(x)); };
+        base.atan = function (x) { return fromRad(math.atan(x)); };
+        return base;
+    }
+
+    function formatResult(value) {
+        if (value === null || value === undefined) return '';
+        if (typeof value === 'number') return String(Number(value.toPrecision(12)));
+        if (typeof value.toString === 'function') return value.toString();
+        return String(value);
+    }
+
+    // Expressions only math.js can handle: complex i, matrices, units, big numbers.
+    function needsMathJs(source) {
+        var text = String(source == null ? '' : source);
+        if (/\[[\s\S]*\]/.test(text)) return true;          // matrix or vector
+        if (/\d\s*i\b|\bi\b/.test(text)) return true;        // complex unit
+        if (/\b(sqrt|det|inv|transpose|derivative|simplify)\s*\(/.test(text)) return true;
+        return false;
+    }
+
+    function evaluate(source, options) {
+        var opts = options || {};
+
+        return ensureMathJs().then(function (math) {
+            var expression = toMathSyntax(source, opts);
+            var scope = angleScope(math, Object.assign({ ans: 0, mem: 0 }, opts.scope), opts.angle);
+            var value = math.evaluate(expression, scope);
+
+            return {
+                ok: true,
+                expression: expression,
+                value: value,
+                text: formatResult(value),
+                engine: 'mathjs',
+            };
+        });
+    }
+
+    // Side-by-side check for the hybrid plan: built-in parser vs math.js.
+    function compare(source, options) {
+        var opts = options || {};
+        var builtIn = { engine: 'builtin', ok: false, text: '' };
+
+        if (typeof global.evaluateSafe === 'function') {
+            try {
+                var value = global.evaluateSafe(String(source));
+                builtIn.ok = Number.isFinite(value);
+                builtIn.value = value;
+                builtIn.text = builtIn.ok && typeof global.formatResult === 'function'
+                    ? global.formatResult(value)
+                    : String(value);
+            } catch (error) {
+                builtIn.error = error.message || 'error';
+            }
+        }
+
+        return evaluate(source, opts).then(function (mathjs) {
+            var same = builtIn.ok
+                && Number.isFinite(mathjs.value)
+                && Math.abs(builtIn.value - mathjs.value) < 1e-9;
+            return { source: String(source), builtIn: builtIn, mathjs: mathjs, same: same };
+        }).catch(function (error) {
+            return { source: String(source), builtIn: builtIn, mathjs: { ok: false, error: error.message }, same: false };
+        });
+    }
+
+    global.MathEngine = {
+        isLoaded: isLoaded,
+        ensureMathJs: ensureMathJs,
+        toMathSyntax: toMathSyntax,
+        needsMathJs: needsMathJs,
+        evaluate: evaluate,
+        compare: compare,
+        path: MATHJS_PATH,
+    };
+})(typeof window !== 'undefined' ? window : this);
