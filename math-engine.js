@@ -47,74 +47,14 @@
         return loadPromise;
     }
 
-    // Close any bracket left open while typing, the same courtesy the display gives.
-    function balanceParens(text) {
-        var open = (text.match(/\(/g) || []).length;
-        var close = (text.match(/\)/g) || []).length;
-        return open > close ? text + ')'.repeat(open - close) : text;
-    }
-
-    // Root groups: √(...) -> sqrt(...), ∛(...) -> cbrt(...)
-    function convertRoots(text) {
-        var out = '';
-        for (var i = 0; i < text.length; i++) {
-            var ch = text[i];
-            var isRoot = ch === '√' || ch === '∛';
-            if (isRoot && text[i + 1] === '(') {
-                var depth = 0;
-                var j = i + 1;
-                for (; j < text.length; j++) {
-                    if (text[j] === '(') depth++;
-                    else if (text[j] === ')') { depth--; if (depth === 0) break; }
-                }
-                var name = ch === '√' ? 'sqrt' : 'cbrt';
-                out += name + '(' + convertRoots(text.slice(i + 2, j)) + ')';
-                i = j;
-            } else {
-                out += ch;
-            }
-        }
-        return out;
-    }
-
-    // Turn calculator keypad text into math.js text.
+    // Turn calculator keypad text into math.js text. The rules live in
+    // calc-syntax.js and are shared with script.js, so both cannot drift apart.
     function toMathSyntax(source, options) {
         var opts = options || {};
-        var s = String(source == null ? '' : source);
-
-        s = balanceParens(s);
-
-        // degrees, minutes, seconds -> decimal degrees
-        s = s.replace(
-            /(\d+(?:\.\d+)?)°(?:(?:(\d+(?:\.\d+)?)′))?(?:(?:(\d+(?:\.\d+)?)″))?/g,
-            function (match, deg, min, sec) {
-                return '(' + deg + '+' + (min || 0) + '/60+' + (sec || 0) + '/3600)';
-            }
-        );
-
-        s = convertRoots(s);
-
-        // fractions, including mixed numbers
-        s = s.replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '($1+$2/$3)');
-        s = s.replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '($1/$2)');
-
-        var scope = opts.scope || {};
-        var memoryName = opts.memoryName || 'mem';
-
-        s = s
-            .replace(/×/g, '*')
-            .replace(/÷/g, '/')
-            .replace(/−/g, '-')
-            .replace(/²/g, '^2')
-            .replace(/³/g, '^3')
-            .replace(/π/g, 'pi')
-            .replace(/Ans/g, 'ans')
-            .replace(/√/g, 'sqrt')
-            .replace(/∛/g, 'cbrt');
-
-        if (memoryName !== 'M') s = s.replace(/M/g, memoryName);
-
-        return s;
+        return global.CalcSyntax.convert(source, 'mathjs', {
+            balance: true,
+            memoryName: opts.memoryName || 'mem',
+        });
     }
 
     // math.js always works in radians, so override the trig names for DEG / GRA.

@@ -1,0 +1,156 @@
+// ========== CE HUB - SHARED SYNTAX CONVERTER ==========
+// One place for the calculator's own keypad rules: fractions (1⁄2, mixed 3⁄1⁄2),
+// roots (√, ∛), degrees-minutes-seconds (12°34′56″), and the key symbols
+// (× ÷ − ² ³ π Ans M). script.js uses it for the evaluator and the KaTeX
+// display; math-engine.js uses it for math.js. Change a rule here once and
+// every target follows.
+//
+// Targets:
+//   'eval'   -> text for the built-in parser in script.js   (sqrt(9), (1/2), ...)
+//   'mathjs' -> text for math.js                            (same shape, own memory name)
+//   'latex'  -> text for KaTeX                              (\sqrt{9}, \frac{1}{2}, ...)
+
+(function (global) {
+    'use strict';
+
+    var ROOT_NAMES = {
+        eval: { '√': 'sqrt', '∛': 'cbrt' },
+        mathjs: { '√': 'sqrt', '∛': 'cbrt' },
+        latex: { '√': '\\sqrt', '∛': '\\sqrt[3]' },
+    };
+
+    function normalizeTarget(target) {
+        return target === 'mathjs' || target === 'latex' ? target : 'eval';
+    }
+
+    function balanceParens(text) {
+        var open = (text.match(/\(/g) || []).length;
+        var close = (text.match(/\)/g) || []).length;
+        return open > close ? text + ')'.repeat(open - close) : text;
+    }
+
+    // √(...) and ∛(...) become a named call or a radical sign, matched bracket by bracket.
+    function convertRoots(text, target) {
+        var names = ROOT_NAMES[target];
+        var out = '';
+
+        for (var i = 0; i < text.length; i++) {
+            var ch = text[i];
+            var isRoot = ch === '√' || ch === '∛';
+
+            if (isRoot && text[i + 1] === '(') {
+                var depth = 0;
+                var j = i + 1;
+                for (; j < text.length; j++) {
+                    if (text[j] === '(') depth++;
+                    else if (text[j] === ')') { depth--; if (depth === 0) break; }
+                }
+
+                var inner = convertRoots(text.slice(i + 2, j), target);
+                out += target === 'latex'
+                    ? names[ch] + '{' + inner + '}'
+                    : names[ch] + '(' + inner + ')';
+                i = j;
+            } else {
+                out += ch;
+            }
+        }
+
+        return out;
+    }
+
+    function convert(source, target, options) {
+        var mode = normalizeTarget(target);
+        var opts = options || {};
+        var memoryName = opts.memoryName || 'mem';
+        var s = String(source == null ? '' : source);
+
+        // A half-typed expression is closed for display and for math.js; the
+        // built-in parser keeps its own error for an open bracket.
+        if (opts.balance) s = balanceParens(s);
+
+        // degrees, minutes, seconds
+        s = s.replace(
+            /(\d+(?:\.\d+)?)°(?:(\d+(?:\.\d+)?)′)?(?:(\d+(?:\.\d+)?)″)?/g,
+            function (match, deg, min, sec) {
+                if (mode === 'latex') {
+                    var out = deg + '^\\circ ';
+                    if (min !== undefined) out += min + "'";
+                    if (sec !== undefined) out += sec + "''";
+                    return out;
+                }
+                return '(' + deg + '+' + (min || 0) + '/60+' + (sec || 0) + '/3600)';
+            }
+        );
+
+        // roots
+        s = convertRoots(s, mode);
+
+        // fractions: mixed 3⁄1⁄2 and plain 1⁄2
+        s = s.replace(
+            /(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g,
+            function (match, whole, num, den) {
+                return mode === 'latex'
+                    ? whole + '\\frac{' + num + '}{' + den + '}'
+                    : '(' + whole + '+' + num + '/' + den + ')';
+            }
+        );
+
+        s = s.replace(
+            /(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g,
+            function (match, num, den) {
+                return mode === 'latex'
+                    ? '\\frac{' + num + '}{' + den + '}'
+                    : '(' + num + '/' + den + ')';
+            }
+        );
+
+        // LaTeX only: real function names, real powers
+        if (mode === 'latex') {
+            s = s.replace(/(asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|ln|log|abs)\(/g, function (match, name) {
+                var inverse = { asin: '\\sin^{-1}', acos: '\\cos^{-1}', atan: '\\tan^{-1}' }[name];
+                if (inverse) return inverse + '(';
+                if (name === 'abs') return '\\mathrm{abs}(';
+                return '\\' + name + '(';
+            });
+
+            s = s.replace(/\^\(([^()]*)\)/g, '^{$1}');
+        }
+
+        // symbols shared by the three targets
+        s = s
+            .replace(/×/g, mode === 'latex' ? '\\times ' : '*')
+            .replace(/÷/g, mode === 'latex' ? '\\div ' : '/')
+            .replace(/−/g, '-')
+            .replace(/²/g, mode === 'latex' ? '^{2}' : '^2')
+            .replace(/³/g, mode === 'latex' ? '^{3}' : '^3')
+            .replace(/π/g, mode === 'latex' ? '\\pi ' : 'pi')
+            .replace(/√/g, mode === 'latex' ? '\\sqrt' : 'sqrt')
+            .replace(/∛/g, mode === 'latex' ? '\\sqrt[3]' : 'cbrt')
+            .replace(/Ans/g, mode === 'latex' ? '\\mathrm{Ans}' : 'ans');
+
+        // M is the memory. The display keeps the letter, the parsers use a name.
+        if (mode !== 'latex' && memoryName !== 'M') s = s.replace(/M/g, memoryName);
+
+        // LaTeX only: leftover marks, small powers of ten, brackets and the caret bar
+        if (mode === 'latex') {
+            s = s
+                .replace(/°/g, '^\\circ ')
+                .replace(/′/g, "'")
+                .replace(/″/g, "''")
+                .replace(/(\d)e([+-]?\d+)\b/g, '$1\\times 10^{$2}');
+
+            s = s.replace(/\(/g, '\\left(').replace(/\)/g, '\\right)');
+            s = s.replace(/\u0001/g, '\\color{#1e7a4a}{|}');
+        }
+
+        return s;
+    }
+
+    var api = {
+        convert: convert,
+        balanceParens: balanceParens,
+    };
+
+    global.CalcSyntax = api;
+})(typeof window !== 'undefined' ? window : this);

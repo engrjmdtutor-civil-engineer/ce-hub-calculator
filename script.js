@@ -94,80 +94,10 @@ function resetModifiers(keepIndicators = false) {
 // The expression sits on the upper line, an answer or result on the lower one.
 const CARET_MARK = '\u0001';
 
-function convertRoots(src) {
-    const openers = { '√': '\\sqrt', '∛': '\\sqrt[3]' };
-    let out = '';
-
-    for (let i = 0; i < src.length; i++) {
-        const ch = src[i];
-        if ((ch === '√' || ch === '∛') && src[i + 1] === '(') {
-            let depth = 0;
-            let j = i + 1;
-            for (; j < src.length; j++) {
-                if (src[j] === '(') depth++;
-                else if (src[j] === ')') { depth--; if (depth === 0) break; }
-            }
-            const inner = src.slice(i + 2, j);
-            out += `${openers[ch]}{${convertRoots(inner)}}`;
-            i = j;
-        } else {
-            out += ch;
-        }
-    }
-
-    return out;
-}
-
+// Keypad text -> KaTeX. The rules live in calc-syntax.js and are shared with
+// math-engine.js, so the display and math.js cannot drift apart.
 function toLatex(src) {
-    let s = String(src);
-
-    // balance a half-typed expression so KaTeX can still render it
-    const openCount = (s.match(/\(/g) || []).length;
-    const closeCount = (s.match(/\)/g) || []).length;
-    if (openCount > closeCount) s += ')'.repeat(openCount - closeCount);
-
-    // sexagesimal: 12°34′56″ -> 12^\circ 34' 56''
-    s = s.replace(/°\s*(\d)/g, '^\\circ $1');
-
-    // roots
-    s = convertRoots(s);
-
-    // fractions: 3 1/2 and 1/2
-    s = s.replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '$1\\frac{$2}{$3}');
-    s = s.replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '\\frac{$1}{$2}');
-
-    // function names
-    s = s.replace(/(asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|ln|log|abs)\(/g, (match, name) => {
-        const inverse = { asin: '\\sin^{-1}', acos: '\\cos^{-1}', atan: '\\tan^{-1}' }[name];
-        if (inverse) return `${inverse}(`;
-        if (name === 'abs') return '\\mathrm{abs}(';
-        return `\\${name}(`;
-    });
-
-    // powers written with a bracket
-    s = s.replace(/\^\(([^()]*)\)/g, '^{$1}');
-
-    // operators and symbols
-    s = s
-        .replace(/×/g, '\\times ')
-        .replace(/÷/g, '\\div ')
-        .replace(/−/g, '-')
-        .replace(/²/g, '^{2}')
-        .replace(/³/g, '^{3}')
-        .replace(/π/g, '\\pi ')
-        .replace(/′/g, "'")
-        .replace(/″/g, "''")
-        .replace(/Ans/g, '\\mathrm{Ans}')
-        .replace(/°/g, '^\\circ ')
-        .replace(/(\d)e([+-]?\d+)\b/g, '$1\\times 10^{$2}');
-
-    // parentheses
-    s = s.replace(/\(/g, '\\left(').replace(/\)/g, '\\right)');
-
-    // caret marker
-    s = s.replace(/\u0001/g, '\\color{#1e7a4a}{|}');
-
-    return s;
+    return CalcSyntax.convert(src, 'latex', { balance: true });
 }
 
 function renderLine(node, text, plain) {
@@ -313,22 +243,9 @@ function formatResult(value) {
     return String(Number(value.toPrecision(12)));
 }
 
+// Keypad text -> text for the built-in parser. Shared with math-engine.js.
 function normalizeExpression(expr) {
-    return expr
-        .replace(/(\d+(?:\.\d+)?)°(?:(\d+(?:\.\d+)?)′)?(?:(\d+(?:\.\d+)?)″)?/g,
-            (_, deg, min, sec) => `(${deg}+${min || 0}/60+${sec || 0}/3600)`)
-        .replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '($1+$2/$3)')
-        .replace(/(\d+(?:\.\d+)?)\u2044(\d+(?:\.\d+)?)/g, '($1/$2)')
-        .replace(/×10\^\(/g, '*10^(')
-        .replace(/×/g, '*')
-        .replace(/÷/g, '/')
-        .replace(/−/g, '-')
-        .replace(/\^\(-1\)/g, '^(-1)')
-        .replace(/²/g, '^2')
-        .replace(/³/g, '^3')
-        .replace(/π/g, 'pi')
-        .replace(/Ans/g, 'ans')
-        .replace(/M/g, 'mem');
+    return CalcSyntax.convert(expr, 'eval');
 }
 
 function tokenize(input) {
@@ -385,7 +302,7 @@ function tokenize(input) {
 // A name in front of "(" stays a function call: sin(30) is not sin × (30).
 const functionNames = new Set([
     'sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan',
-    'ln', 'log', 'abs', '√', '∛', 'P', 'C',
+    'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
 ]);
 
 function isValueEnd(token) {
@@ -520,6 +437,8 @@ function evaluateSafe(rawExpr) {
                 inv ? toDegrees(fn(a)) : fn(toRadians(a));
 
             const fns = {
+                sqrt: () => Math.sqrt(a),
+                cbrt: () => Math.cbrt(a),
                 '√': () => Math.sqrt(a),
                 '∛': () => Math.cbrt(a),
                 abs: () => Math.abs(a),
