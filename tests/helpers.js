@@ -1,0 +1,104 @@
+// Shared test setup. Loads the browser scripts in Node so the same code that
+// runs in the page can be tested in CI without a browser.
+const path = require('node:path');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+
+function createShimContext() {
+    const storage = {};
+    const ctx = {
+        console,
+        setTimeout: () => 0,
+        clearTimeout: () => {},
+        process,
+        Math,
+        Number,
+        String,
+        Array,
+        Object,
+        RegExp,
+        JSON,
+        isNaN,
+        isFinite,
+        parseInt,
+        parseFloat,
+        Error,
+    };
+
+    ctx.localStorage = {
+        getItem: (k) => (Object.prototype.hasOwnProperty.call(storage, k) ? storage[k] : null),
+        setItem: (k, v) => { storage[k] = String(v); },
+        removeItem: (k) => { delete storage[k]; },
+    };
+    const makeElement = () => ({
+        textContent: '',
+        innerHTML: '',
+        className: '',
+        classList: { toggle() {}, add() {}, remove() {} },
+        addEventListener() {},
+        dataset: {},
+    });
+    const elements = new Map();
+    ctx.document = {
+        documentElement: { setAttribute() {}, getAttribute() { return 'midnight'; } },
+        getElementById: (id) => {
+            if (!elements.has(id)) elements.set(id, makeElement());
+            return elements.get(id);
+        },
+        querySelectorAll: () => [],
+        addEventListener: () => {},
+        createElement: () => ({ async: false, onload: null, onerror: null, src: '', appendChild() {}, head: { appendChild() {} } }),
+    };
+    ctx.navigator = {};
+    vm.createContext(ctx);
+    ctx.window = ctx;
+    ctx.globalThis = ctx;
+
+    // math.js is loaded in the main realm and reused by math-engine.js there;
+    // the sandbox only needs it for MathEngine.needsMathJs, so a reference is enough.
+    ctx.math = require(path.join(root, 'assets/mathjs/math.min.js'));
+
+    // calc-syntax.js (sets ctx.CalcSyntax)
+    vm.runInContext(fs.readFileSync(path.join(root, 'calc-syntax.js'), 'utf8'), ctx, { filename: 'calc-syntax.js' });
+
+    // math-engine.js (sets ctx.MathEngine)
+    vm.runInContext(fs.readFileSync(path.join(root, 'math-engine.js'), 'utf8'), ctx, { filename: 'math-engine.js' });
+
+    // script.js (built-in parser and state)
+    vm.runInContext(fs.readFileSync(path.join(root, 'script.js'), 'utf8'), ctx, { filename: 'script.js' });
+
+    vm.runInContext(
+        'globalThis.__calc = { evaluateSafe, evaluateWithAngle, formatResult, tokenize, normalizeExpression, state, MathEngine, handleBaseEvaluate, formatBaseResult, handleButton };',
+        ctx,
+        { filename: 'calc-export.js' }
+    );
+
+    return ctx;
+}
+
+const ctx = createShimContext();
+
+// Main-realm math.js and MathEngine (used by the existing math-engine tests).
+const math = require(path.join(root, 'assets/mathjs/math.min.js'));
+const calcSyntaxModule = require(path.join(root, 'calc-syntax.js'));
+const CalcSyntax = calcSyntaxModule.CalcSyntax || calcSyntaxModule;
+globalThis.math = math;
+globalThis.CalcSyntax = CalcSyntax;
+const mathEngineModule = require(path.join(root, 'math-engine.js'));
+// math-engine.js runs with `this` as its module object in Node, so the globals
+// it expects (math, CalcSyntax) are set there.
+mathEngineModule.math = math;
+mathEngineModule.CalcSyntax = CalcSyntax;
+const MathEngine = mathEngineModule.MathEngine;
+
+const calc = ctx.__calc;
+
+// Make the built-in parser available to MathEngine.compare() so parity tests can
+// check both engines at once, exactly as the browser does.
+mathEngineModule.evaluateSafe = calc.evaluateSafe;
+mathEngineModule.evaluateWithAngle = calc.evaluateWithAngle;
+mathEngineModule.formatResult = calc.formatResult;
+
+module.exports = { MathEngine, math, CalcSyntax, calc, context: ctx };

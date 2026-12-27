@@ -15,6 +15,10 @@ const indicators = {
     rad: el('rad-indicator'),
     gra: el('gra-indicator'),
     mem: el('m-indicator'),
+    mode: el('mode-indicator'),
+    cmplx: el('cmplx-indicator'),
+    stat: el('stat-indicator'),
+    base: el('base-indicator'),
 };
 
 const state = {
@@ -43,6 +47,16 @@ const state = {
     insertMode: true,
     off: false,
     mathRequest: 0,
+    mode: 'COMP',
+    base: 'DEC',
+    complexFormat: 'rect',
+    statType: '1-VAR',
+    statFreq: false,
+    statData: [],
+    statRow: 0,
+    statCol: 0,
+    statEditing: false,
+    statTail: '',
 };
 
 // === THEME ===
@@ -79,6 +93,13 @@ function updateIndicators() {
     indicators.rad?.classList.toggle('active', state.angle === 'RAD');
     indicators.gra?.classList.toggle('active', state.angle === 'GRA');
     indicators.mem?.classList.toggle('active', state.memory !== 0);
+    if (indicators.mode) indicators.mode.textContent = state.mode;
+    indicators.cmplx?.classList.toggle('active', state.mode === 'CPLX');
+    indicators.stat?.classList.toggle('active', state.mode === 'STAT');
+    if (indicators.base) {
+        indicators.base.textContent = state.base || 'DEC';
+        indicators.base.classList.toggle('active', state.mode === 'BASE');
+    }
 
     document.querySelectorAll('.button3').forEach((btn) => {
         btn.classList.toggle('active-shift', state.shift && btn.dataset.action === 'shift');
@@ -241,6 +262,26 @@ const combinations = (n, r) =>
         ? NaN
         : permutations(n, r) / factorial(r);
 
+const Pol = (x, y) => Math.hypot(x, y);
+
+const Rec = (r, theta) => {
+    const degrees = state.angle === 'GRA' ? 9 / 10 : 1;
+    const rad = state.angle === 'RAD' ? theta : (theta * degrees * Math.PI) / 180;
+    return r * Math.cos(rad);
+};
+
+const gcd = (a, b) => {
+    a = Math.abs(Math.trunc(a)); b = Math.abs(Math.trunc(b));
+    while (b) { const t = b; b = a % b; a = t; }
+    return a;
+};
+
+const lcm = (a, b) => {
+    const g = gcd(a, b);
+    if (!g) return 0;
+    return Math.abs(Math.trunc(a) * Math.trunc(b)) / g;
+};
+
 function decimalToFraction(decimal, tolerance = 1e-9) {
     if (!Number.isFinite(decimal)) return null;
     if (Math.abs(decimal - Math.round(decimal)) < tolerance) {
@@ -298,6 +339,33 @@ function formatResult(value) {
     const normLow = state.normMode === 1 ? 1e-2 : 1e-9;
     if (abs >= 1e10 || (abs < normLow && value !== 0)) return expText(value, 9);
     return String(Number(value.toPrecision(12)));
+}
+
+function complexAngleToUnit(radians) {
+    if (state.angle === 'RAD') return radians;
+    if (state.angle === 'GRA') return (radians * 200) / Math.PI;
+    return (radians * 180) / Math.PI;
+}
+
+function formatComplexRect(value) {
+    const a = Number(value.re.toPrecision(12));
+    const b = Number(value.im.toPrecision(12));
+    if (b === 0) return String(a);
+    if (a === 0) {
+        if (b === 1) return 'i';
+        if (b === -1) return '-i';
+        return `${b}i`;
+    }
+    if (b === 1) return `${a}+i`;
+    if (b === -1) return `${a}-i`;
+    const sign = b > 0 ? '+' : '';
+    return `${a}${sign}${b}i`;
+}
+
+function formatComplexPolar(value) {
+    const r = Number(Math.hypot(value.re, value.im).toPrecision(12));
+    const theta = Number(complexAngleToUnit(Math.atan2(value.im, value.re)).toPrecision(12));
+    return `${r}∠${theta}`;
 }
 
 // Keypad text -> text for the built-in parser. Shared with math-engine.js.
@@ -361,6 +429,7 @@ const functionNames = new Set([
     'sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan',
     'asinh', 'acosh', 'atanh',
     'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
+    'Pol', 'Rec', 'lcm', 'gcd',
 ]);
 
 function isValueEnd(token) {
@@ -516,6 +585,10 @@ function evaluateSafe(rawExpr) {
                 atanh: () => Math.atanh(a),
                 P: () => permutations(a, b),
                 C: () => combinations(a, b),
+                Pol: () => Pol(a, b),
+                Rec: () => Rec(a, b),
+                lcm: () => lcm(a, b),
+                gcd: () => gcd(a, b),
             };
 
             if (!(name in fns)) throw new Error('Syntax');
@@ -530,8 +603,330 @@ function evaluateSafe(rawExpr) {
     return result;
 }
 
+function splitTopLevelCommas(text) {
+    const parts = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        else if (ch === ',' && depth === 0) {
+            parts.push(text.slice(start, i));
+            start = i + 1;
+        }
+    }
+    if (start < text.length) parts.push(text.slice(start));
+    return parts.map((s) => s.trim()).filter(Boolean);
+}
+
+function evalWithX(expr, xValue) {
+    const saved = state.variables.X;
+    state.variables.X = xValue;
+    let value = NaN;
+    try { value = evaluateSafe(expr); } catch (_) { value = NaN; }
+    state.variables.X = saved;
+    return value;
+}
+
+function handleBaseEvaluate() {
+    if (!state.expression.trim()) return;
+    let expr = state.expression;
+
+    const base = { HEX: 16, BIN: 2, OCT: 8 }[state.base] || 10;
+    const prefixInfo = {
+        d: { base: 10, valid: /^[0-9]+$/ },
+        h: { base: 16, valid: /^[0-9A-Fa-f]+$/ },
+        b: { base: 2, valid: /^[01]+$/ },
+        o: { base: 8, valid: /^[0-7]+$/ },
+    };
+
+    // A base prefix must use only digits valid for that base.
+    for (const match of expr.matchAll(/\b([dhbo])([0-9A-Za-z]+)\b/g)) {
+        const info = prefixInfo[match[1]];
+        if (!info || !info.valid.test(match[2])) {
+            updateDisplay('Syntax ERROR', true);
+            state.justEvaluated = true;
+            return;
+        }
+    }
+
+    const baseDigits = base === 16 ? '0-9A-F' : base === 8 ? '0-7' : base === 2 ? '01' : '0-9';
+
+    // Convert current-base literals to decimal first.
+    expr = expr.replace(new RegExp('\\b[' + baseDigits + ']+\\b', 'gi'), (m) => {
+        const val = parseInt(m, base);
+        return Number.isFinite(val) ? String(val) : '0';
+    });
+
+    // Base prefixes override the current base for a single literal.
+    expr = expr.replace(/\b([dhbo])([0-9A-Za-z]+)\b/g, (m, prefix, digits) => {
+        const info = prefixInfo[prefix];
+        return String(parseInt(digits, info.base));
+    });
+
+    // Bitwise operators.
+    expr = expr.replace(/\bxnor\(/gi, 'xnor(');
+    expr = expr.replace(/\bnot\(/gi, 'Not(');
+    expr = expr.replace(/\bneg\(/gi, 'Neg(');
+    expr = expr.replace(/\band\b/gi, '&');
+    expr = expr.replace(/\bor\b/gi, '|');
+    expr = expr.replace(/\bxor\b/gi, '^');
+    expr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+
+    const neg = (x) => (-(x >>> 0) | 0);
+    const xnor = (a, b) => (~(a ^ b)) | 0;
+    const Not = (x) => (~x) | 0;
+    const Neg = (x) => (-(x >>> 0) | 0);
+
+    let result;
+    try {
+        result = Function('neg', 'xnor', 'Not', 'Neg', '"use strict"; return (' + expr + ');')(neg, xnor, Not, Neg);
+    } catch (_) {
+        result = NaN;
+    }
+
+    if (!Number.isFinite(result)) {
+        updateDisplay('Math ERROR', true);
+        state.justEvaluated = true;
+        return;
+    }
+
+    // An integer result must fit in the signed 32-bit range.
+    if (result < -2147483648 || result > 2147483647) {
+        updateDisplay('Math ERROR', true);
+        state.justEvaluated = true;
+        return;
+    }
+
+    result = result | 0;
+
+    const text = formatBaseResult(result);
+    state.answer = result;
+    state.answerText = null;
+    state.lastResultText = text;
+    state.justEvaluated = true;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function formatBaseResult(value) {
+    const v = value | 0;
+    const u = v >>> 0;
+    if (state.base === 'HEX') return u.toString(16).toUpperCase();
+    if (state.base === 'BIN') return u.toString(2);
+    if (state.base === 'OCT') return u.toString(8);
+    return String(v);
+}
+
+function handleEqnEvaluate() {
+    const raw = state.expression.trim();
+    if (!raw) return;
+    let left = raw, right = '0';
+    if (raw.includes('=')) {
+        const parts = raw.split('=');
+        left = parts[0]; right = parts.slice(1).join('=');
+    }
+    const f = (x) => {
+        const a = evalWithX(left, x);
+        const b = evalWithX(right, x);
+        return a - b;
+    };
+    const roots = [];
+    const seen = new Set();
+    const addRoot = (r) => {
+        if (!Number.isFinite(r)) return;
+        const key = r.toFixed(6);
+        if (seen.has(key)) return;
+        seen.add(key);
+        roots.push(r);
+    };
+    // Scan for sign changes.
+    const step = 0.1;
+    let prevX = -100;
+    let prevY = f(prevX);
+    for (let x = -100 + step; x <= 100; x += step) {
+        const y = f(x);
+        if (!Number.isFinite(y) || !Number.isFinite(prevY)) { prevX = x; prevY = y; continue; }
+        if (y === 0) addRoot(x);
+        if (prevY === 0) { /* handled */ }
+        if (prevY * y < 0) {
+            // Bisection.
+            let lo = prevX, hi = x;
+            for (let i = 0; i < 60; i++) {
+                const mid = (lo + hi) / 2;
+                const ym = f(mid);
+                if (!Number.isFinite(ym)) break;
+                if (prevY * ym <= 0) { hi = mid; }
+                else { lo = mid; prevY = ym; }
+            }
+            addRoot((lo + hi) / 2);
+        }
+        prevX = x; prevY = y;
+    }
+    if (roots.length === 0) {
+        updateDisplay('No solution found', true);
+        state.justEvaluated = true;
+        return;
+    }
+    const text = roots.map((r) => `x=${formatResult(r)}`).join(', ');
+    state.answer = roots[0];
+    state.answerText = text;
+    state.lastResultText = text;
+    state.justEvaluated = true;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${raw}\n= ${text}`);
+}
+
+function handleTableEvaluate() {
+    const raw = state.expression.trim();
+    if (!raw) return;
+    const startStr = prompt('Start:', '0');
+    if (startStr === null) return;
+    const endStr = prompt('End:', '10');
+    if (endStr === null) return;
+    const stepStr = prompt('Step:', '1');
+    if (stepStr === null) return;
+    const start = Number(startStr);
+    const end = Number(endStr);
+    const step = Number(stepStr);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(step) || step === 0) {
+        updateDisplay('Syntax ERROR', true);
+        state.justEvaluated = true;
+        return;
+    }
+    const lines = ['X | f(X)'];
+    const dir = step > 0 ? 1 : -1;
+    for (let x = start; dir > 0 ? x <= end + 1e-9 : x >= end - 1e-9; x += step) {
+        const y = evalWithX(raw, x);
+        lines.push(`${formatResult(x)} | ${Number.isFinite(y) ? formatResult(y) : 'Math ERROR'}`);
+        if (lines.length > 50) { lines.push('...'); break; }
+    }
+    const text = lines.join('\n');
+    state.answerText = text;
+    state.lastResultText = text;
+    state.justEvaluated = true;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${raw}\n${text}`);
+}
+
+function handleIntegral() {
+    const match = state.expression.match(/^∫\((.*)\)$/);
+    if (!match) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const args = splitTopLevelCommas(match[1]);
+    if (args.length !== 3) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const f = args[0];
+    const a = evaluateSafe(args[1]);
+    const b = evaluateSafe(args[2]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return; }
+    const n = 200;
+    const h = (b - a) / n;
+    let sum = evalWithX(f, a) + evalWithX(f, b);
+    for (let i = 1; i < n; i++) {
+        const x = a + i * h;
+        const y = evalWithX(f, x);
+        sum += (i % 2 === 0 ? 2 : 4) * y;
+    }
+    const result = (h / 3) * sum;
+    const text = formatResult(result);
+    state.answer = result; state.answerText = null; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function handleDerivative() {
+    const match = state.expression.match(/^d\/dx\((.*)\)$/);
+    if (!match) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const args = splitTopLevelCommas(match[1]);
+    if (args.length !== 2) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const f = args[0];
+    const a = evaluateSafe(args[1]);
+    if (!Number.isFinite(a)) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return; }
+    const h = 1e-5;
+    const result = (evalWithX(f, a + h) - evalWithX(f, a - h)) / (2 * h);
+    const text = formatResult(result);
+    state.answer = result; state.answerText = null; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function handleSummation() {
+    const match = state.expression.match(/^Σ\((.*)\)$/);
+    if (!match) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const args = splitTopLevelCommas(match[1]);
+    if (args.length !== 3) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const f = args[0];
+    const start = Math.trunc(evaluateSafe(args[1]));
+    const end = Math.trunc(evaluateSafe(args[2]));
+    if (!Number.isFinite(start) || !Number.isFinite(end)) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return; }
+    let sum = 0;
+    for (let i = start; i <= end; i++) sum += evalWithX(f, i);
+    const text = formatResult(sum);
+    state.answer = sum; state.answerText = null; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function handleProduct() {
+    const match = state.expression.match(/^∏\((.*)\)$/);
+    if (!match) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const args = splitTopLevelCommas(match[1]);
+    if (args.length !== 3) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const f = args[0];
+    const start = Math.trunc(evaluateSafe(args[1]));
+    const end = Math.trunc(evaluateSafe(args[2]));
+    if (!Number.isFinite(start) || !Number.isFinite(end)) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return; }
+    let prod = 1;
+    for (let i = start; i <= end; i++) prod *= evalWithX(f, i);
+    const text = formatResult(prod);
+    state.answer = prod; state.answerText = null; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function handleQuotRem() {
+    if (!state.expression.includes('÷R')) { return false; }
+    const parts = state.expression.split('÷R');
+    if (parts.length !== 2) return false;
+    const a = evaluateSafe(parts[0]);
+    const b = evaluateSafe(parts[1]);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return true; }
+    const q = Math.trunc(a / b);
+    const r = a - q * b;
+    const text = `Q=${q}, r=${formatResult(r)}`;
+    state.answer = q; state.answerText = text; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+    return true;
+}
+
 function evaluate() {
     if (!state.expression.trim()) return;
+
+    if (state.mode === 'BASE') { handleBaseEvaluate(); return; }
+    if (state.mode === 'EQN') { handleEqnEvaluate(); return; }
+    if (state.mode === 'TABLE') { handleTableEvaluate(); return; }
+
+    if (/∫/.test(state.expression)) { handleIntegral(); return; }
+    if (/d\/dx/.test(state.expression)) { handleDerivative(); return; }
+    if (/Σ/.test(state.expression)) { handleSummation(); return; }
+    if (/∏/.test(state.expression)) { handleProduct(); return; }
+    if (state.expression.includes('÷R')) { if (handleQuotRem()) return; }
+
+    state.complexOutputOverride = /▶r∠θ/.test(state.expression)
+        ? 'polar'
+        : (/▶a\+bi/.test(state.expression) ? 'rect' : null);
 
     state.history.push(state.expression);
     state.historyIndex = state.history.length;
@@ -606,6 +1001,50 @@ function evaluateWithMathJs(source) {
                 return;
             }
 
+            // Complex results get a clean rectangular or polar format.
+            const isComplex = value && typeof value === 'object' &&
+                Object.prototype.hasOwnProperty.call(value, 're') &&
+                Object.prototype.hasOwnProperty.call(value, 'im');
+
+            if (isComplex) {
+                if (!Number.isFinite(value.re) || !Number.isFinite(value.im)) {
+                    state.lastResultText = 'Error';
+                    state.justEvaluated = true;
+                    updateDisplay('Math ERROR', true);
+                    return;
+                }
+
+                // Unsupported complex functions: sin, cos, tan, log, ln on complex.
+                if (/\b(sin|cos|tan|asin|acos|atan|log|ln|sqrt|cbrt)\s*\(/.test(source) &&
+                    (value.im !== 0)) {
+                    // Allow sqrt of a negative real (returns pure imaginary) but reject others.
+                    const onlySqrtOfNegativeReal = /^\s*sqrt\s*\(\s*-/.test(source) && value.re === 0;
+                    if (!onlySqrtOfNegativeReal && !/^\s*sqrt\s*\(/.test(source)) {
+                        state.lastResultText = 'Error';
+                        state.justEvaluated = true;
+                        updateDisplay('Math ERROR', true);
+                        return;
+                    }
+                }
+
+                const format = state.complexOutputOverride || state.complexFormat;
+                const text = format === 'polar'
+                    ? formatComplexPolar(value)
+                    : formatComplexRect(value);
+
+                state.answer = value.re; // keep a real for Ans fallback
+                state.answerText = text;
+                state.lastResultText = text;
+                state.complexOutputOverride = null;
+
+                state.justEvaluated = true;
+                state.cursor = state.expression.length;
+                state.engExponent = null;
+                saveWorkState();
+                updateDisplay(`${source}\n= ${text}`);
+                return;
+            }
+
             const numeric = typeof value === 'number' && Number.isFinite(value);
 
             if (numeric) {
@@ -613,7 +1052,7 @@ function evaluateWithMathJs(source) {
                 state.answerText = null;
                 state.lastResultText = formatResult(value);
             } else {
-                // Complex or matrix: keep its text, so Ans can give it back.
+                // Matrix: keep its text, so Ans can give it back.
                 state.answerText = result.text;
                 state.lastResultText = result.text;
             }
@@ -724,6 +1163,12 @@ function saveWorkState() {
             fixDigits: state.fixDigits,
             sciDigits: state.sciDigits,
             insertMode: state.insertMode,
+            mode: state.mode,
+            base: state.base,
+            complexFormat: state.complexFormat,
+            statType: state.statType,
+            statFreq: state.statFreq,
+            statData: state.statData,
         }));
     } catch (_) {}
 }
@@ -753,6 +1198,12 @@ function loadWorkState() {
     if (Number.isInteger(saved.fixDigits) && saved.fixDigits >= 0 && saved.fixDigits <= 9) state.fixDigits = saved.fixDigits;
     if (Number.isInteger(saved.sciDigits) && saved.sciDigits >= 0 && saved.sciDigits <= 9) state.sciDigits = saved.sciDigits;
     if (typeof saved.insertMode === 'boolean') state.insertMode = saved.insertMode;
+    if (modeNames.includes(saved.mode)) state.mode = saved.mode;
+    if (['DEC', 'HEX', 'BIN', 'OCT'].includes(saved.base)) state.base = saved.base;
+    if (saved.complexFormat === 'polar' || saved.complexFormat === 'rect') state.complexFormat = saved.complexFormat;
+    if (typeof saved.statType === 'string') state.statType = saved.statType;
+    if (typeof saved.statFreq === 'boolean') state.statFreq = saved.statFreq;
+    if (Array.isArray(saved.statData)) state.statData = saved.statData;
 }
 
 function showSetting(text) {
@@ -876,6 +1327,105 @@ function startConversion() {
     openPagedMenu('CONVT', items);
 }
 
+function openAppsMenu() {
+    const insert = (text) => () => insertText(text, true);
+    const evaluateItem = { label: 'Solve', run: () => evaluate() };
+
+    let items = [];
+    switch (state.mode) {
+        case 'STAT':
+            items = [
+                { label: 'Type', run: () => openStatTypeMenu() },
+                { label: 'Data', run: () => openStatDataPrompt() },
+                { label: 'Edit', run: () => openStatEditMenu() },
+                { label: 'Sum', run: () => openStatSumMenu() },
+                { label: 'Var', run: () => openStatVarMenu() },
+                { label: 'MinMax', run: () => openStatMinMaxMenu() },
+                { label: 'Reg', run: () => openStatRegMenu() },
+            ];
+            state.menu = { title: 'STAT', pages: [items], page: 0 };
+            state.shift = false; state.alpha = false; state.hyp = false;
+            updateIndicators();
+            renderMenu();
+            return;
+        case 'CPLX':
+            items = [
+                { label: 'arg(', run: insert('arg(') },
+                { label: 'Conj(', run: insert('Conj(') },
+                { label: '▶r∠θ', run: insert('▶r∠θ') },
+                { label: '▶a+bi', run: insert('▶a+bi') },
+                { label: 'ReP(', run: insert('ReP(') },
+                { label: 'ImP(', run: insert('ImP(') },
+            ];
+            state.menu = { title: 'CPLX', pages: [items], page: 0 };
+            state.shift = false;
+            state.alpha = false;
+            state.hyp = false;
+            updateIndicators();
+            renderMenu();
+            return;
+
+        case 'EQN':
+            items = [evaluateItem];
+            break;
+        case 'TABLE':
+            items = [evaluateItem];
+            break;
+        case 'MATX':
+            items = [
+                { label: 'det(', run: insert('det(') },
+                { label: 'inv(', run: insert('inv(') },
+                { label: 'tr(', run: insert('transpose(') },
+            ];
+            break;
+        case 'VCTR':
+            items = [
+                { label: 'dot(', run: insert('dot(') },
+                { label: 'cross(', run: insert('cross(') },
+                { label: 'norm(', run: insert('norm(') },
+            ];
+            break;
+        case 'BASE':
+            items = [
+                { label: 'and', run: insert(' and ', true) },
+                { label: 'or', run: insert(' or ', true) },
+                { label: 'xor', run: insert(' xor ', true) },
+                { label: 'xnor(', run: insert('xnor(') },
+                { label: 'Not(', run: insert('Not(') },
+                { label: 'Neg(', run: insert('Neg(') },
+            ];
+            // Page 2: base prefixes
+            const prefixItems = [
+                { label: 'd', run: insert('d') },
+                { label: 'h', run: insert('h') },
+                { label: 'b', run: insert('b') },
+                { label: 'o', run: insert('o') },
+            ];
+            state.menu = { title: 'BASE', pages: [items, prefixItems], page: 0 };
+            state.shift = false; state.alpha = false; state.hyp = false;
+            updateIndicators();
+            renderMenu();
+            return;
+        case 'COMP':
+            items = [
+                { label: '∫dx', run: insert('∫(') },
+                { label: 'd/dx', run: insert('d/dx(') },
+                { label: 'Σ(', run: insert('Σ(') },
+                { label: '∏(', run: insert('∏(') },
+                { label: 'LCM(', run: insert('lcm(') },
+                { label: 'GCD(', run: insert('gcd(') },
+                { label: 'Q...r', run: insert('÷R') },
+            ];
+            break;
+        default:
+            items = conversionCategories.map((category) => ({
+                label: category.name,
+                run: () => openFromUnitMenu(category),
+            }));
+    }
+    openPagedMenu(state.mode, items);
+}
+
 // === SET-UP (MODE key) ===
 const angleNames = ['DEG', 'RAD', 'GRA'];
 
@@ -940,9 +1490,310 @@ function openSetupMenu() {
         { label: 'DEG', run: () => setAngle('DEG') },
         { label: 'RAD', run: () => setAngle('RAD') },
         { label: 'GRA', run: () => setAngle('GRA') },
+        {
+            label: 'STAT',
+            run: () => openPagedMenu('STAT FREQ', [
+                { label: 'ON', run: () => { state.statFreq = true; saveWorkState(); showSetting('STAT FREQ: ON'); } },
+                { label: 'OFF', run: () => { state.statFreq = false; saveWorkState(); showSetting('STAT FREQ: OFF'); } },
+            ]),
+        },
+        {
+            label: 'CPLX',
+            run: () => openPagedMenu('CPLX FORMAT', [
+                {
+                    label: 'a+bi',
+                    run: () => {
+                        state.complexFormat = 'rect';
+                        saveWorkState();
+                        showSetting('CPLX: a+bi');
+                    },
+                },
+                {
+                    label: 'r∠θ',
+                    run: () => {
+                        state.complexFormat = 'polar';
+                        saveWorkState();
+                        showSetting('CPLX: r∠θ');
+                    },
+                },
+            ]),
+        },
     ];
 
     openPagedMenu(title, items);
+}
+
+const modeNames = ['COMP', 'CPLX', 'STAT', 'BASE', 'EQN', 'TABLE', 'MATX', 'VCTR'];
+
+const statTypeNames = ['1-VAR', 'A+BX', '_+CX²', 'ln X', 'e^X', 'A·B^X', 'A·X^B', '1/X'];
+
+function isStatPaired() {
+    return state.statType !== '1-VAR';
+}
+
+function correlation(s) {
+    if (s.n < 2) return NaN;
+    const meanX = s.sx / s.n;
+    const meanY = s.sy / s.n;
+    let sxx = 0, syy = 0, sxy = 0;
+    for (let i = 0; i < s.xs.length; i++) {
+        sxx += (s.xs[i] - meanX) ** 2;
+        syy += (s.ys[i] - meanY) ** 2;
+        sxy += (s.xs[i] - meanX) * (s.ys[i] - meanY);
+    }
+    const denom = Math.sqrt(sxx * syy);
+    return denom ? sxy / denom : NaN;
+}
+
+function statExpanded() {
+    const rows = state.statData || [];
+    const xs = [], ys = [], fs = [];
+    for (const row of rows) {
+        const f = state.statFreq && Number.isFinite(row.f) && row.f > 0 ? row.f : 1;
+        const n = Math.max(1, Math.round(f));
+        for (let i = 0; i < n; i++) {
+            xs.push(row.x);
+            ys.push(row.y);
+        }
+    }
+    return { xs, ys };
+}
+
+function statNumbers() {
+    const { xs, ys } = statExpanded();
+    const n = xs.length;
+    let sx = 0, sx2 = 0, sx3 = 0, sx4 = 0;
+    for (const x of xs) { sx += x; sx2 += x * x; sx3 += x * x * x; sx4 += x * x * x * x; }
+    let sy = 0, sy2 = 0, sxy = 0, sx2y = 0;
+    for (let i = 0; i < xs.length; i++) {
+        const x = xs[i], y = ys[i];
+        sy += y; sy2 += y * y; sxy += x * y; sx2y += x * x * y;
+    }
+    return { xs, ys, n, sx, sx2, sx3, sx4, sy, sy2, sxy, sx2y };
+}
+
+function openStatDataPrompt() {
+    const paired = isStatPaired();
+    const xText = prompt('Enter X values (comma separated):', state.statData.map((r) => r.x).join(','));
+    if (xText === null) return;
+    const xs = xText.split(',').map((v) => Number(v.trim())).filter((v) => Number.isFinite(v));
+    let ys = [];
+    if (paired) {
+        const yText = prompt('Enter Y values (comma separated):', state.statData.map((r) => r.y).join(','));
+        if (yText === null) return;
+        ys = yText.split(',').map((v) => Number(v.trim())).filter((v) => Number.isFinite(v));
+    }
+    const rows = xs.map((x, i) => ({ x, y: paired ? (ys[i] ?? 0) : 0, f: 1 }));
+    state.statData = rows;
+    saveWorkState();
+    showSetting(`STAT data: ${rows.length} rows`);
+}
+
+function openStatEditMenu() {
+    openPagedMenu('EDIT', [
+        { label: 'Ins', run: () => { state.statData.splice(state.statRow || 0, 0, { x: 0, y: 0, f: 1 }); saveWorkState(); showSetting('Inserted row'); } },
+        { label: 'Del-A', run: () => { state.statData = []; saveWorkState(); showSetting('All data cleared'); } },
+    ]);
+}
+
+function openStatSumMenu() {
+    const s = statNumbers();
+    const paired = isStatPaired();
+    const items = [
+        { label: `Σx²=${formatResult(s.sx2)}`, run: () => showSetting(`Σx²=${formatResult(s.sx2)}`) },
+        { label: `Σx=${formatResult(s.sx)}`, run: () => showSetting(`Σx=${formatResult(s.sx)}`) },
+    ];
+    if (paired) {
+        items.push(
+            { label: `Σy²=${formatResult(s.sy2)}`, run: () => showSetting(`Σy²=${formatResult(s.sy2)}`) },
+            { label: `Σy=${formatResult(s.sy)}`, run: () => showSetting(`Σy=${formatResult(s.sy)}`) },
+            { label: `Σxy=${formatResult(s.sxy)}`, run: () => showSetting(`Σxy=${formatResult(s.sxy)}`) },
+            { label: `Σx³=${formatResult(s.sx3)}`, run: () => showSetting(`Σx³=${formatResult(s.sx3)}`) },
+            { label: `Σx²y=${formatResult(s.sx2y)}`, run: () => showSetting(`Σx²y=${formatResult(s.sx2y)}`) },
+            { label: `Σx⁴=${formatResult(s.sx4)}`, run: () => showSetting(`Σx⁴=${formatResult(s.sx4)}`) }
+        );
+    }
+    openPagedMenu('SUM', items);
+}
+
+function openStatVarMenu() {
+    const s = statNumbers();
+    if (s.n === 0) { showSetting('Math ERROR'); return; }
+    const meanX = s.sx / s.n;
+    let ssx = 0;
+    for (const x of s.xs) ssx += (x - meanX) ** 2;
+    const popX = Math.sqrt(ssx / s.n);
+    const sampX = s.n > 1 ? Math.sqrt(ssx / (s.n - 1)) : NaN;
+    const items = [
+        { label: `n=${s.n}`, run: () => showSetting(`n=${s.n}`) },
+        { label: `x̄=${formatResult(meanX)}`, run: () => showSetting(`x̄=${formatResult(meanX)}`) },
+        { label: `σx=${formatResult(popX)}`, run: () => showSetting(`σx=${formatResult(popX)}`) },
+        { label: `sx=${Number.isFinite(sampX) ? formatResult(sampX) : 'Math ERROR'}`, run: () => showSetting(`sx=${Number.isFinite(sampX) ? formatResult(sampX) : 'Math ERROR'}`) },
+    ];
+    if (isStatPaired()) {
+        const meanY = s.sy / s.n;
+        let ssy = 0;
+        for (const y of s.ys) ssy += (y - meanY) ** 2;
+        const popY = Math.sqrt(ssy / s.n);
+        const sampY = s.n > 1 ? Math.sqrt(ssy / (s.n - 1)) : NaN;
+        items.push(
+            { label: `ȳ=${formatResult(meanY)}`, run: () => showSetting(`ȳ=${formatResult(meanY)}`) },
+            { label: `σy=${formatResult(popY)}`, run: () => showSetting(`σy=${formatResult(popY)}`) },
+            { label: `sy=${Number.isFinite(sampY) ? formatResult(sampY) : 'Math ERROR'}`, run: () => showSetting(`sy=${Number.isFinite(sampY) ? formatResult(sampY) : 'Math ERROR'}`) }
+        );
+    }
+    openPagedMenu('VAR', items);
+}
+
+function openStatMinMaxMenu() {
+    const s = statNumbers();
+    if (s.n === 0) { showSetting('Math ERROR'); return; }
+    const sortedX = [...s.xs].sort((a, b) => a - b);
+    const items = [
+        { label: `minX=${formatResult(sortedX[0])}`, run: () => showSetting(`minX=${formatResult(sortedX[0])}`) },
+        { label: `maxX=${formatResult(sortedX[sortedX.length - 1])}`, run: () => showSetting(`maxX=${formatResult(sortedX[sortedX.length - 1])}`) },
+    ];
+    if (!isStatPaired()) {
+        const q1 = sortedX[Math.floor((sortedX.length - 1) / 4)];
+        const med = sortedX[Math.floor((sortedX.length - 1) / 2)];
+        const q3 = sortedX[Math.floor((3 * (sortedX.length - 1)) / 4)];
+        items.push(
+            { label: `Q1=${formatResult(q1)}`, run: () => showSetting(`Q1=${formatResult(q1)}`) },
+            { label: `Med=${formatResult(med)}`, run: () => showSetting(`Med=${formatResult(med)}`) },
+            { label: `Q3=${formatResult(q3)}`, run: () => showSetting(`Q3=${formatResult(q3)}`) }
+        );
+    } else {
+        const sortedY = [...s.ys].sort((a, b) => a - b);
+        items.push(
+            { label: `minY=${formatResult(sortedY[0])}`, run: () => showSetting(`minY=${formatResult(sortedY[0])}`) },
+            { label: `maxY=${formatResult(sortedY[sortedY.length - 1])}`, run: () => showSetting(`maxY=${formatResult(sortedY[sortedY.length - 1])}`) }
+        );
+    }
+    openPagedMenu('MINMAX', items);
+}
+
+function solveLinear3(A, B) {
+    const M = A.map((row, i) => [...row, B[i]]);
+    const n = 3;
+    for (let col = 0; col < n; col++) {
+        let pivot = col;
+        for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+        if (Math.abs(M[pivot][col]) < 1e-12) return null;
+        [M[col], M[pivot]] = [M[pivot], M[col]];
+        const pv = M[col][col];
+        for (let j = col; j <= n; j++) M[col][j] /= pv;
+        for (let r = 0; r < n; r++) {
+            if (r === col) continue;
+            const factor = M[r][col];
+            for (let j = col; j <= n; j++) M[r][j] -= factor * M[col][j];
+        }
+    }
+    return [M[0][n], M[1][n], M[2][n]];
+}
+
+function openStatRegMenu() {
+    if (!isStatPaired()) { showSetting('Reg: paired only'); return; }
+    const s = statNumbers();
+    if (s.n === 0) { showSetting('Math ERROR'); return; }
+    const type = state.statType;
+    let A = 0, B = 0, C = 0;
+    let ok = true;
+    if (type === 'A+BX' || type === '1/X') {
+        let xs = s.xs;
+        if (type === '1/X') xs = s.xs.map((x) => 1 / x);
+        let sx = 0, sx2 = 0, sxy = 0;
+        for (let i = 0; i < xs.length; i++) { sx += xs[i]; sx2 += xs[i] * xs[i]; sxy += xs[i] * s.ys[i]; }
+        const denom = s.n * sx2 - sx * sx;
+        if (Math.abs(denom) < 1e-12) ok = false;
+        else { B = (s.n * sxy - sx * s.sy) / denom; A = (s.sy - B * sx) / s.n; }
+    } else if (type === 'ln X') {
+        const xs = s.xs.map((x) => Math.log(x));
+        let sx = 0, sx2 = 0, sxy = 0;
+        for (let i = 0; i < xs.length; i++) { sx += xs[i]; sx2 += xs[i] * xs[i]; sxy += xs[i] * s.ys[i]; }
+        const denom = s.n * sx2 - sx * sx;
+        if (Math.abs(denom) < 1e-12) ok = false;
+        else { B = (s.n * sxy - sx * s.sy) / denom; A = (s.sy - B * sx) / s.n; }
+    } else if (type === 'e^X') {
+        const ys = s.ys.map((y) => Math.log(y));
+        const sy = ys.reduce((a, b) => a + b, 0);
+        const sxy = s.xs.reduce((acc, x, i) => acc + x * ys[i], 0);
+        const sx2 = s.sx2;
+        const denom = s.n * sx2 - s.sx * s.sx;
+        if (Math.abs(denom) < 1e-12) ok = false;
+        else { B = (s.n * sxy - s.sx * sy) / denom; A = Math.exp((sy - B * s.sx) / s.n); }
+    } else if (type === 'A·B^X') {
+        const ys = s.ys.map((y) => Math.log(y));
+        const sy = ys.reduce((a, b) => a + b, 0);
+        const sxy = s.xs.reduce((acc, x, i) => acc + x * ys[i], 0);
+        const sx2 = s.sx2;
+        const denom = s.n * sx2 - s.sx * s.sx;
+        if (Math.abs(denom) < 1e-12) ok = false;
+        else { B = (s.n * sxy - s.sx * sy) / denom; A = Math.exp((sy - B * s.sx) / s.n); B = Math.exp(B); }
+    } else if (type === 'A·X^B') {
+        const xs = s.xs.map((x) => Math.log(x));
+        const ys = s.ys.map((y) => Math.log(y));
+        const sx = xs.reduce((a, b) => a + b, 0);
+        const sy = ys.reduce((a, b) => a + b, 0);
+        const sxy = xs.reduce((acc, x, i) => acc + x * ys[i], 0);
+        const sx2 = xs.reduce((acc, x) => acc + x * x, 0);
+        const denom = s.n * sx2 - sx * sx;
+        if (Math.abs(denom) < 1e-12) ok = false;
+        else { B = (s.n * sxy - sx * sy) / denom; A = Math.exp((sy - B * sx) / s.n); }
+    } else if (type === '_+CX²') {
+        const A3 = solveLinear3(
+            [[s.n, s.sx, s.sx2], [s.sx, s.sx2, s.sx3], [s.sx2, s.sx3, s.sx4]],
+            [s.sy, s.sxy, s.sx2y]
+        );
+        if (!A3) ok = false; else { A = A3[0]; B = A3[1]; C = A3[2]; }
+    } else {
+        ok = false;
+    }
+    if (!ok || !Number.isFinite(A) || !Number.isFinite(B)) { showSetting('Math ERROR'); return; }
+    const items = [
+        { label: `A=${formatResult(A)}`, run: () => showSetting(`A=${formatResult(A)}`) },
+        { label: `B=${formatResult(B)}`, run: () => showSetting(`B=${formatResult(B)}`) },
+    ];
+    if (type === '_+CX²') items.push({ label: `C=${formatResult(C)}`, run: () => showSetting(`C=${formatResult(C)}`) });
+    else {
+        const r = correlation(s);
+        if (Number.isFinite(r)) items.push({ label: `r=${formatResult(r)}`, run: () => showSetting(`r=${formatResult(r)}`) });
+    }
+    items.push(
+        { label: 'x̂', run: () => showSetting('x̂: enter x then Apps→Reg→x̂') },
+        { label: 'ŷ', run: () => showSetting('ŷ: enter x then Apps→Reg→ŷ') }
+    );
+    openPagedMenu('REG', items);
+}
+
+
+function openModeMenu() {
+    openDigitPrompt('MODE  1-8 ?\n1:COMP 2:CPLX 3:STAT 4:BASE 5:EQN 6:TABLE 7:MATX 8:VCTR', (digit) => {
+        if (digit < 1 || digit > modeNames.length) return;
+        state.mode = modeNames[digit - 1];
+        saveWorkState();
+        updateIndicators();
+        if (state.mode === 'STAT') {
+            openStatTypeMenu();
+        } else {
+            showSetting(`Mode: ${state.mode}`);
+        }
+    });
+}
+
+function openStatTypeMenu() {
+    const items = statTypeNames.map((name, i) => ({
+        label: `${i + 1}: ${name}`,
+        run: () => {
+            state.statType = name;
+            saveWorkState();
+            showSetting(`STAT: ${name}`);
+        },
+    }));
+    // Single page so digits 1-8 select directly.
+    state.menu = { title: 'STAT TYPE', pages: [items], page: 0 };
+    state.shift = false; state.alpha = false; state.hyp = false;
+    updateIndicators();
+    renderMenu();
 }
 
 function getActiveNumericTarget() {
@@ -950,6 +1801,49 @@ function getActiveNumericTarget() {
     if (!raw) return NaN;
     if (/^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(raw)) return Number(raw);
     try { return evaluateSafe(raw); } catch (_) { return NaN; }
+}
+
+function convertBase(base) {
+    const value = getActiveNumericTarget();
+    if (!Number.isFinite(value)) return;
+    const text = Math.trunc(value).toString(base).toUpperCase();
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = value;
+    state.answerText = null;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    updateDisplay(`${formatResult(value)}\n= ${text}`);
+    showSetting(`Base ${base}`);
+}
+
+function mixedFraction() {
+    const value = getActiveNumericTarget();
+    if (!Number.isFinite(value)) return;
+    const sign = value < 0 ? '-' : '';
+    const abs = Math.abs(value);
+    const whole = Math.floor(abs);
+    const frac = abs - whole;
+    if (frac === 0) {
+        state.expression = String(value);
+        state.lastResultText = String(value);
+        state.answer = value;
+        state.answerText = null;
+        state.justEvaluated = true;
+        state.cursor = state.expression.length;
+        updateDisplay();
+        return;
+    }
+    const f = decimalToFraction(frac);
+    if (!f) return;
+    const text = sign + (whole > 0 ? `${whole} ${f.num}/${f.den}` : `${f.num}/${f.den}`);
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = value;
+    state.answerText = null;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    updateDisplay(`${formatResult(value)}\n= ${text}`);
 }
 
 const trigAction = (base) =>
@@ -1180,7 +2074,13 @@ const actionHandlers = {
         const text = state.alpha ? 'e' : state.shift ? 'π' : '×10^(';
         insertText(text, !state.alpha && !state.shift);
     },
-    negate: () => insertText(state.shift ? '^(-1)' : '(-', state.shift),
+    negate: () => {
+        if (state.shift && state.mode === 'CPLX') {
+            insertText('∠', true);
+            return;
+        }
+        insertText(state.shift ? '^(-1)' : '(-', state.shift);
+    },
     lparen: () => insertText(state.shift ? '/100' : '(', state.shift),
     rparen: () => insertText(state.alpha ? 'X' : state.shift ? ',' : ')'),
     square: () => insertText(state.shift ? '³' : '²', true),
@@ -1252,7 +2152,7 @@ const actionHandlers = {
         state.cursor = text.length;
         updateDisplay(text);
     },
-    mode: openSetupMenu,
+    mode: openModeMenu,
     dms: () => {
         if (state.shift) {
             primeFactorize();
@@ -1286,8 +2186,7 @@ const actionHandlers = {
         }
         state.engExponent = null;
     },
-    // The blank Apps plate carries the two square brackets, for matrices.
-    apps: () => insertText(state.shift ? ']' : '['),
+    apps: openAppsMenu,
     convt: startConversion,
 };
 
@@ -1319,10 +2218,16 @@ function handleButton(action, value) {
                 menu.page = Math.max(0, Math.min(menu.pages.length - 1, menu.page + step));
                 renderMenu();
             }
-        } else if (action === 'ac' || action === 'del') {
+        } else if (action === 'ac' || action === 'del' || action === 'apps') {
             state.menu = null;
             state.justEvaluated = false;
             updateDisplay();
+        } else if (action === 'mode') {
+            state.menu = null;
+            state.justEvaluated = false;
+            updateDisplay();
+            if (state.shift) openSetupMenu();
+            else openModeMenu();
         }
         resetModifiers();
         return;
@@ -1361,6 +2266,104 @@ function handleButton(action, value) {
 
     if (state.shift && action === 'ac') {
         powerOff();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'calc') {
+        evaluate();
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'calc') {
+        evaluate();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'add') {
+        insertText('Pol(', true);
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'sub') {
+        insertText('Rec(', true);
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'fraction') {
+        mixedFraction();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'sd') {
+        // d/c is the same conversion as F↔D.
+        actionHandlers.sd();
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'log') {
+        insertText('log(', true);
+        resetModifiers();
+        return;
+    }
+
+    // In BASE mode the base labels switch the active base.
+    if (state.mode === 'BASE' && (action === 'sqrt' || action === 'power' || action === 'square' || action === 'fraction')) {
+        if (action === 'sqrt') { state.base = 'HEX'; convertBase(16); }
+        else if (action === 'power') { state.base = 'BIN'; convertBase(2); }
+        else if (action === 'square') { state.base = 'OCT'; convertBase(8); }
+        else if (action === 'fraction') { state.base = 'DEC'; convertBase(10); }
+        saveWorkState();
+        resetModifiers();
+        return;
+    }
+
+    // BASE mode: hex digits A-F on the alpha-labelled keys.
+    if (state.mode === 'BASE' && state.base === 'HEX') {
+        const hexMap = { negate: 'A', dms: 'B', hyp: 'C', sin: 'D', cos: 'E', tan: 'F' };
+        if (hexMap[action]) {
+            insertText(hexMap[action], true);
+            resetModifiers();
+            return;
+        }
+    }
+
+    // BASE mode: disable floating-point functions.
+    if (state.mode === 'BASE' && (action === 'log' || action === 'ln' || action === 'exp')) {
+        resetModifiers();
+        return;
+    }
+
+    // BASE mode: digit validation.
+    if (state.mode === 'BASE' && value !== undefined && /^[0-9]$/.test(value)) {
+        const digit = Number(value);
+        const ok = state.base === 'BIN' ? digit <= 1
+            : state.base === 'OCT' ? digit <= 7
+            : state.base === 'DEC' ? true
+            : true;
+        if (!ok) { resetModifiers(); return; }
+    }
+
+    if (state.shift && action === 'mode') {
+        openSetupMenu();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'apps') {
+        insertText('[');
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'apps') {
+        insertText(']');
         resetModifiers();
         return;
     }

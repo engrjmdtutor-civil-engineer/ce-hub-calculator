@@ -190,6 +190,14 @@ main {
 
 .status-indicators { display: flex; gap: 8px; }
 .indicator { opacity: 0.25; }
+.base-label { right: 3px; color: var(--base-color); font-style: italic; }
+.indicator.mode { font-weight: 700; }
+.indicator.cmplx { font-weight: 700; opacity: 0.35; }
+.indicator.cmplx.active { opacity: 1; color: var(--accent); }
+.indicator.stat { font-weight: 700; opacity: 0.35; }
+.indicator.stat.active { opacity: 1; color: var(--accent); }
+.indicator.base { font-weight: 700; opacity: 0.35; }
+.indicator.base.active { opacity: 1; color: var(--accent); }
 .indicator.active { opacity: 1; font-weight: 700; }
 
 .display-screen {
@@ -283,14 +291,6 @@ main {
     gap: 2px;
 }
 
-.apps-label {
-    color: var(--amber);
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-    line-height: 1;
-}
-
 .apps-frame .btn { height: 28px; }
 
 #replay.dpad {
@@ -362,7 +362,7 @@ main {
 
 .shift-label { left: 3px; color: var(--shift-color); text-align: left; }
 .alpha-label { right: 3px; color: var(--alpha-color); font-style: italic; text-align: right; }
-.base-label { right: 3px; color: var(--base-color); font-style: italic; }
+
 
 .sub-box {
     display: inline-block;

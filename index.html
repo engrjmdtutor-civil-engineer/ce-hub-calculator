@@ -35,6 +35,10 @@
                         <span class="indicator hyp" id="hyp-indicator">H</span>
                     </div>
                     <div class="status-indicators">
+                        <span class="indicator mode active" id="mode-indicator">COMP</span>
+                        <span class="indicator cmplx" id="cmplx-indicator">CMPLX</span>
+                        <span class="indicator stat" id="stat-indicator">STAT</span>
+                        <span class="indicator base" id="base-indicator">DEC</span>
                         <span class="indicator deg active" id="deg-indicator">D</span>
                         <span class="indicator rad" id="rad-indicator">R</span>
                         <span class="indicator" id="gra-indicator">G</span>
@@ -82,16 +86,16 @@
             <div class="side-pair-row">
                 <div class="side-col">
                     <div class="apps-frame">
-                        <span class="apps-label">Apps</span>
-                        <button type="button" class="btn button1" data-action="apps" aria-label="Square bracket">
-                            <span class="mod-label shift-label">]</span>
-                            <span class="main-label">[</span>
+                        <button type="button" class="btn button1" data-action="apps" aria-label="Applications">
+                            <span class="mod-label shift-label">[</span>
+                            <span class="mod-label alpha-label">]</span>
+                            <span class="main-label">Apps</span>
                         </button>
                     </div>
                     <button type="button" class="btn button1" data-action="calc">
                         <span class="mod-label shift-label">Solve</span>
-                        <span class="mod-label alpha-label">=</span>
-                        <span class="main-label italic">CALC</span>
+                    <span class="mod-label alpha-label">=</span>
+                    <span class="main-label italic">CALC</span>
                     </button>
                 </div>
                 <div aria-hidden="true"></div>
@@ -185,7 +189,7 @@
                     <span class="main-label">)</span>
                 </button>
                 <button type="button" class="btn button1" data-action="sd">
-                                            <span class="mod-label shift-label">d/c</span>
+                    <span class="mod-label shift-label">d/c</span>
                     <span class="mod-label alpha-label">Y</span>
                     <span class="main-label">F↔D</span>
                 </button>
