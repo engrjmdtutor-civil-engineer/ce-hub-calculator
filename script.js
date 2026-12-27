@@ -1254,7 +1254,8 @@ const actionHandlers = {
         }
         state.engExponent = null;
     },
-    apps: () => {},
+    // The blank Apps plate carries the two square brackets, for matrices.
+    apps: () => insertText(state.shift ? ']' : '['),
     convt: startConversion,
 };
 
@@ -1367,6 +1368,7 @@ const keyMap = {
 document.addEventListener('keydown', (e) => {
     const { key } = e;
     if ((key >= '0' && key <= '9') || key === '.') return handleButton(undefined, key);
+    if (key === '[' || key === ']' || key === ',') return insertText(key);
     if (key in keyMap) {
         if (key === '/' || key === 'Enter' || key === '=') e.preventDefault();
         handleButton(keyMap[key]);
