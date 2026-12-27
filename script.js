@@ -150,12 +150,32 @@ function tokenize(input) {
 
     while (i < str.length) {
         const ch = str[i];
+
         if ((ch >= '0' && ch <= '9') || ch === '.') {
             let num = ch;
             i++;
-            while (i < str.length && ((str[i] >= '0' && str[i] <= '9') || str[i] === '.')) num += str[i++];
+
+            while (i < str.length && ((str[i] >= '0' && str[i] <= '9') || str[i] === '.')) {
+                num += str[i++];
+            }
+
             if ((num.match(/\./g) || []).length > 1) throw new Error('Syntax');
-            tokens.push({ type: 'num', value: Number(num) });
+
+            // Support scientific notation: 1e3, 1.2e+3, 1.2E-3
+            if (i < str.length && (str[i] === 'e' || str[i] === 'E')) {
+                let j = i + 1;
+                if (j < str.length && (str[j] === '+' || str[j] === '-')) j++;
+                if (j < str.length && str[j] >= '0' && str[j] <= '9') {
+                    let expPart = str[i++];
+                    if (i < str.length && (str[i] === '+' || str[i] === '-')) expPart += str[i++];
+                    while (i < str.length && str[i] >= '0' && str[i] <= '9') expPart += str[i++];
+                    num += expPart;
+                }
+            }
+
+            const numericValue = Number(num);
+            if (!Number.isFinite(numericValue)) throw new Error('Syntax');
+            tokens.push({ type: 'num', value: numericValue });
         } else if (/[a-zA-Z√∛]/.test(ch)) {
             let ident = ch;
             i++;
@@ -168,6 +188,7 @@ function tokenize(input) {
             throw new Error('Syntax');
         }
     }
+
     return tokens;
 }
 
@@ -187,19 +208,10 @@ function evaluateSafe(rawExpr) {
     };
 
     const parseTerm = () => {
-        let val = parsePower();
+        let val = parseUnary();
         while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/')) {
             const op = consume().value;
-            val = op === '*' ? val * parsePower() : val / parsePower();
-        }
-        return val;
-    };
-
-    const parsePower = () => {
-        let val = parseUnary();
-        if (peek()?.type === 'op' && peek().value === '^') {
-            consume();
-            val = Math.pow(val, parsePower());
+            val = op === '*' ? val * parseUnary() : val / parseUnary();
         }
         return val;
     };
@@ -210,7 +222,16 @@ function evaluateSafe(rawExpr) {
             const val = parseUnary();
             return op === '-' ? -val : val;
         }
-        return parsePostfix();
+        return parsePower();
+    };
+
+    const parsePower = () => {
+        let val = parsePostfix();
+        if (peek()?.type === 'op' && peek().value === '^') {
+            consume();
+            val = Math.pow(val, parseUnary());
+        }
+        return val;
     };
 
     const parsePostfix = () => {
@@ -243,6 +264,7 @@ function evaluateSafe(rawExpr) {
 
             if (peek()?.type !== 'op' || peek().value !== '(') throw new Error('Syntax');
             consume();
+
             const args = [];
             if (peek()?.type !== 'op' || peek().value !== ')') {
                 args.push(parseExpr());
@@ -251,11 +273,16 @@ function evaluateSafe(rawExpr) {
                     args.push(parseExpr());
                 }
             }
+
             if (peek()?.type !== 'op' || peek().value !== ')') throw new Error('Syntax');
             consume();
 
             const [a, b] = args;
-            const trig = (fn, inv = false) => (inv ? (state.deg ? toDegrees(fn(a)) : fn(a)) : fn(state.deg ? toRadians(a) : a));
+            const trig = (fn, inv = false) =>
+                inv
+                    ? (state.deg ? toDegrees(fn(a)) : fn(a))
+                    : fn(state.deg ? toRadians(a) : a);
+
             const fns = {
                 '√': () => Math.sqrt(a),
                 '∛': () => Math.cbrt(a),
@@ -274,9 +301,11 @@ function evaluateSafe(rawExpr) {
                 P: () => permutations(a, b),
                 C: () => combinations(a, b),
             };
+
             if (!(name in fns)) throw new Error('Syntax');
             return fns[name]();
         }
+
         throw new Error('Syntax');
     };
 
@@ -287,22 +316,27 @@ function evaluateSafe(rawExpr) {
 
 function evaluate() {
     if (!state.expression.trim()) return;
+
     state.history.push(state.expression);
     state.historyIndex = state.history.length;
 
     try {
         const result = evaluateSafe(state.expression);
         const formatted = formatResult(result);
+
         if (formatted === 'Error') {
+            state.lastResultText = 'Error';
             updateDisplay('Math ERROR');
             state.justEvaluated = true;
             return;
         }
+
         state.answer = result;
         state.lastResultText = formatted;
         state.justEvaluated = true;
         updateDisplay(`${state.expression}\n= ${formatted}`);
     } catch (_) {
+        state.lastResultText = 'Error';
         updateDisplay('Syntax ERROR');
         state.justEvaluated = true;
     }
@@ -310,13 +344,17 @@ function evaluate() {
 
 function insertText(text, isOperator = false) {
     if (state.justEvaluated) {
-        state.expression = isOperator && state.lastResultText && state.lastResultText !== 'Error'
+        const hasValidLastResult =
+            state.lastResultText && state.lastResultText !== 'Error';
+
+        state.expression = isOperator && hasValidLastResult
             ? `${state.lastResultText}${text}`
             : text;
         state.justEvaluated = false;
     } else {
         state.expression += text;
     }
+
     updateDisplay();
 }
 
@@ -380,12 +418,19 @@ const actionHandlers = {
     mul: () => insertText(state.shift ? 'P(' : '×', !state.shift),
     div: () => insertText(state.shift ? 'C(' : '÷', !state.shift),
     ans: () => {
-        if (state.shift) { state.deg = !state.deg; updateIndicators(); }
-        else insertText('Ans');
+        if (state.shift) {
+            state.deg = !state.deg;
+            updateIndicators();
+        } else {
+            insertText('Ans');
+        }
     },
-    exp: () => insertText(state.alpha ? 'e' : state.shift ? 'π' : '×10^('),
-    negate: () => insertText(state.shift ? '^(-1)' : '(-'),
-    lparen: () => insertText(state.shift ? '/100' : '('),
+    exp: () => {
+        const text = state.alpha ? 'e' : state.shift ? 'π' : '×10^(';
+        insertText(text, !state.alpha && !state.shift);
+    },
+    negate: () => insertText(state.shift ? '^(-1)' : '(-', state.shift),
+    lparen: () => insertText(state.shift ? '/100' : '(', state.shift),
     rparen: () => insertText(state.alpha ? 'X' : state.shift ? ',' : ')'),
     square: () => insertText(state.shift ? '³' : '²', true),
     power: () => insertText(state.shift ? '^(1/4)' : '^(', true),
@@ -400,6 +445,7 @@ const actionHandlers = {
     sd: () => {
         const target = (state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression).trim();
         if (!target) return;
+
         if (target.includes('/')) {
             try {
                 const text = formatResult(evaluateSafe(target));
@@ -415,13 +461,28 @@ const actionHandlers = {
             }
         }
     },
-    mplus: () => { state.memory += state.shift ? -state.answer : state.answer; updateIndicators(); },
+    mplus: () => {
+        const value = getActiveNumericTarget();
+        if (Number.isFinite(value)) {
+            state.memory += state.shift ? -value : value;
+        }
+        updateIndicators();
+    },
     rcl: () => {
-        if (state.shift) { state.memory = state.answer; updateIndicators(); }
-        else insertText('M');
+        if (state.shift) {
+            const value = getActiveNumericTarget();
+            if (Number.isFinite(value)) state.memory = value;
+            updateIndicators();
+        } else {
+            insertText('M');
+        }
     },
     eng: () => {
-        if (state.alpha) { insertText('i'); return; }
+        if (state.alpha) {
+            insertText('i');
+            return;
+        }
+
         const num = getActiveNumericTarget();
         if (Number.isFinite(num)) {
             const text = num.toExponential(3);
@@ -429,16 +490,38 @@ const actionHandlers = {
             updateDisplay(text);
         }
     },
-    mode: () => { state.deg = !state.deg; updateIndicators(); },
-    dms: () => { state.deg = !state.deg; updateIndicators(); },
+    mode: () => {
+        state.deg = !state.deg;
+        updateIndicators();
+    },
+    dms: () => {
+        state.deg = !state.deg;
+        updateIndicators();
+    },
     apps: () => {},
     convt: () => {},
 };
 
 function handleButton(action, value) {
-    if (action === 'shift') { state.shift = !state.shift; state.alpha = false; updateIndicators(); return; }
-    if (action === 'alpha') { state.alpha = !state.alpha; state.shift = false; updateIndicators(); return; }
-    if (action === 'hyp') { state.hyp = !state.hyp; updateIndicators(); return; }
+    if (action === 'shift') {
+        state.shift = !state.shift;
+        state.alpha = false;
+        updateIndicators();
+        return;
+    }
+
+    if (action === 'alpha') {
+        state.alpha = !state.alpha;
+        state.shift = false;
+        updateIndicators();
+        return;
+    }
+
+    if (action === 'hyp') {
+        state.hyp = !state.hyp;
+        updateIndicators();
+        return;
+    }
 
     if (value !== undefined) {
         if (state.alpha && value === '.') insertText('i');
