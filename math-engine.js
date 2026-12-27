@@ -75,9 +75,15 @@
         return base;
     }
 
-    function formatResult(value) {
+    function formatResult(value, math) {
         if (value === null || value === undefined) return '';
         if (typeof value === 'number') return String(Number(value.toPrecision(12)));
+
+        // Complex and matrix values get the same 10-digit budget as the keypad.
+        if (math && typeof math.format === 'function') {
+            try { return math.format(value, { precision: 10 }); } catch (error) { /* fall through */ }
+        }
+
         if (typeof value.toString === 'function') return value.toString();
         return String(value);
     }
@@ -103,7 +109,7 @@
                 ok: true,
                 expression: expression,
                 value: value,
-                text: formatResult(value),
+                text: formatResult(value, math),
                 engine: 'mathjs',
             };
         });

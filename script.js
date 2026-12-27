@@ -40,6 +40,7 @@ const state = {
     variables: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0 },
     insertMode: true,
     off: false,
+    mathRequest: 0,
 };
 
 // === THEME ===
@@ -474,6 +475,14 @@ function evaluate() {
 
     state.history.push(state.expression);
     state.historyIndex = state.history.length;
+    state.mathRequest++;
+
+    // Complex numbers, matrices and the math.js-only functions go to the
+    // optional engine. Everything else stays on the built-in parser.
+    if (typeof MathEngine !== 'undefined' && MathEngine.needsMathJs(state.expression)) {
+        evaluateWithMathJs(state.expression);
+        return;
+    }
 
     try {
         const result = evaluateSafe(state.expression);
@@ -499,9 +508,44 @@ function evaluate() {
     }
 }
 
+// Hand one expression to math.js and put its text on the display.
+// A newer key press cancels an older pending answer (state.mathRequest).
+function evaluateWithMathJs(source) {
+    const request = ++state.mathRequest;
+    const angle = state.angle;
+    const scope = Object.assign({}, state.variables, { ans: state.answer, mem: state.memory });
+
+    MathEngine.evaluate(source, { angle, scope })
+        .then((result) => {
+            if (request !== state.mathRequest) return;
+
+            const value = result.value;
+            const numeric = typeof value === 'number' && Number.isFinite(value);
+
+            if (numeric) {
+                state.answer = value;
+                state.lastResultText = formatResult(value);
+            } else {
+                state.lastResultText = result.text;
+            }
+
+            state.justEvaluated = true;
+            state.cursor = state.expression.length;
+            state.engExponent = null;
+            updateDisplay(`${source}\n= ${result.text}`);
+        })
+        .catch(() => {
+            if (request !== state.mathRequest) return;
+            state.lastResultText = 'Error';
+            state.justEvaluated = true;
+            updateDisplay('Math ERROR', true);
+        });
+}
+
 function insertText(text, isOperator = false) {
     state.menu = null;
     state.engExponent = null;
+    state.mathRequest++;
 
     if (state.justEvaluated) {
         const hasValidLastResult =
@@ -906,6 +950,7 @@ function handleAlphaLetter(letter) {
 const actionHandlers = {
     on: () => {
         state.off = false;
+        state.mathRequest++;
         state.expression = '';
         state.lastResultText = '';
         state.justEvaluated = false;
@@ -918,6 +963,7 @@ const actionHandlers = {
         updateDisplay();
     },
     ac: () => {
+        state.mathRequest++;
         state.expression = '';
         state.lastResultText = '';
         state.justEvaluated = false;

@@ -129,8 +129,20 @@
             .replace(/∛/g, mode === 'latex' ? '\\sqrt[3]' : 'cbrt')
             .replace(/Ans/g, mode === 'latex' ? '\\mathrm{Ans}' : 'ans');
 
+        // math.js spells a few names differently. Order matters: log goes first
+        // so the new "log(" from ln is not turned into log10 again.
+        if (mode === 'mathjs') {
+            s = s.replace(/log\(/g, 'log10(');
+            s = s.replace(/ln\(/g, 'log(');
+            s = s.replace(/(^|[^A-Za-z0-9_])P\(/g, '$1permutations(');
+            s = s.replace(/(^|[^A-Za-z0-9_])C\(/g, '$1combinations(');
+        }
+
         // M is the memory. The display keeps the letter, the parsers use a name.
         if (mode !== 'latex' && memoryName !== 'M') s = s.replace(/M/g, memoryName);
+
+        // math.js reads "pi2" or "A2" as one unknown name, so split a name from a digit.
+        if (mode === 'mathjs') s = s.replace(/(pi|ans|mem|[A-FXY])(?=\d)/g, '$1*');
 
         // LaTeX only: leftover marks, small powers of ten, brackets and the caret bar
         if (mode === 'latex') {
