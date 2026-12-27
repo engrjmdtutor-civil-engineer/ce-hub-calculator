@@ -422,45 +422,160 @@ function nudgeCaret(delta) {
 }
 
 // === MENUS (SET-UP style prompts drawn on the display) ===
-const unitConversions = [
-    { label: 'in→cm', factor: 2.54 },
-    { label: 'ft→m', factor: 0.3048 },
-    { label: 'yd→m', factor: 0.9144 },
-    { label: 'mile→km', factor: 1.609344 },
-    { label: 'n mile→m', factor: 1852 },
-    { label: 'acre→m²', factor: 4046.8564224 },
-    { label: 'gal(US)→L', factor: 3.785411784 },
-    { label: 'gal(UK)→L', factor: 4.54609 },
-    { label: 'oz→g', factor: 28.349523125 },
-    { label: 'lb→kg', factor: 0.45359237 },
+// The display shows 2 lines of 33 monospace characters at the default scale.
+// One line is the heading, so every menu page keeps its option line at 32 chars
+// or less. Longer lists continue on further pages (dpad left / right).
+const MENU_LINE_CHARS = 32;
+
+// Canon F-789SGA metric conversion list: 8 category pages, 36 unit symbols.
+// Each unit carries its factor to the category base unit (temp is special).
+const conversionCategories = [
+    {
+        name: 'DIST',
+        units: [['in', 0.0254], ['ft', 0.3048], ['yd', 0.9144], ['mile', 1609.344], ['cm', 0.01],
+            ['m', 1], ['km', 1000], ['mm', 0.001], ['mil', 0.0000254]],
+    },
+    {
+        name: 'AREA',
+        units: [['ft²', 0.09290304], ['yd²', 0.83612736], ['m²', 1], ['mile²', 2589988.110336],
+            ['km²', 1000000], ['ha', 10000], ['acre', 4046.8564224]],
+    },
+    { name: 'TEMP', units: [['°F'], ['°C']] },
+    {
+        name: 'CAP',
+        units: [['gal', 4.54609], ['L', 1], ['B.gal', 3.785411784], ['pint', 0.473176473],
+            ['fl.oz', 0.0295735295625]],
+    },
+    {
+        name: 'WT',
+        units: [['Tr.oz', 0.0311034768], ['oz', 0.028349523125], ['lb', 0.45359237],
+            ['kg', 1], ['g', 0.001]],
+    },
+    { name: 'ENRG', units: [['J', 1], ['cal.f', 4.1868]] },
+    {
+        name: 'PRES',
+        units: [['atm', 101325], ['kPa', 1000], ['mmHg', 133.322387415], ['cmH2O', 98.0665]],
+    },
+    { name: 'SPD', units: [['m/s', 1], ['km/h', 1 / 3.6]] },
 ];
 
 function showSetting(text) {
     updateDisplay(state.expression ? `${state.expression}\n${text}` : text);
 }
 
-function openMenu(title, labels, onSelect, options = {}) {
-    const base = options.base ?? 0;
-    state.menu = { labels, onSelect, base };
+function paginate(items, max = MENU_LINE_CHARS) {
+    const pages = [];
+    let page = [];
+
+    for (const item of items) {
+        const test = page.concat([item]);
+        const width = test.map((entry, i) => `${i + 1}:${entry.label}`).join('  ').length;
+        if (width > max && page.length) {
+            pages.push(page);
+            page = [item];
+        } else {
+            page = test;
+        }
+    }
+
+    if (page.length) pages.push(page);
+    return pages.length ? pages : [[]];
+}
+
+function renderMenu() {
+    const menu = state.menu;
+    if (!menu) return;
+
+    if (menu.onDigit) {
+        updateDisplay(menu.title);
+        return;
+    }
+
+    const page = menu.pages[menu.page] || [];
+    const heading = menu.pages.length > 1
+        ? `${menu.title} ${menu.page + 1}/${menu.pages.length}`
+        : menu.title;
+    const line = page.map((entry, i) => `${i + 1}:${entry.label}`).join('  ');
+
+    updateDisplay(`${heading}\n${line}`);
+}
+
+function openPagedMenu(title, items, page = 0) {
+    const pages = paginate(items);
+    state.menu = {
+        title,
+        pages,
+        page: Math.max(0, Math.min(page, pages.length - 1)),
+    };
     state.shift = false;
     state.alpha = false;
     state.hyp = false;
     updateIndicators();
-
-    const lines = [];
-    for (let i = 0; i < labels.length; i += 5) {
-        lines.push(labels.slice(i, i + 5).map((label, j) => `${i + j + base}:${label}`).join('  '));
-    }
-    updateDisplay(`${title}\n${lines.join('\n')}`);
+    renderMenu();
 }
 
 function openDigitPrompt(title, onDigit) {
-    state.menu = { labels: [], onSelect: null, base: 0, onDigit };
+    state.menu = { title, onDigit, pages: null };
     state.shift = false;
     state.alpha = false;
     state.hyp = false;
     updateIndicators();
     updateDisplay(title);
+}
+
+function convertUnit(category, fromIndex, toIndex, value) {
+    const from = category.units[fromIndex][0];
+    const to = category.units[toIndex][0];
+
+    if (category.name === 'TEMP') {
+        const celsius = from === '°F' ? (value - 32) * 5 / 9 : value;
+        return to === '°F' ? celsius * 9 / 5 + 32 : celsius;
+    }
+
+    const fromFactor = category.units[fromIndex][1];
+    const toFactor = category.units[toIndex][1];
+    return (value * fromFactor) / toFactor;
+}
+
+function applyUnitConversion(category, fromIndex, toIndex) {
+    const value = getActiveNumericTarget();
+    if (!Number.isFinite(value)) { updateDisplay(); return; }
+
+    const from = category.units[fromIndex][0];
+    const to = category.units[toIndex][0];
+    const result = convertUnit(category, fromIndex, toIndex, value);
+    const text = formatResult(result);
+
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = result;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    updateDisplay(`${from}→${to}  ${formatResult(value)}\n= ${text}`);
+}
+
+function openToUnitMenu(category, fromIndex) {
+    const items = category.units
+        .map((unit, i) => ({ label: unit[0], run: () => applyUnitConversion(category, fromIndex, i) }))
+        .filter((_, i) => i !== fromIndex);
+    openPagedMenu(`TO ${category.name}`, items);
+}
+
+function openFromUnitMenu(category) {
+    const items = category.units.map((unit, i) => ({
+        label: unit[0],
+        run: () => openToUnitMenu(category, i),
+    }));
+    openPagedMenu(`FROM ${category.name}`, items);
+}
+
+function startConversion() {
+    const items = conversionCategories.map((category) => ({
+        label: category.name,
+        run: () => openFromUnitMenu(category),
+    }));
+    openPagedMenu('CONVT', items);
 }
 
 // === SET-UP (MODE key) ===
@@ -480,46 +595,51 @@ function currentFormatLabel() {
 
 function openSetupMenu() {
     const title = `SET-UP  ${state.angle}  ${currentFormatLabel()}`;
-    const labels = ['FIX', 'SCI', 'NORM', 'DEG', 'RAD', 'GRA'];
 
-    const handlers = [
-        () => openDigitPrompt('FIX  0-9 ?', (digit) => {
-            state.numberFormat = 'FIX';
-            state.fixDigits = digit;
-            showSetting(`Fix ${digit}`);
-        }),
-        () => openDigitPrompt('SCI  0-9 ?', (digit) => {
-            state.numberFormat = 'SCI';
-            state.sciDigits = digit;
-            showSetting(`Sci ${digit}`);
-        }),
-        () => openMenu('NORM', ['Norm1', 'Norm2'], (index) => {
-            state.numberFormat = 'NORM';
-            state.normMode = index + 1;
-            showSetting(`Norm ${index + 1}`);
-        }, { base: 1 }),
-        () => setAngle('DEG'),
-        () => setAngle('RAD'),
-        () => setAngle('GRA'),
+    const items = [
+        {
+            label: 'FIX',
+            run: () => openDigitPrompt('FIX  0-9 ?', (digit) => {
+                state.numberFormat = 'FIX';
+                state.fixDigits = digit;
+                showSetting(`Fix ${digit}`);
+            }),
+        },
+        {
+            label: 'SCI',
+            run: () => openDigitPrompt('SCI  0-9 ?', (digit) => {
+                state.numberFormat = 'SCI';
+                state.sciDigits = digit;
+                showSetting(`Sci ${digit}`);
+            }),
+        },
+        {
+            label: 'NORM',
+            run: () => openPagedMenu('NORM', [
+                {
+                    label: 'Norm1',
+                    run: () => {
+                        state.numberFormat = 'NORM';
+                        state.normMode = 1;
+                        showSetting('Norm 1');
+                    },
+                },
+                {
+                    label: 'Norm2',
+                    run: () => {
+                        state.numberFormat = 'NORM';
+                        state.normMode = 2;
+                        showSetting('Norm 2');
+                    },
+                },
+            ]),
+        },
+        { label: 'DEG', run: () => setAngle('DEG') },
+        { label: 'RAD', run: () => setAngle('RAD') },
+        { label: 'GRA', run: () => setAngle('GRA') },
     ];
 
-    openMenu(title, labels, (index) => handlers[index](), { base: 1 });
-}
-
-function applyConversion(index) {
-    const conv = unitConversions[index];
-    const value = getActiveNumericTarget();
-    if (!conv || !Number.isFinite(value)) { updateDisplay(); return; }
-
-    const result = value * conv.factor;
-    const text = formatResult(result);
-    state.expression = text;
-    state.lastResultText = text;
-    state.answer = result;
-    state.justEvaluated = true;
-    state.cursor = text.length;
-    state.engExponent = null;
-    updateDisplay(`${conv.label}  ${formatResult(value)}\n= ${text}`);
+    openPagedMenu(title, items);
 }
 
 function getActiveNumericTarget() {
@@ -698,21 +818,30 @@ const actionHandlers = {
         state.engExponent = null;
     },
     apps: () => {},
-    convt: () => openMenu('CONVT', unitConversions.map((conv) => conv.label), applyConversion),
+    convt: startConversion,
 };
 
 function handleButton(action, value) {
     if (state.menu) {
         const menu = state.menu;
+
         if (value !== undefined && /^[0-9]$/.test(value)) {
-            const digit = Number(value);
-            state.menu = null;
             if (menu.onDigit) {
-                menu.onDigit(digit);
+                state.menu = null;
+                menu.onDigit(Number(value));
             } else {
-                const index = digit - (menu.base || 0);
-                if (menu.labels[index] !== undefined) menu.onSelect(index);
-                else updateDisplay();
+                const page = menu.pages[menu.page] || [];
+                const item = page[Number(value) - 1];
+                if (item) {
+                    state.menu = null;
+                    item.run();
+                }
+            }
+        } else if (action === 'replay-left' || action === 'replay-right') {
+            if (menu.pages && menu.pages.length > 1) {
+                const step = action === 'replay-right' ? 1 : -1;
+                menu.page = Math.max(0, Math.min(menu.pages.length - 1, menu.page + step));
+                renderMenu();
             }
         } else if (action === 'ac' || action === 'del') {
             state.menu = null;
