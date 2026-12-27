@@ -88,6 +88,20 @@
         return String(value);
     }
 
+    // A matrix or vector becomes a grid of formatted cells, one cell per entry.
+    // Returns null for every other value.
+    function matrixGrid(value, math) {
+        if (!math || typeof math.isMatrix !== 'function' || !math.isMatrix(value)) return null;
+
+        var data = typeof value.toArray === 'function' ? value.toArray() : value;
+        if (!Array.isArray(data)) return null;
+
+        return data.map(function (row) {
+            if (Array.isArray(row)) return row.map(function (cell) { return formatResult(cell, math); });
+            return [formatResult(row, math)];
+        });
+    }
+
     // Expressions only math.js can handle: complex i, matrices, units, big numbers.
     function needsMathJs(source) {
         var text = String(source == null ? '' : source);
@@ -110,6 +124,7 @@
                 expression: expression,
                 value: value,
                 text: formatResult(value, math),
+                grid: matrixGrid(value, math),
                 engine: 'mathjs',
             };
         });

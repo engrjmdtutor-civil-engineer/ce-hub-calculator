@@ -223,6 +223,22 @@ main {
 .display-line .katex { font-size: 1em; color: inherit; }
 .display-line .katex-display { margin: 0; }
 
+/* a matrix or vector result is a grid: smaller type, and the line scrolls */
+.display-line.result.matrix {
+    text-align: center;
+    padding: 0 4px 2px;
+    white-space: normal;
+    overflow-x: auto;
+    overflow-y: auto;
+    min-height: 0;
+    max-height: 100%;
+}
+
+.display-line.result.matrix .katex { font-size: 0.72em; }
+
+/* four rows or more need one more step down to stay in the box */
+.display-line.result.matrix.tall .katex { font-size: 0.58em; }
+
 .display-line.plain {
     font-family: 'Share Tech Mono', monospace;
     font-size: 0.95rem;
