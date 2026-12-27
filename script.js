@@ -358,7 +358,7 @@ function tokenize(input) {
         } else if (/[a-zA-Z√∛]/.test(ch)) {
             let ident = ch;
             i++;
-            while (i < str.length && /[a-zA-Z0-9_]/.test(str[i])) ident += str[i++];
+            while (i < str.length && /[a-zA-Z_]/.test(str[i])) ident += str[i++];
             tokens.push({ type: 'ident', value: ident });
         } else if ('+-*/^(),!'.includes(ch)) {
             tokens.push({ type: 'op', value: ch });
@@ -368,7 +368,49 @@ function tokenize(input) {
         }
     }
 
-    return tokens;
+    return insertImplicitMultiplication(tokens);
+}
+
+// === IMPLICIT MULTIPLICATION ===
+// A value followed by another value gets a × between them: 2π, 2(3+4), 9√(9), 5A.
+// A name in front of "(" stays a function call: sin(30) is not sin × (30).
+const functionNames = new Set([
+    'sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan',
+    'ln', 'log', 'abs', '√', '∛', 'P', 'C',
+]);
+
+function isValueEnd(token) {
+    if (!token) return false;
+    if (token.type === 'num') return true;
+    return token.type === 'op' && (token.value === ')' || token.value === '!');
+}
+
+function isValueStart(token) {
+    if (!token) return false;
+    if (token.type === 'num' || token.type === 'ident') return true;
+    return token.type === 'op' && token.value === '(';
+}
+
+function insertImplicitMultiplication(tokens) {
+    const out = [];
+    const times = { type: 'op', value: '*' };
+    const opensCall = (token) => token.type === 'op' && token.value === '(';
+
+    for (const token of tokens) {
+        const prev = out[out.length - 1];
+
+        if (isValueEnd(prev) && isValueStart(token)) {
+            // 2(3+4), 2π, (2)3, 3!2 ... a number or a closed group starts a product
+            out.push(times);
+        } else if (prev && prev.type === 'ident' && isValueStart(token)) {
+            // a constant before "(" or a value multiplies; a function name does not
+            if (!opensCall(token) || !functionNames.has(prev.value)) out.push(times);
+        }
+
+        out.push(token);
+    }
+
+    return out;
 }
 
 function evaluateSafe(rawExpr) {
@@ -438,12 +480,18 @@ function evaluateSafe(rawExpr) {
 
         if (tok.type === 'ident') {
             const name = consume().value;
+            const isCall = peek()?.type === 'op' && peek().value === '(';
             const constants = {
                 pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory, ...state.variables,
             };
-            if (name in constants) return constants[name];
 
-            if (peek()?.type !== 'op' || peek().value !== '(') throw new Error('Syntax');
+            // A name with "(" after it is a function call, even when a variable
+            // has the same letter (C(5,2) is combinations, not the variable C).
+            if (!isCall) {
+                if (name in constants) return constants[name];
+                throw new Error('Syntax');
+            }
+
             consume();
 
             const args = [];
