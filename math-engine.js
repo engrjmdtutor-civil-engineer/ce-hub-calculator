@@ -68,6 +68,17 @@
             return math.atanh(x);
         };
 
+        // Complex helpers used by the CPLX Apps menu.
+        base.Conj = function (z) { return math.conj(z); };
+        base.ReP = function (z) { return math.re(z); };
+        base.ImP = function (z) { return math.im(z); };
+        base.arg = function (z) {
+            const radians = math.arg(z);
+            if (!angle || angle === 'RAD') return radians;
+            const degrees = angle === 'GRA' ? 9 / 10 : 1;
+            return (radians * 180) / (Math.PI * degrees);
+        };
+
         if (!angle || angle === 'RAD') return base;
 
         var degrees = angle === 'GRA' ? 9 / 10 : 1;
@@ -115,7 +126,9 @@
         var text = String(source == null ? '' : source);
         if (/\[[\s\S]*\]/.test(text)) return true;          // matrix or vector
         if (/\d\s*i\b|\bi\b/.test(text)) return true;        // complex unit
-        if (/\b(sqrt|det|inv|transpose|derivative|simplify)\s*\(/.test(text)) return true;
+        if (/∠/.test(text)) return true;                       // polar complex input
+        if (/▶/.test(text)) return true;                       // forced complex format
+        if (/\b(sqrt|det|inv|transpose|derivative|simplify|conj|Conj|arg|re|im|ImP|ReP|dot|cross|norm|mean|std|sum|median|variance|min|max)\s*\(/.test(text)) return true;
         return false;
     }
 
@@ -123,7 +136,14 @@
         var opts = options || {};
 
         return ensureMathJs().then(function (math) {
-            var expression = toMathSyntax(source, opts);
+            // Polar complex input: 5∠30 becomes 5*(cos(30)+i*sin(30)).
+            var prepared = String(source == null ? '' : source).replace(
+                /([A-Za-z0-9_.]+)∠([A-Za-z0-9_.]+)/g,
+                '($1)*(cos($2)+i*sin($2))'
+            );
+            // Forced complex output markers are stripped; they only set the display format.
+            prepared = prepared.replace(/▶r∠θ/g, '').replace(/▶a\+bi/g, '');
+            var expression = toMathSyntax(prepared, opts);
             var scope = angleScope(math, Object.assign({ ans: 0, mem: 0 }, opts.scope), opts.angle);
             var value = math.evaluate(expression, scope);
 
