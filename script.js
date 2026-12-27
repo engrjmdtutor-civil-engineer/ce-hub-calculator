@@ -38,6 +38,8 @@ const state = {
     engExponent: null,
     storePending: false,
     variables: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0 },
+    insertMode: true,
+    off: false,
 };
 
 // === THEME ===
@@ -201,6 +203,13 @@ function withCaret(text) {
 
 function updateDisplay(overrideText = null, plain = false) {
     if (!displayExpr || !displayResult) return;
+
+    // OFF blanks the screen until ON is pressed.
+    if (state.off) {
+        renderLine(displayExpr, '', false);
+        renderLine(displayResult, '', false);
+        return;
+    }
 
     let top = '';
     let bottom = '';
@@ -586,8 +595,15 @@ function insertText(text, isOperator = false) {
         state.cursor = state.expression.length;
     } else {
         const at = Math.max(0, Math.min(state.cursor, state.expression.length));
-        state.expression = state.expression.slice(0, at) + text + state.expression.slice(at);
-        state.cursor = at + text.length;
+
+        // Insert mode adds; overwrite mode swaps the single character at the caret.
+        if (!state.insertMode && text.length === 1 && at < state.expression.length) {
+            state.expression = state.expression.slice(0, at) + text + state.expression.slice(at + 1);
+            state.cursor = at + 1;
+        } else {
+            state.expression = state.expression.slice(0, at) + text + state.expression.slice(at);
+            state.cursor = at + text.length;
+        }
     }
 
     updateDisplay();
@@ -855,6 +871,103 @@ function setVariable(letter, value) {
     state.variables[letter] = value;
 }
 
+// === SECONDARY (Shift) KEY FUNCTIONS ===
+function clearAll() {
+    Object.keys(state.variables).forEach((key) => { state.variables[key] = 0; });
+    state.memory = 0;
+    state.answer = 0;
+    state.lastResultText = '';
+    state.justEvaluated = false;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
+    updateIndicators();
+    showSetting('CLR: M and A-Y = 0');
+}
+
+function toggleInsertMode() {
+    state.insertMode = !state.insertMode;
+    showSetting(state.insertMode ? 'Insert ON' : 'Overwrite ON');
+}
+
+function powerOff() {
+    state.off = true;
+    state.menu = null;
+    state.storePending = false;
+    state.expression = '';
+    state.lastResultText = '';
+    state.justEvaluated = false;
+    state.cursor = 0;
+    state.engExponent = null;
+    updateDisplay();
+}
+
+function insertRandom() {
+    insertText((Math.floor(Math.random() * 1000) / 1000).toFixed(3));
+}
+
+function roundValue() {
+    const value = getActiveNumericTarget();
+    if (!Number.isFinite(value)) return;
+
+    const digits = Math.max(0, Math.min(9, state.fixDigits));
+    const rounded = Number(value.toFixed(digits));
+    const text = formatResult(rounded);
+
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = rounded;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    updateDisplay(`${formatResult(value)}\n= ${text}`);
+}
+
+function primeFactors(value) {
+    let n = Math.abs(value);
+    if (!Number.isInteger(n) || n < 2 || n > 1e12) return null;
+
+    const groups = [];
+    const add = (prime, count) => groups.push([prime, count]);
+
+    let count = 0;
+    while (n % 2 === 0) { n /= 2; count++; }
+    if (count) add(2, count);
+
+    for (let p = 3; p * p <= n; p += 2) {
+        count = 0;
+        while (n % p === 0) { n /= p; count++; }
+        if (count) add(p, count);
+    }
+
+    if (n > 1) add(n, 1);
+    return groups;
+}
+
+function primeFactorize() {
+    const value = getActiveNumericTarget();
+    if (!Number.isFinite(value) || !Number.isInteger(value)) {
+        showSetting('PFact: integer only');
+        return;
+    }
+
+    const groups = primeFactors(value);
+    if (!groups) {
+        showSetting('PFact: 2 to 1e12 only');
+        return;
+    }
+
+    const text = (value < 0 ? '-1×' : '')
+        + groups.map(([prime, count]) => (count > 1 ? `${prime}^${count}` : `${prime}`)).join('×');
+
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = value;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    updateDisplay(`${value}\n= ${text}`);
+}
+
 function handleAlphaLetter(letter) {
     if (state.storePending) {
         state.storePending = false;
@@ -873,6 +986,7 @@ function handleAlphaLetter(letter) {
 
 const actionHandlers = {
     on: () => {
+        state.off = false;
         state.expression = '';
         state.lastResultText = '';
         state.justEvaluated = false;
@@ -1013,6 +1127,11 @@ const actionHandlers = {
     },
     mode: openSetupMenu,
     dms: () => {
+        if (state.shift) {
+            primeFactorize();
+            return;
+        }
+
         const value = getActiveNumericTarget();
         if (!Number.isFinite(value)) return;
 
@@ -1043,6 +1162,12 @@ const actionHandlers = {
 };
 
 function handleButton(action, value) {
+    // OFF: the keypad sleeps until ON is pressed.
+    if (state.off) {
+        if (action === 'on') actionHandlers.on();
+        return;
+    }
+
     if (state.menu) {
         const menu = state.menu;
 
@@ -1097,6 +1222,19 @@ function handleButton(action, value) {
         state.storePending = false;
     }
 
+    // Shift + DEL = Insert / overwrite, Shift + CA = OFF
+    if (state.shift && action === 'del') {
+        toggleInsertMode();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'ac') {
+        powerOff();
+        resetModifiers();
+        return;
+    }
+
     if (action === 'hyp') {
         state.hyp = !state.hyp;
         updateIndicators();
@@ -1104,8 +1242,12 @@ function handleButton(action, value) {
     }
 
     if (value !== undefined) {
+        // Shift + 9 = CLR, Shift + 0 = ROUND
+        if (state.shift && value === '9') { clearAll(); resetModifiers(); return; }
+        if (state.shift && value === '0') { roundValue(); resetModifiers(); return; }
+
         if (state.alpha && value === '.') insertText('i');
-        else if (state.shift && value === '.') insertText(String(Math.random()));
+        else if (state.shift && value === '.') insertRandom();
         else if (!state.alpha) insertText(value);
         resetModifiers();
         return;
