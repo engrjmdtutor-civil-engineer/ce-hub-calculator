@@ -12,6 +12,7 @@ const indicators = {
     hyp: el('hyp-indicator'),
     deg: el('deg-indicator'),
     rad: el('rad-indicator'),
+    gra: el('gra-indicator'),
     mem: el('m-indicator'),
 };
 
@@ -24,7 +25,11 @@ const state = {
     shift: false,
     alpha: false,
     hyp: false,
-    deg: true,
+    angle: 'DEG',
+    numberFormat: 'NORM',
+    normMode: 2,
+    fixDigits: 3,
+    sciDigits: 4,
     history: [],
     historyIndex: -1,
     cursor: 0,
@@ -62,8 +67,9 @@ function updateIndicators() {
     indicators.shift?.classList.toggle('active', state.shift);
     indicators.alpha?.classList.toggle('active', state.alpha);
     indicators.hyp?.classList.toggle('active', state.hyp);
-    indicators.deg?.classList.toggle('active', state.deg);
-    indicators.rad?.classList.toggle('active', !state.deg);
+    indicators.deg?.classList.toggle('active', state.angle === 'DEG');
+    indicators.rad?.classList.toggle('active', state.angle === 'RAD');
+    indicators.gra?.classList.toggle('active', state.angle === 'GRA');
     indicators.mem?.classList.toggle('active', state.memory !== 0);
 
     document.querySelectorAll('.button3').forEach((btn) => {
@@ -89,8 +95,9 @@ function updateDisplay(overrideText = null) {
 }
 
 // === MATH HELPERS ===
-const toRadians = (deg) => (deg * Math.PI) / 180;
-const toDegrees = (rad) => (rad * 180) / Math.PI;
+const angleScale = () => (state.angle === 'GRA' ? 200 : state.angle === 'DEG' ? 180 : Math.PI);
+const toRadians = (value) => (state.angle === 'RAD' ? value : (value * Math.PI) / angleScale());
+const toDegrees = (rad) => (state.angle === 'RAD' ? rad : (rad * angleScale()) / Math.PI);
 
 function factorial(n) {
     if (!Number.isFinite(n) || n < 0 || n > 170 || !Number.isInteger(n)) return NaN;
@@ -151,11 +158,20 @@ function engineeringNotation(value, exponent) {
     return { text, exp };
 }
 
+function expText(value, digits) {
+    const [mantissa, exponent] = value.toExponential(digits).split('e');
+    return `${Number(mantissa)}e${exponent}`;
+}
+
 function formatResult(value) {
     if (typeof value !== 'number' || !Number.isFinite(value)) return 'Error';
-    if (Math.abs(value) > 1e10 || (Math.abs(value) < 1e-6 && value !== 0)) {
-        return value.toExponential(6);
-    }
+    const abs = Math.abs(value);
+
+    if (state.numberFormat === 'FIX') return value.toFixed(state.fixDigits);
+    if (state.numberFormat === 'SCI') return value === 0 ? '0' : expText(value, state.sciDigits);
+
+    const normLow = state.normMode === 1 ? 1e-2 : 1e-9;
+    if (abs >= 1e10 || (abs < normLow && value !== 0)) return expText(value, 9);
     return String(Number(value.toPrecision(12)));
 }
 
@@ -313,9 +329,7 @@ function evaluateSafe(rawExpr) {
 
             const [a, b] = args;
             const trig = (fn, inv = false) =>
-                inv
-                    ? (state.deg ? toDegrees(fn(a)) : fn(a))
-                    : fn(state.deg ? toRadians(a) : a);
+                inv ? toDegrees(fn(a)) : fn(toRadians(a));
 
             const fns = {
                 '√': () => Math.sqrt(a),
@@ -421,8 +435,13 @@ const unitConversions = [
     { label: 'lb→kg', factor: 0.45359237 },
 ];
 
-function openMenu(title, labels, onSelect) {
-    state.menu = { labels, onSelect };
+function showSetting(text) {
+    updateDisplay(state.expression ? `${state.expression}\n${text}` : text);
+}
+
+function openMenu(title, labels, onSelect, options = {}) {
+    const base = options.base ?? 0;
+    state.menu = { labels, onSelect, base };
     state.shift = false;
     state.alpha = false;
     state.hyp = false;
@@ -430,9 +449,61 @@ function openMenu(title, labels, onSelect) {
 
     const lines = [];
     for (let i = 0; i < labels.length; i += 5) {
-        lines.push(labels.slice(i, i + 5).map((label, j) => `${i + j}:${label}`).join('  '));
+        lines.push(labels.slice(i, i + 5).map((label, j) => `${i + j + base}:${label}`).join('  '));
     }
     updateDisplay(`${title}\n${lines.join('\n')}`);
+}
+
+function openDigitPrompt(title, onDigit) {
+    state.menu = { labels: [], onSelect: null, base: 0, onDigit };
+    state.shift = false;
+    state.alpha = false;
+    state.hyp = false;
+    updateIndicators();
+    updateDisplay(title);
+}
+
+// === SET-UP (MODE key) ===
+const angleNames = ['DEG', 'RAD', 'GRA'];
+
+function setAngle(unit) {
+    state.angle = unit;
+    updateIndicators();
+    showSetting(`Angle: ${unit}`);
+}
+
+function currentFormatLabel() {
+    if (state.numberFormat === 'FIX') return `Fix${state.fixDigits}`;
+    if (state.numberFormat === 'SCI') return `Sci${state.sciDigits}`;
+    return `Norm${state.normMode}`;
+}
+
+function openSetupMenu() {
+    const title = `SET-UP  ${state.angle}  ${currentFormatLabel()}`;
+    const labels = ['FIX', 'SCI', 'NORM', 'DEG', 'RAD', 'GRA'];
+
+    const handlers = [
+        () => openDigitPrompt('FIX  0-9 ?', (digit) => {
+            state.numberFormat = 'FIX';
+            state.fixDigits = digit;
+            showSetting(`Fix ${digit}`);
+        }),
+        () => openDigitPrompt('SCI  0-9 ?', (digit) => {
+            state.numberFormat = 'SCI';
+            state.sciDigits = digit;
+            showSetting(`Sci ${digit}`);
+        }),
+        () => openMenu('NORM', ['Norm1', 'Norm2'], (index) => {
+            state.numberFormat = 'NORM';
+            state.normMode = index + 1;
+            showSetting(`Norm ${index + 1}`);
+        }, { base: 1 }),
+        () => setAngle('DEG'),
+        () => setAngle('RAD'),
+        () => setAngle('GRA'),
+    ];
+
+    openMenu(title, labels, (index) => handlers[index](), { base: 1 });
 }
 
 function applyConversion(index) {
@@ -519,8 +590,8 @@ const actionHandlers = {
     div: () => insertText(state.shift ? 'C(' : '÷', !state.shift),
     ans: () => {
         if (state.shift) {
-            state.deg = !state.deg;
-            updateIndicators();
+            const next = angleNames[(angleNames.indexOf(state.angle) + 1) % angleNames.length];
+            setAngle(next);
         } else {
             insertText('Ans');
         }
@@ -599,10 +670,7 @@ const actionHandlers = {
         state.cursor = text.length;
         updateDisplay(text);
     },
-    mode: () => {
-        state.deg = !state.deg;
-        updateIndicators();
-    },
+    mode: openSetupMenu,
     dms: () => {
         const value = getActiveNumericTarget();
         if (!Number.isFinite(value)) return;
@@ -637,10 +705,15 @@ function handleButton(action, value) {
     if (state.menu) {
         const menu = state.menu;
         if (value !== undefined && /^[0-9]$/.test(value)) {
-            const index = Number(value);
+            const digit = Number(value);
             state.menu = null;
-            if (menu.labels[index] !== undefined) menu.onSelect(index);
-            else updateDisplay();
+            if (menu.onDigit) {
+                menu.onDigit(digit);
+            } else {
+                const index = digit - (menu.base || 0);
+                if (menu.labels[index] !== undefined) menu.onSelect(index);
+                else updateDisplay();
+            }
         } else if (action === 'ac' || action === 'del') {
             state.menu = null;
             state.justEvaluated = false;
