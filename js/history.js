@@ -100,6 +100,13 @@ function deleteSelection() {
 }
 
 function insertText(text, isOperator = false) {
+    if (state.tableEditor) {
+        const field = state.tableEditor.fields[state.tableEditor.index];
+        if (field.numeric && !/^[0-9.\-+*/^() ]*$/.test(String(text))) return;
+        field.input += String(text);
+        if (typeof renderTableEditor === 'function') renderTableEditor();
+        return;
+    }
     pushUndo();
     state.menu = null;
     state.engExponent = null;

@@ -73,7 +73,9 @@ function saveWorkState() {
 
 function resetWorkState() {
     try { localStorage.removeItem(WORK_KEY); } catch (_) {}
-    state.variables = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, L: 0, X: 0, Y: 0 };
+    state.variables = { '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0, '6': 0, '7': 0, '8': 0, '9': 0, A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, L: 0, X: 0, Y: 0 };
+    state.storePending = false;
+    state.recallPending = false;
     state.memory = 0;
     state.answer = 0;
     state.answerText = null;
@@ -106,6 +108,7 @@ function resetWorkState() {
     state.vectorAns = null;
     state.gridEditor = null;
     state.distPending = null;
+    state.tableEditor = null;
     state.calcPending = null;
     state.calcInput = '';
     state.complexOutputOverride = null;

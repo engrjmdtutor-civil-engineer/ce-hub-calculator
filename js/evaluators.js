@@ -148,36 +148,81 @@ function handleEqnEvaluate() {
     updateDisplay(`${raw}\n= ${text}`);
 }
 
-function handleTableEvaluate() {
+
+function renderTableEditor() {
+    const te = state.tableEditor;
+    if (!te) return;
+    const rows = te.fields.map((field, i) => ({
+        cells: [
+            { text: field.label },
+            { text: field.input, selected: i === te.index },
+        ],
+    }));
+    renderDataScreen({
+        columns: ['Field', 'Value'],
+        rows,
+        rowNumbers: false,
+        tabs: [],
+        title: 'Table',
+        badge: '',
+        prompt: `<span class="prompt-var">${escapeDisplayText(te.fields[te.index].label)}</span> = ${escapeDisplayText(te.fields[te.index].input)}`,
+    });
+}
+
+function openTableEditor() {
     const raw = state.expression.trim();
-    if (!raw) return;
-    const ask = (msg, def) => {
-        try {
-            if (typeof prompt !== 'function') return def;
-            const r = prompt(msg, def);
-            return r === null ? null : (r === undefined ? def : r);
-        } catch (e) {
-            return def;
-        }
+    if (!raw) {
+        showSetting('TABLE: enter f(x)');
+        return;
+    }
+    state.tableEditor = {
+        expression: raw,
+        fields: [
+            { label: 'Start', input: '0', numeric: true },
+            { label: 'End', input: '10', numeric: true },
+            { label: 'Step', input: '1', numeric: true },
+            { label: 'g(x)', input: '', numeric: false },
+        ],
+        index: 0,
     };
-    const startStr = ask('Start:', '0');
-    if (startStr === null) return;
-    const endStr = ask('End:', '10');
-    if (endStr === null) return;
-    const stepStr = ask('Step:', '1');
-    if (stepStr === null) return;
-    const gStr = ask('g(x) (optional):', '');
-    if (gStr === null) return;
+    state.menu = null;
+    state.statEditor = false;
+    state.gridEditor = null;
+    state.distPending = null;
+    state.shift = false;
+    state.alpha = false;
+    updateIndicators();
+    renderTableEditor();
+}
+
+function closeTableEditor() {
+    state.tableEditor = null;
+    hideDataScreen();
+    state.justEvaluated = false;
+    updateDisplay();
+}
+
+function finishTableEditor() {
+    const te = state.tableEditor;
+    if (!te) return;
+    const raw = te.expression;
+    const startStr = te.fields[0].input.trim() || '0';
+    const endStr = te.fields[1].input.trim() || '0';
+    const stepStr = te.fields[2].input.trim() || '1';
+    const gStr = te.fields[3].input.trim();
     const start = Number(startStr);
     const end = Number(endStr);
     const step = Number(stepStr);
     if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(step) || step === 0) {
-        showError('Syntax');
+        showSetting('Math ERROR');
+        state.tableEditor = null;
+        hideDataScreen();
+        updateDisplay();
         return;
     }
-    const second = String(gStr || '').trim();
+    const second = gStr;
     if (second) {
-        try { evalWithX(second, start); } catch (_) { showError('Syntax'); return; }
+        try { evalWithX(second, start); } catch (_) { showSetting('Syntax ERROR'); return; }
     }
     const grid = [second ? ['X', 'f(X)', 'g(X)'] : ['X', 'f(X)']];
     const dir = step > 0 ? 1 : -1;
@@ -196,6 +241,7 @@ function handleTableEvaluate() {
         }
     }
     if (grid.length === 1) grid.push(second ? [0, 0, 0] : [0, 0]);
+    state.tableEditor = null;
     state.answerText = raw;
     state.lastResultText = raw;
     state.justEvaluated = true;
@@ -203,6 +249,91 @@ function handleTableEvaluate() {
     state.engExponent = null;
     saveWorkState();
     renderTableResult(raw, grid);
+}
+
+function handleTableEditorButton(action, value) {
+    const te = state.tableEditor;
+    if (!te) return;
+    const field = te.fields[te.index];
+
+    if (action === 'ac') {
+        closeTableEditor();
+        return;
+    }
+    if (action === 'mode') {
+        closeTableEditor();
+        if (state.shift) openSetupMenu(); else openModeMenu();
+        return;
+    }
+    if (action === 'apps') {
+        closeTableEditor();
+        openAppsMenu();
+        return;
+    }
+    if (action === 'shift') {
+        state.shift = !state.shift;
+        state.alpha = false;
+        updateIndicators();
+        renderTableEditor();
+        return;
+    }
+    if (action === 'alpha') {
+        state.alpha = !state.alpha;
+        state.shift = false;
+        updateIndicators();
+        renderTableEditor();
+        return;
+    }
+    if (action === 'replay-up') {
+        te.index = Math.max(0, te.index - 1);
+        renderTableEditor();
+        return;
+    }
+    if (action === 'replay-down') {
+        te.index = Math.min(te.fields.length - 1, te.index + 1);
+        renderTableEditor();
+        return;
+    }
+    if (action === 'del') {
+        field.input = field.input.slice(0, -1);
+        renderTableEditor();
+        return;
+    }
+    if (action === 'sub' || action === 'negate') {
+        if (field.numeric) {
+            field.input = field.input.startsWith('-') ? field.input.slice(1) : '-' + field.input;
+        } else {
+            field.input += '-';
+        }
+        renderTableEditor();
+        return;
+    }
+    if (value !== undefined && /^[0-9.]$/.test(value)) {
+        if (field.numeric && value === '.' && field.input.includes('.')) return;
+        field.input += value;
+        renderTableEditor();
+        return;
+    }
+    if (action === 'equals') {
+        if (te.index < te.fields.length - 1) {
+            te.index++;
+            renderTableEditor();
+            return;
+        }
+        finishTableEditor();
+        return;
+    }
+    // Allow expression keys in the g(x) field.
+    if (!field.numeric && actionHandlers[action]) {
+        state.menu = null;
+        actionHandlers[action]();
+        renderTableEditor();
+        return;
+    }
+}
+
+function handleTableEvaluate() {
+    openTableEditor();
 }
 
 function handleIntegral() {
@@ -303,27 +434,65 @@ function handleQuotRem() {
 function handleSolve() {
     const raw = state.expression.trim();
     if (!raw) { showSetting('Solve: enter an equation'); return; }
-    if (!/[Xx]/.test(raw)) { showSetting('Solve: use X'); return; }
 
-    const sides = raw.split('=');
-    const expr = sides.length === 2 ? `(${sides[0]})-(${sides[1]})` : raw;
-    let x = 1;
+    const parts = splitTopLevelCommas(raw);
+    const equation = String(parts[0] || '').trim();
+    if (!equation) { showSetting('Solve: enter an equation'); return; }
+
+    const variableNames = Object.keys(state.variables).filter((name) => /^[A-Za-z]$/.test(name));
+    const variablesInEquation = [];
+    for (const ch of equation) {
+        if (variableNames.includes(ch) && !variablesInEquation.includes(ch)) variablesInEquation.push(ch);
+    }
+
+    let solveVariable = null;
+    let guessText = null;
+    if (parts.length >= 2) {
+        const second = String(parts[1] || '').trim();
+        if (variableNames.includes(second)) {
+            solveVariable = second;
+            if (parts.length >= 3) guessText = String(parts[2] || '').trim();
+        } else {
+            guessText = second;
+            if (parts.length >= 3 && variableNames.includes(String(parts[2] || '').trim())) {
+                solveVariable = String(parts[2] || '').trim();
+                guessText = parts.length >= 4 ? String(parts[3] || '').trim() : guessText;
+            }
+        }
+    }
+
+    if (!solveVariable) {
+        if (variablesInEquation.includes('X')) solveVariable = 'X';
+        else if (variablesInEquation.length) solveVariable = variablesInEquation[0];
+    }
+    if (!solveVariable) { showSetting('Solve: use a variable'); return; }
+    if (!variablesInEquation.includes(solveVariable)) { showSetting('Solve: variable not in equation'); return; }
+
+    const sides = equation.split('=');
+    const expr = sides.length === 2 ? `(${sides[0]})-(${sides[1]})` : equation;
+
+    let x = state.variables[solveVariable];
+    if (!Number.isFinite(x) || x === 0) x = 1;
+    if (guessText) {
+        const guessValue = evaluateSafe(guessText);
+        if (Number.isFinite(guessValue)) x = guessValue;
+    }
+
     let done = false;
-
     for (let i = 0; i < 100; i++) {
-        const f = evalWithX(expr, x);
+        const f = evalWithVariable(expr, solveVariable, x);
         if (!Number.isFinite(f)) break;
-        if (Math.abs(f) < 1e-10) { done = true; break; }
+        if (Math.abs(f) < 1e-12) { done = true; break; }
         const h = 1e-6 * Math.max(1, Math.abs(x));
-        const d = (evalWithX(expr, x + h) - evalWithX(expr, x - h)) / (2 * h);
+        const d = (evalWithVariable(expr, solveVariable, x + h) - evalWithVariable(expr, solveVariable, x - h)) / (2 * h);
         if (!Number.isFinite(d) || Math.abs(d) < 1e-12) break;
         const next = x - f / d;
         if (!Number.isFinite(next)) break;
-        if (Math.abs(next - x) < 1e-10) { x = next; done = true; break; }
+        if (Math.abs(next - x) < 1e-12) { x = next; done = true; break; }
         x = next;
     }
 
-    const f = evalWithX(expr, x);
+    const f = evalWithVariable(expr, solveVariable, x);
     if (!done || !Number.isFinite(f) || Math.abs(f) > 1e-6) {
         showSetting('Solve: no solution');
         return;
@@ -338,7 +507,7 @@ function handleSolve() {
     state.cursor = text.length;
     state.engExponent = null;
     saveWorkState();
-    updateDisplay(`${raw}\nX= ${text}`);
+    updateDisplay(`${raw}\n${solveVariable}= ${text}`);
 }
 
 function startCalc() {
@@ -519,7 +688,7 @@ function evaluate() {
     if (state.mode === 'VCTR') { handleVectorEvaluate(); return; }
     if (state.mode === 'BASE') { handleBaseEvaluate(); return; }
     if (state.mode === 'EQN') { handleEqnEvaluate(); return; }
-    if (state.mode === 'TABLE') { handleTableEvaluate(); return; }
+    if (state.mode === 'TABLE') { openTableEditor(); return; }
 
     if (/∫/.test(state.expression)) { handleIntegral(); return; }
     if (/d\/dx/.test(state.expression)) { handleDerivative(); return; }

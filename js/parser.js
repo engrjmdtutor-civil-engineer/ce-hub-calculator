@@ -281,12 +281,19 @@ function splitTopLevelStatements(text) {
     return parts.map((s) => s.trim());
 }
 
+function evalWithVariable(expr, variable, value) {
+    if (!Object.prototype.hasOwnProperty.call(state.variables, variable)) {
+        state.variables[variable] = 0;
+    }
+    const saved = state.variables[variable];
+    state.variables[variable] = value;
+    let result = NaN;
+    try { result = evaluateSafe(expr); } catch (_) { result = NaN; }
+    state.variables[variable] = saved;
+    return result;
+}
+
 function evalWithX(expr, xValue) {
-    const saved = state.variables.X;
-    state.variables.X = xValue;
-    let value = NaN;
-    try { value = evaluateSafe(expr); } catch (_) { value = NaN; }
-    state.variables.X = saved;
-    return value;
+    return evalWithVariable(expr, 'X', xValue);
 }
 

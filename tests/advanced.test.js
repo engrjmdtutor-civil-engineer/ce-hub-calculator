@@ -57,21 +57,35 @@ test('EQN solves quadratic and cubic equations, including complex roots', () => 
     assert.match(calc.state.lastResultText, /X3=/);
 });
 
+test('EQN solves quartic equations, including complex roots', () => {
+    calc.openEqnEditor('quartic');
+    typeGrid([1, -10, 35, -50, 24]);
+    const roots = calc.polynomialRoots([1, -10, 35, -50, 24])
+        .map((root) => Math.round(root.re))
+        .sort((a, b) => a - b);
+    assert.deepEqual(roots, [1, 2, 3, 4]);
+    assert.match(calc.state.lastResultText, /X1=/);
+    assert.match(calc.state.lastResultText, /X4=/);
+
+    calc.openEqnEditor('quartic');
+    typeGrid([1, 0, 0, 0, 1]);
+    assert.match(calc.state.lastResultText, /i/);
+});
+
 test('TABLE includes optional g(x) column', () => {
-    const oldPrompt = context.prompt;
-    const answers = ['0', '2', '1', 'X+1'];
-    context.prompt = () => answers.shift();
-    try {
-        calc.state.mode = 'TABLE';
-        calc.state.expression = 'X';
-        calc.handleTableEvaluate();
-        const html = context.document.getElementById('data-table-wrap').innerHTML;
-        assert.match(html, /g\(X\)/);
-        assert.match(html, /f\(X\)/);
-        assert.match(html, />3</);
-    } finally {
-        context.prompt = oldPrompt;
-    }
+    calc.state.mode = 'TABLE';
+    calc.state.expression = 'X';
+    calc.state.cursor = 1;
+    calc.openTableEditor();
+    calc.state.tableEditor.fields[1].input = '2';
+    calc.state.tableEditor.fields[2].input = '1';
+    calc.state.tableEditor.fields[3].input = 'X+1';
+    calc.state.tableEditor.index = 3;
+    calc.handleTableEditorButton('equals');
+    const html = context.document.getElementById('data-table-wrap').innerHTML;
+    assert.match(html, /g\(X\)/);
+    assert.match(html, /f\(X\)/);
+    assert.match(html, />3</);
 });
 
 test('MATX editor stores matrices and supports det, trn, inv, and arithmetic', async () => {

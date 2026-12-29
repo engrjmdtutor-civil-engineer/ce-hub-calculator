@@ -352,10 +352,11 @@ function solveLinear3(A, B) {
     return [M[0][n], M[1][n], M[2][n]];
 }
 
-function openStatRegMenu() {
-    if (!isStatPaired()) { showSetting('Reg: paired only'); return; }
+
+function statRegressionCoefficients() {
+    if (!isStatPaired()) return null;
     const s = statNumbers();
-    if (s.n === 0) { showSetting('Math ERROR'); return; }
+    if (s.n === 0) return null;
     const type = state.statType;
     let A = 0, B = 0, C = 0;
     let ok = true;
@@ -409,7 +410,151 @@ function openStatRegMenu() {
     } else {
         ok = false;
     }
-    if (!ok || !Number.isFinite(A) || !Number.isFinite(B)) { showSetting('Math ERROR'); return; }
+    if (!ok || !Number.isFinite(A) || !Number.isFinite(B)) return null;
+    return { type, s, A, B, C };
+}
+
+function statPredictY() {
+    const reg = statRegressionCoefficients();
+    if (!reg) { showSetting('Math ERROR'); return; }
+    const input = getActiveNumericTarget();
+    if (!Number.isFinite(input)) { showSetting('ŷ: enter x'); return; }
+    const { type, A, B, C } = reg;
+    let y;
+    try {
+        switch (type) {
+            case 'A+BX':
+                y = A + B * input;
+                break;
+            case '_+CX²':
+                y = A + B * input + C * input * input;
+                break;
+            case 'ln X':
+                if (input <= 0) throw new Error('Math');
+                y = A + B * Math.log(input);
+                break;
+            case 'e^X':
+                y = A * Math.exp(B * input);
+                break;
+            case 'A·B^X':
+                y = A * Math.pow(B, input);
+                break;
+            case 'A·X^B':
+                if (input <= 0 && !Number.isInteger(B)) throw new Error('Math');
+                y = A * Math.pow(input, B);
+                break;
+            case '1/X':
+                if (input === 0) throw new Error('Math');
+                y = A + B / input;
+                break;
+            default:
+                throw new Error('Math');
+        }
+    } catch (_) {
+        showSetting('Math ERROR');
+        return;
+    }
+    if (!Number.isFinite(y)) { showSetting('Math ERROR'); return; }
+    const text = formatResult(y);
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = y;
+    state.answerText = null;
+    state.answerComplex = null;
+    state.answerMatrix = null;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${formatResult(input)}\n= ${text}`);
+}
+
+function statPredictX() {
+    const reg = statRegressionCoefficients();
+    if (!reg) { showSetting('Math ERROR'); return; }
+    const input = getActiveNumericTarget();
+    if (!Number.isFinite(input)) { showSetting('x̂: enter y'); return; }
+    const { type, A, B, C } = reg;
+    const roots = [];
+    try {
+        switch (type) {
+            case 'A+BX':
+                if (Math.abs(B) < 1e-12) throw new Error('Math');
+                roots.push((input - A) / B);
+                break;
+            case '_+CX²':
+                if (Math.abs(C) < 1e-12) {
+                    if (Math.abs(B) < 1e-12) throw new Error('Math');
+                    roots.push((input - A) / B);
+                } else {
+                    const disc = B * B - 4 * C * (A - input);
+                    if (disc < 0) throw new Error('Math');
+                    const sqrt = Math.sqrt(disc);
+                    roots.push((-B + sqrt) / (2 * C));
+                    roots.push((-B - sqrt) / (2 * C));
+                }
+                break;
+            case 'ln X':
+                if (Math.abs(B) < 1e-12) throw new Error('Math');
+                roots.push(Math.exp((input - A) / B));
+                break;
+            case 'e^X':
+                if (A === 0 || Math.abs(B) < 1e-12) throw new Error('Math');
+                if (input / A <= 0) throw new Error('Math');
+                roots.push(Math.log(input / A) / B);
+                break;
+            case 'A·B^X':
+                if (A === 0 || B <= 0 || Math.abs(B - 1) < 1e-12) throw new Error('Math');
+                if (input / A <= 0) throw new Error('Math');
+                roots.push(Math.log(input / A) / Math.log(B));
+                break;
+            case 'A·X^B':
+                if (A === 0 || Math.abs(B) < 1e-12) throw new Error('Math');
+                if (input / A < 0) throw new Error('Math');
+                roots.push(Math.pow(Math.abs(input / A), 1 / B) * (input / A < 0 ? -1 : 1));
+                break;
+            case '1/X':
+                if (Math.abs(input - A) < 1e-12) throw new Error('Math');
+                roots.push(B / (input - A));
+                break;
+            default:
+                throw new Error('Math');
+        }
+    } catch (_) {
+        showSetting('Math ERROR');
+        return;
+    }
+
+    const unique = [];
+    for (const root of roots) {
+        if (!Number.isFinite(root)) continue;
+        if (unique.some((value) => Math.abs(value - root) <= 1e-9 * Math.max(1, Math.abs(root)))) continue;
+        unique.push(root);
+    }
+    if (!unique.length) { showSetting('Math ERROR'); return; }
+
+    const text = unique.length === 1
+        ? formatResult(unique[0])
+        : unique.map((value, index) => `X${index + 1}=${formatResult(value)}`).join(', ');
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = unique[0];
+    state.answerText = unique.length > 1 ? text : null;
+    state.answerComplex = null;
+    state.answerMatrix = null;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${formatResult(input)}\n= ${text}`);
+}
+
+function openStatRegMenu() {
+    if (!isStatPaired()) { showSetting('Reg: paired only'); return; }
+    const reg = statRegressionCoefficients();
+    if (!reg) { showSetting('Math ERROR'); return; }
+    const { type, A, B, C } = reg;
+    const s = reg.s;
     const items = [
         { label: `A=${formatResult(A)}`, run: () => showSetting(`A=${formatResult(A)}`) },
         { label: `B=${formatResult(B)}`, run: () => showSetting(`B=${formatResult(B)}`) },
@@ -420,12 +565,11 @@ function openStatRegMenu() {
         if (Number.isFinite(r)) items.push({ label: `r=${formatResult(r)}`, run: () => showSetting(`r=${formatResult(r)}`) });
     }
     items.push(
-        { label: 'x̂', run: () => showSetting('x̂: enter x then Apps→Reg→x̂') },
-        { label: 'ŷ', run: () => showSetting('ŷ: enter x then Apps→Reg→ŷ') }
+        { label: 'x̂', run: () => statPredictX() },
+        { label: 'ŷ', run: () => statPredictY() }
     );
     openPagedMenu('REG', items);
 }
-
 
 function modePromptPages() {
     const items = modeNames.map((name, i) => `${i + 1}:${name}`);
