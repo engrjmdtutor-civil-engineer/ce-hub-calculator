@@ -1987,7 +1987,7 @@ function openStatTypeMenu() {
         run: () => {
             state.statType = name;
             saveWorkState();
-            showSetting(`STAT: ${name}`);
+            openStatDataPrompt();
         },
     }));
     // Single page so digits 1-8 select directly.
