@@ -425,7 +425,8 @@ main {
     min-height: 0;
     border: 1px solid rgba(22, 25, 20, 0.52);
     border-radius: 3px;
-    overflow: hidden;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
     background: rgba(255, 255, 255, 0.07);
 }
 
@@ -522,8 +523,8 @@ main {
 }
 
 .apps-frame .btn { height: 32px; padding: 4px 6px 3px; }
-.apps-frame .mod-label { top: 2px; font-size: 0.5rem; }
-.apps-frame .btn .main-label { padding-top: 5px; font-size: 0.82rem; }
+.apps-frame .mod-label { top: 1px; font-size: 0.48rem; }
+.apps-frame .btn .main-label { padding-top: 0; margin-top: 8px; font-size: 0.8rem; line-height: 1; }
 
 #replay.dpad {
     display: grid;
@@ -601,6 +602,8 @@ main {
 
 .shift-label { left: 4px; color: var(--shift-color); text-align: left; }
 .alpha-label { right: 4px; color: var(--alpha-color); font-style: italic; text-align: right; }
+.sys-group .mod-label { max-width: calc(100% - 2px); }
+.sys-group .shift-label { left: 1px; }
 
 
 .sub-box {
@@ -699,8 +702,19 @@ main {
     .sys-group .button3 .main-label { font-size: 0.78rem; }
     .button2 .main-label { font-size: 1.2rem; }
     .mod-label { font-size: 10px; }
+    .sys-group .mod-label { font-size: 9px; max-width: calc(100% - 2px); }
+    .sys-group .shift-label { left: 1px; }
     .display-line.expression { font-size: 1rem; }
     .display-line.result { font-size: 1.2rem; }
+}
+
+@media (max-width: 400px) {
+    [data-action="fraction"] .mod-label,
+    [data-value="."] .mod-label { font-size: 9px; }
+    [data-action="fraction"] .shift-label,
+    [data-value="."] .shift-label { left: 2px; }
+    [data-action="fraction"] .base-label,
+    [data-value="."] .alpha-label { right: 2px; }
 }
 
 @media (max-width: 360px) {
@@ -714,8 +728,15 @@ main {
     .sci-grid-6 { gap: 8px 4px; }
     .buttonarea2 { gap: 10px 4px; }
     .mod-label { font-size: 9px; }
-    .sys-group .mod-label { max-width: calc(100% - 2px); }
-    .sys-group .shift-label { left: 1px; }
+}
+
+@media (max-width: 340px) {
+    [data-action="fraction"] .mod-label,
+    [data-value="."] .mod-label { font-size: 8px; }
+    [data-action="fraction"] .shift-label,
+    [data-value="."] .shift-label { left: 1px; }
+    [data-action="fraction"] .base-label,
+    [data-value="."] .alpha-label { right: 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
