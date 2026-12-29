@@ -1,6 +1,38 @@
+const spokenNames = {
+    '×': 'Multiply', '÷': 'Divide', '−': 'Minus', '+': 'Plus', '=': 'Equals',
+    '(': 'Open parenthesis', ')': 'Close parenthesis', '□/□': 'Fraction',
+    '√□': 'Square root', '° ′ ″': 'Degrees minutes seconds',
+};
+
+function labelText(node) {
+    return node ? node.textContent.replace(/\s+/g, ' ').trim() : '';
+}
+
+function initializeAccessibility() {
+    document.querySelectorAll('.btn').forEach((btn) => {
+        if (btn.hasAttribute('aria-label')) return;
+        const main = labelText(btn.querySelector('.main-label'));
+        if (!main) return;
+        const parts = [spokenNames[main] || main];
+        const shift = labelText(btn.querySelector('.shift-label'));
+        const alpha = labelText(btn.querySelector('.alpha-label'));
+        if (shift) parts.push('Shift: ' + shift);
+        if (alpha) parts.push('Alpha: ' + alpha);
+        btn.setAttribute('aria-label', parts.join(', '));
+    });
+}
+
+initializeAccessibility();
+
 document.querySelectorAll('.btn, .dpad-btn').forEach((btn) => {
     btn.addEventListener('click', () => handleButton(btn.dataset.action, btn.dataset.value));
 });
+
+document.getElementById('history-toggle')?.addEventListener('click', toggleHistoryPanel);
+document.getElementById('history-close')?.addEventListener('click', closeHistoryPanel);
+document.getElementById('history-clear')?.addEventListener('click', clearHistory);
+document.getElementById('help-close')?.addEventListener('click', closeHelpPanel);
+renderHistoryPanel();
 
 const keyMap = {
     '+': 'add', '-': 'sub', '*': 'mul', '/': 'div',
@@ -10,7 +42,30 @@ const keyMap = {
 
 document.addEventListener('keydown', (e) => {
     const { key } = e;
+    const target = e.target;
+    const interactive = target && typeof target.closest === 'function'
+        ? target.closest('button, a, input, select, textarea, [contenteditable="true"]')
+        : null;
+    // Let the browser handle Enter and Space on focused controls.
+    if (interactive && (key === 'Enter' || key === ' ')) return;
+    if (key === 'Escape' && typeof closeOpenPanel === 'function' && closeOpenPanel()) {
+        e.preventDefault();
+        return;
+    }
+    if (key === 'Escape' && typeof getSelectionRange === 'function' && getSelectionRange()) {
+        e.preventDefault();
+        state.selectionAnchor = null;
+        updateDisplay();
+        return;
+    }
+    if (key === '?' && !e.ctrlKey && !e.metaKey && !interactive && typeof toggleHelpPanel === 'function') {
+        e.preventDefault();
+        toggleHelpPanel();
+        return;
+    }
+    if (typeof isPanelOpen === 'function' && isPanelOpen()) return;
     if (e.ctrlKey || e.metaKey) {
+        if (key.toLowerCase() === 'a') { e.preventDefault(); selectAllExpression(); return; }
         if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoExpression(); return; }
         if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redoExpression(); return; }
     }
@@ -18,14 +73,55 @@ document.addEventListener('keydown', (e) => {
     if (key === '[' || key === ']' || key === ',') return insertText(key);
     if (key === 'ArrowUp') { handleButton('replay-up'); return; }
     if (key === 'ArrowDown') { handleButton('replay-down'); return; }
-    if (key === 'ArrowLeft') { handleButton('replay-left'); return; }
-    if (key === 'ArrowRight') { handleButton('replay-right'); return; }
+    if (key === 'ArrowLeft') { nudgeCaret(-1, e.shiftKey); return; }
+    if (key === 'ArrowRight') { nudgeCaret(1, e.shiftKey); return; }
+    if (key === 'Home') { e.preventDefault(); setCaret(0, e.shiftKey); return; }
+    if (key === 'End') { e.preventDefault(); setCaret(state.expression.length, e.shiftKey); return; }
     if (key in keyMap) {
         if (key === '/' || key === 'Enter' || key === '=') e.preventDefault();
         handleButton(keyMap[key]);
     }
 });
 
+function isEditableTarget(target) {
+    return !!(target && typeof target.closest === 'function' &&
+        target.closest('input, textarea, [contenteditable="true"]'));
+}
+
+document.addEventListener('copy', (e) => {
+    if (isEditableTarget(e.target) || isPanelOpen()) return;
+    const text = selectedText();
+    if (!text) return;
+    e.preventDefault();
+    if (e.clipboardData) e.clipboardData.setData('text/plain', text);
+    else if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+});
+
+document.addEventListener('cut', (e) => {
+    if (isEditableTarget(e.target) || isPanelOpen()) return;
+    const text = selectedText();
+    if (!text) return;
+    e.preventDefault();
+    if (e.clipboardData) e.clipboardData.setData('text/plain', text);
+    deleteSelection();
+});
+
+document.addEventListener('paste', (e) => {
+    if (isEditableTarget(e.target) || isPanelOpen()) return;
+    const raw = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+    const text = String(raw || '').replace(/[\r\n\t]+/g, ' ').trim();
+    if (!text) return;
+    e.preventDefault();
+    insertText(text);
+});
+
+if ('serviceWorker' in navigator && window.location && /^https?:/.test(window.location.protocol)) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+}
+
 loadWorkState();
 updateIndicators();
 updateDisplay();
+renderHistoryPanel();

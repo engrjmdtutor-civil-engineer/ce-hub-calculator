@@ -58,11 +58,15 @@ test('multi-statements return the last value and report errors', () => {
 
     calc.state.expression = '1+2::3+4';
     calc.handleButton('equals');
-    assert.equal(displayExpr(), 'Syntax ERROR');
+    assert.equal(displayExpr(), '1+2::3+4');
+    assert.match(displayResult(), /^Syntax ERROR/);
 
     calc.state.expression = '1/0:2';
     calc.handleButton('equals');
-    assert.equal(displayExpr(), 'Math ERROR');
+    assert.equal(displayExpr(), '1/0:2');
+    assert.match(displayResult(), /^Math ERROR/);
+    assert.equal(calc.state.expression, '1/0:2');
+    assert.equal(calc.state.justEvaluated, false);
 });
 
 test('main CALC asks for variable values', () => {

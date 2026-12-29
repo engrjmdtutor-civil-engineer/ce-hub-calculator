@@ -1,0 +1,89 @@
+const CACHE_NAME = 'ce-hub-v1';
+
+const ASSETS = [
+    './',
+    'index.html',
+    'style.css',
+    'manifest.json',
+    'calc-syntax.js',
+    'math-engine.js',
+    'js/state.js',
+    'js/display.js',
+    'js/math-utils.js',
+    'js/parser.js',
+    'js/evaluators.js',
+    'js/history.js',
+    'js/persistence.js',
+    'js/menus.js',
+    'js/stat.js',
+    'js/actions.js',
+    'js/main.js',
+    'assets/fonts/fonts.css',
+    'assets/fonts/orbitron-latin.woff2',
+    'assets/fonts/share-tech-mono-latin.woff2',
+    'assets/katex/katex.min.css',
+    'assets/katex/katex.min.js',
+    'assets/katex/fonts/KaTeX_AMS-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Caligraphic-Bold.woff2',
+    'assets/katex/fonts/KaTeX_Caligraphic-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Fraktur-Bold.woff2',
+    'assets/katex/fonts/KaTeX_Fraktur-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Main-Bold.woff2',
+    'assets/katex/fonts/KaTeX_Main-BoldItalic.woff2',
+    'assets/katex/fonts/KaTeX_Main-Italic.woff2',
+    'assets/katex/fonts/KaTeX_Main-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Math-BoldItalic.woff2',
+    'assets/katex/fonts/KaTeX_Math-Italic.woff2',
+    'assets/katex/fonts/KaTeX_SansSerif-Bold.woff2',
+    'assets/katex/fonts/KaTeX_SansSerif-Italic.woff2',
+    'assets/katex/fonts/KaTeX_SansSerif-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Script-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Size1-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Size2-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Size3-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Size4-Regular.woff2',
+    'assets/katex/fonts/KaTeX_Typewriter-Regular.woff2',
+    'assets/mathjs/math.min.js',
+    'assets/homebg.jpeg',
+    'assets/icon-192.png',
+    'assets/icon-512.png',
+];
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then((cache) => cache.addAll(ASSETS))
+            .then(() => self.skipWaiting())
+    );
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys()
+            .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+            .then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener('fetch', (event) => {
+    const request = event.request;
+    if (request.method !== 'GET') return;
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+
+    event.respondWith(
+        caches.match(request).then((cached) => {
+            if (cached) return cached;
+            return fetch(request).then((response) => {
+                if (response && response.ok && response.type === 'basic') {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+                }
+                return response;
+            }).catch(() => {
+                if (request.mode === 'navigate') return caches.match('index.html');
+                return Response.error();
+            });
+        })
+    );
+});

@@ -18,6 +18,21 @@ function toLatex(src) {
     return CalcSyntax.convert(src, 'latex', { balance: true });
 }
 
+function escapeDisplayText(text) {
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function renderSelection(node, text, range) {
+    if (!node) return;
+    node.classList.add('plain');
+    node.innerHTML = escapeDisplayText(text.slice(0, range[0]))
+        + '<span class="expr-selection">' + escapeDisplayText(text.slice(range[0], range[1])) + '</span>'
+        + escapeDisplayText(text.slice(range[1]));
+}
+
 function renderLine(node, text, plain) {
     if (!node) return;
     node.classList.toggle('plain', plain);
@@ -109,7 +124,19 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
         }
     }
 
-    renderLine(displayExpr, top, plain);
+    if (overrideText !== null && bottom && typeof recordHistoryResult === 'function') {
+        const match = /^=\s*(.+)$/.exec(bottom);
+        if (match && top && top !== 'Error') recordHistoryResult(top, match[1]);
+    }
+
+    const selectionRange = overrideText === null && typeof getSelectionRange === 'function'
+        ? getSelectionRange()
+        : null;
+    if (selectionRange) {
+        renderSelection(displayExpr, state.expression, selectionRange);
+    } else {
+        renderLine(displayExpr, top, plain);
+    }
 
     // A matrix result is drawn as a grid, not as one long line.
     displayResult.classList.toggle('matrix', !!latexBottom);
@@ -120,6 +147,29 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
     } else {
         renderLine(displayResult, bottom, plain);
     }
+}
+
+function errorDetail(kind, expression) {
+    const expr = String(expression || '').trim();
+    if (kind === 'Syntax') {
+        const open = (expr.match(/\(/g) || []).length;
+        const close = (expr.match(/\)/g) || []).length;
+        if (open !== close) return 'Syntax ERROR: check parentheses';
+        return 'Syntax ERROR: check syntax';
+    }
+    if (/\/\s*0(?:\D|$)/.test(expr) || /÷\s*0(?:\D|$)/.test(expr)) return 'Math ERROR: divide by zero';
+    if (/!/.test(expr) || /\b(log|ln)\(/.test(expr)) return 'Math ERROR: value out of range';
+    return 'Math ERROR: check input';
+}
+
+function showError(kind, expression) {
+    state.lastResultText = 'Error';
+    state.justEvaluated = false;
+    state.selectionAnchor = null;
+    const expr = expression === undefined ? state.expression : expression;
+    const detail = errorDetail(kind, expr);
+    const text = String(expr || '').trim() ? `${expr}\n${detail}` : detail;
+    updateDisplay(text, true);
 }
 
 // === MATH HELPERS ===

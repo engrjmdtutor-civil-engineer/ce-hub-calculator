@@ -62,6 +62,7 @@ function saveWorkState() {
             statData: state.statData,
             statRow: state.statRow,
             statCol: state.statCol,
+            history: state.history.slice(-50),
         }));
     } catch (_) {}
 }
@@ -77,6 +78,7 @@ function resetWorkState() {
     state.lastResultText = '';
     state.expression = '';
     state.cursor = 0;
+    state.selectionAnchor = null;
     state.angle = 'DEG';
     state.numberFormat = 'NORM';
     state.normMode = 1;
@@ -146,6 +148,20 @@ function loadWorkState() {
     if (Number.isInteger(saved.cursor) && saved.cursor >= 0) state.cursor = Math.min(saved.cursor, state.expression.length);
     if (Number.isInteger(saved.statRow) && saved.statRow >= 0) state.statRow = saved.statRow;
     if (Number.isInteger(saved.statCol) && saved.statCol >= 0) state.statCol = saved.statCol;
+
+    if (Array.isArray(saved.history)) {
+        state.history = saved.history
+            .map((entry) => {
+                if (typeof entry === 'string') return { expression: entry, result: '' };
+                if (!entry || typeof entry !== 'object') return null;
+                const expression = String(entry.expression || '').trim();
+                if (!expression) return null;
+                return { expression, result: String(entry.result || '').trim() };
+            })
+            .filter(Boolean)
+            .slice(-50);
+        state.historyIndex = state.history.length;
+    }
 }
 
 function showSetting(text) {

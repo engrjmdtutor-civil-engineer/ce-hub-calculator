@@ -154,7 +154,8 @@ test('base-n overflow is a Math ERROR', () => {
     calc.state.expression = '2147483648';
     resetDisplay();
     calc.handleBaseEvaluate();
-    assert.equal(context.document.getElementById('display-expr').textContent, 'Math ERROR');
+    assert.equal(context.document.getElementById('display-expr').textContent, '2147483648');
+    assert.match(context.document.getElementById('display-result').textContent, /^Math ERROR/);
 });
 
 test('base-n underflow is a Math ERROR', () => {
@@ -163,7 +164,8 @@ test('base-n underflow is a Math ERROR', () => {
     calc.state.expression = '-2147483649';
     resetDisplay();
     calc.handleBaseEvaluate();
-    assert.equal(context.document.getElementById('display-expr').textContent, 'Math ERROR');
+    assert.equal(context.document.getElementById('display-expr').textContent, '-2147483649');
+    assert.match(context.document.getElementById('display-result').textContent, /^Math ERROR/);
 });
 
 test('base-n invalid prefix digits are a Syntax ERROR', () => {
@@ -173,7 +175,8 @@ test('base-n invalid prefix digits are a Syntax ERROR', () => {
         calc.state.expression = expr;
         resetDisplay();
         calc.handleBaseEvaluate();
-        assert.equal(context.document.getElementById('display-expr').textContent, 'Syntax ERROR', expr);
+        assert.equal(context.document.getElementById('display-expr').textContent, expr);
+        assert.match(context.document.getElementById('display-result').textContent, /^Syntax ERROR/, expr);
     }
 });
 

@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CE Hub — Cess-01</title>
+    <meta name="theme-color" content="#171a1c">
+    <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F172A'/%3E%3Crect x='13' y='10' width='38' height='44' rx='6' fill='%231E293B' stroke='%23FACC15' stroke-width='2.5'/%3E%3Crect x='18' y='15' width='28' height='10' rx='2' fill='%23FFFFFF'/%3E%3Crect x='18' y='30' width='6' height='6' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='29' y='30' width='6' height='6' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='40' y='30' width='6' height='6' rx='1.5' fill='%23FACC15'/%3E%3Crect x='18' y='40' width='6' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='29' y='40' width='6' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='40' y='40' width='6' height='8' rx='1.5' fill='%23FACC15'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/katex/katex.min.css">
@@ -20,9 +22,14 @@
                     <p class="brand">CE Hub</p>
                     <p class="model">Cess-01</p>
                 </div>
-                <button id="theme-toggle" type="button" class="theme-btn" title="Change Theme" aria-label="Change Theme">
-                    <i class="icon-settings" aria-hidden="true"></i>
-                </button>
+                <div class="heading-actions">
+                    <button id="history-toggle" type="button" class="theme-btn" title="History" aria-label="Show history" aria-expanded="false" aria-controls="history-panel">
+                        <span aria-hidden="true">↺</span>
+                    </button>
+                    <button id="theme-toggle" type="button" class="theme-btn" title="Change Theme" aria-label="Change Theme">
+                        <i class="icon-settings" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -46,7 +53,7 @@
                     </div>
                 </div>
                 <p id="casiotext">CE HUB</p>
-                <div class="display-screen" role="status" aria-label="Calculator display">
+                <div class="display-screen" role="status" aria-live="polite" aria-atomic="true" aria-label="Calculator display">
                     <div class="display-line expression" id="display-expr"></div>
                     <div class="display-line result" id="display-result"></div>
                 </div>
@@ -278,6 +285,29 @@
                 <span class="main-label">=</span>
             </button>
         </section>
+
+        <div id="history-panel" class="overlay-panel" hidden aria-label="Calculation history">
+            <div class="panel-head">
+                <h2>History</h2>
+                <button id="history-close" class="panel-close" type="button" aria-label="Close history">×</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+            <div class="panel-foot">
+                <span class="panel-hint">Tap a result to use it. Press ? for help.</span>
+                <button id="history-clear" class="panel-action" type="button">Clear</button>
+            </div>
+        </div>
+
+        <div id="help-panel" class="overlay-panel" hidden aria-label="Quick help">
+            <div class="panel-head">
+                <h2>Quick help</h2>
+                <button id="help-close" class="panel-close" type="button" aria-label="Close help">×</button>
+            </div>
+            <div class="help-body">
+                <p><strong>Keyboard:</strong> digits and operators work directly. Enter = equals, Backspace = delete, arrows = move, Shift+Arrows = select, Ctrl+C/X/V = copy/cut/paste, Ctrl+Z/Y = undo/redo, and ? = help.</p>
+                <p><strong>Keys:</strong> Shift or Alpha changes the next key. MODE opens modes. Shift+MODE opens SET-UP. Apps opens tools for the current mode.</p>
+            </div>
+        </div>
     </main>
 
     <script src="assets/katex/katex.min.js"></script>
