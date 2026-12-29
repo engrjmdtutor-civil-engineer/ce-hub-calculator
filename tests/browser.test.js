@@ -244,6 +244,18 @@ test('each Alpha label produces its expected result', async (t) => {
   click('[data-action="reset"]');
 });
 
+test('multi-statement accepts a complex last result', async (t) => {
+  if (skipIfNeeded(t)) return;
+  click('[data-action="on"]');
+  click('[data-action="reset"]');
+  window.eval("state.expression = '1+2i:3+4i'; state.cursor = 9;");
+  click('[data-action="equals"]');
+  await new Promise((r) => setTimeout(r, 100));
+
+  assert.equal(window.eval('state.answerText'), '3+4i');
+  assert.match(document.querySelector('#display-result').textContent, /3\+4i/);
+});
+
 test('Shift+F↔D toggles mixed and improper fractions in the page', async (t) => {
   if (skipIfNeeded(t)) return;
   click('[data-action="reset"]');

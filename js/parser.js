@@ -199,7 +199,10 @@ function evaluateSafe(rawExpr) {
                 '∛': () => Math.cbrt(a),
                 abs: () => Math.abs(a),
                 log: () => Math.log10(a),
-                logb: () => Math.log(b) / Math.log(a),
+                logb: () => {
+                    if (args.length !== 2 || !(a > 0) || a === 1 || !(b > 0)) return NaN;
+                    return Math.log(b) / Math.log(a);
+                },
                 ln: () => Math.log(a),
                 sin: () => trig(Math.sin),
                 cos: () => trig(Math.cos),
@@ -219,8 +222,10 @@ function evaluateSafe(rawExpr) {
                 Rec: () => Rec(a, b),
                 lcm: () => lcm(a, b),
                 iRand: () => {
+                    if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b)) return NaN;
                     const lo = Math.ceil(Math.min(a, b));
                     const hi = Math.floor(Math.max(a, b));
+                    if (lo > hi) return NaN;
                     return Math.floor(Math.random() * (hi - lo + 1)) + lo;
                 },
                 gcd: () => gcd(a, b),
@@ -269,7 +274,7 @@ function splitTopLevelStatements(text) {
         }
     }
     if (start < text.length) parts.push(text.slice(start));
-    return parts.map((s) => s.trim()).filter(Boolean);
+    return parts.map((s) => s.trim());
 }
 
 function evalWithX(expr, xValue) {

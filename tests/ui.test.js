@@ -51,6 +51,20 @@ test('STAT editor navigation moves selection', () => {
     assert.equal(calc.state.statRow, 1);
 });
 
+test('multi-statements return the last value and report errors', () => {
+    calc.state.expression = '1+2:3+4';
+    calc.handleButton('equals');
+    assert.equal(calc.state.answer, 7);
+
+    calc.state.expression = '1+2::3+4';
+    calc.handleButton('equals');
+    assert.equal(displayExpr(), 'Syntax ERROR');
+
+    calc.state.expression = '1/0:2';
+    calc.handleButton('equals');
+    assert.equal(displayExpr(), 'Math ERROR');
+});
+
 test('main CALC asks for variable values', () => {
     calc.state.expression = 'X+1';
     calc.state.cursor = 3;
@@ -63,6 +77,23 @@ test('main CALC asks for variable values', () => {
     assert.equal(calc.state.calcPending, null);
     assert.equal(calc.state.answer, 3);
     assert.match(displayResult(), /3/);
+});
+
+test('main CALC prompts for two variables', () => {
+    calc.state.expression = 'X*Y';
+    calc.state.cursor = 3;
+    calc.handleButton('calc');
+    assert.match(displayExpr(), /CALC X\?/);
+
+    calc.handleButton(undefined, '2');
+    calc.handleButton('equals');
+    assert.match(displayExpr(), /CALC Y\?/);
+
+    calc.handleButton(undefined, '3');
+    calc.handleButton('equals');
+    assert.equal(calc.state.calcPending, null);
+    assert.equal(calc.state.answer, 6);
+    assert.match(displayResult(), /6/);
 });
 
 test('alpha + CALC evaluates without prompts', () => {
