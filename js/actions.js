@@ -1,0 +1,423 @@
+const actionHandlers = {
+    on: () => {
+        state.off = false;
+        state.mathRequest++;
+        state.expression = '';
+        state.lastResultText = '';
+        state.justEvaluated = false;
+        state.answer = 0;
+        state.answerText = null;
+        state.memory = 0;
+        saveWorkState();
+        state.cursor = 0;
+        state.menu = null;
+        state.engExponent = null;
+        state.storePending = false;
+        updateDisplay();
+    },
+    ac: () => {
+        state.mathRequest++;
+        state.expression = '';
+        state.lastResultText = '';
+        state.justEvaluated = false;
+        state.cursor = 0;
+        state.menu = null;
+        state.engExponent = null;
+        state.storePending = false;
+        updateDisplay();
+    },
+    del: () => {
+        pushUndo();
+        if (state.justEvaluated) {
+            state.expression = state.expression.slice(0, -1);
+            state.cursor = state.expression.length;
+        } else if (state.cursor > 0) {
+            const at = Math.min(state.cursor, state.expression.length);
+            state.expression = state.expression.slice(0, at - 1) + state.expression.slice(at);
+            state.cursor = at - 1;
+        }
+        state.justEvaluated = false;
+        state.engExponent = null;
+        updateDisplay();
+    },
+    'replay-up': () => {
+        if (!state.history.length) return;
+        state.historyIndex = Math.max(0, state.historyIndex - 1);
+        state.expression = state.history[state.historyIndex];
+        state.justEvaluated = false;
+        updateDisplay();
+    },
+    'replay-down': () => {
+        if (!state.history.length) return;
+        state.historyIndex = Math.min(state.history.length - 1, state.historyIndex + 1);
+        state.expression = state.history[state.historyIndex];
+        state.justEvaluated = false;
+        updateDisplay();
+    },
+    'replay-left': () => nudgeCaret(-1),
+    'replay-right': () => nudgeCaret(1),
+    equals: evaluate,
+    calc: evaluate,
+    add: () => insertText('+', true),
+    sub: () => insertText('−', true),
+    mul: () => insertText(state.shift ? 'P(' : '×', !state.shift),
+    div: () => insertText(state.shift ? 'C(' : '÷', !state.shift),
+    ans: () => {
+        if (state.shift) {
+            const next = angleNames[(angleNames.indexOf(state.angle) + 1) % angleNames.length];
+            setAngle(next);
+        } else if (state.answerText) {
+            // Complex and matrix answers cannot use the Ans token, so paste
+            // the text in brackets.
+            insertText(`(${state.answerText})`);
+        } else {
+            insertText('Ans');
+        }
+    },
+    exp: () => {
+        const text = state.alpha ? 'e' : state.shift ? 'π' : '×10^(';
+        insertText(text, !state.alpha && !state.shift);
+    },
+    negate: () => {
+        if (state.shift && state.mode === 'CPLX') {
+            insertText('∠', true);
+            return;
+        }
+        insertText(state.shift ? '^(-1)' : '(-', state.shift);
+    },
+    lparen: () => insertText(state.shift ? '/100' : '(', state.shift),
+    rparen: () => insertText(state.alpha ? 'X' : state.shift ? ',' : ')'),
+    square: () => insertText(state.shift ? '³' : '²', true),
+    power: () => insertText(state.shift ? '^(1/4)' : '^(', true),
+    sqrt: () => insertText(state.shift ? '∛(' : '√('),
+    abs: () => insertText('abs('),
+    fraction: () => insertText('\u2044'),
+    log: () => insertText(state.shift ? '10^(' : 'log('),
+    ln: () => insertText(state.shift ? 'e^(' : 'ln('),
+    sin: () => insertText(trigAction('sin')),
+    cos: () => insertText(trigAction('cos')),
+    tan: () => insertText(trigAction('tan')),
+    sd: () => {
+        const target = (state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression).trim();
+        if (!target) return;
+
+        if (target.includes('/')) {
+            try {
+                const text = formatResult(evaluateSafe(target));
+                state.expression = state.lastResultText = text;
+                updateDisplay(text);
+            } catch (_) {}
+        } else {
+            const frac = decimalToFraction(getActiveNumericTarget());
+            if (frac && frac.den > 1) {
+                const text = `${frac.num}/${frac.den}`;
+                state.expression = state.lastResultText = text;
+                updateDisplay(text);
+            }
+        }
+    },
+    mplus: () => {
+        const value = getActiveNumericTarget();
+        if (Number.isFinite(value)) {
+            state.memory += state.shift ? -value : value;
+            saveWorkState();
+        }
+        updateIndicators();
+    },
+    rcl: () => {
+        if (state.shift) {
+            // STO: wait for an Alpha letter to pick the variable.
+            state.storePending = true;
+            showSetting('STO A B C D E F X Y M');
+        } else {
+            insertText('M');
+        }
+    },
+    eng: () => {
+        if (state.alpha) {
+            insertText('i');
+            return;
+        }
+
+        const num = getActiveNumericTarget();
+        if (!Number.isFinite(num) || num === 0) return;
+
+        const startExp = state.engExponent !== null
+            ? state.engExponent + (state.shift ? -3 : 3)
+            : Math.floor(Math.log10(Math.abs(num)) / 3) * 3;
+        const { text, exp } = engineeringNotation(num, startExp);
+
+        state.engExponent = exp;
+        state.expression = text;
+        state.lastResultText = text;
+        state.answer = num;
+        state.answerText = null;
+        state.justEvaluated = true;
+        state.cursor = text.length;
+        updateDisplay(text);
+    },
+    mode: openModeMenu,
+    dms: () => {
+        if (state.shift) {
+            primeFactorize();
+            return;
+        }
+
+        const value = getActiveNumericTarget();
+        if (!Number.isFinite(value)) return;
+
+        const current = (state.justEvaluated && state.lastResultText
+            ? state.lastResultText
+            : state.expression).trim();
+
+        if (/[°′″]/.test(current)) {
+            const text = formatResult(value);
+            state.expression = text;
+            state.lastResultText = text;
+            state.answer = value;
+            state.answerText = null;
+            state.justEvaluated = true;
+            state.cursor = text.length;
+            updateDisplay(`${current}\n= ${text}`);
+        } else {
+            const text = decimalToDms(value);
+            state.lastResultText = text;
+            state.answer = value;
+            state.answerText = null;
+            state.justEvaluated = true;
+            state.cursor = state.expression.length;
+            updateDisplay(`${current}\n= ${text}`);
+        }
+        state.engExponent = null;
+    },
+    apps: openAppsMenu,
+    convt: startConversion,
+};
+
+function handleButton(action, value) {
+    // OFF: the keypad sleeps until ON is pressed.
+    if (state.off) {
+        if (action === 'on') actionHandlers.on();
+        return;
+    }
+
+    if (action === 'reset') {
+        resetWorkState();
+        resetModifiers();
+        return;
+    }
+
+    if (action === 'help') {
+        showSetting('Help: MODE opens modes, Apps opens tools, Shift+MODE setup, Alpha+AC reset, Ctrl+Z undo');
+        resetModifiers();
+        return;
+    }
+
+    if (state.statEditor) {
+        handleStatEditorButton(action, value);
+        resetModifiers();
+        return;
+    }
+
+    if (state.menu) {
+        const menu = state.menu;
+
+        if (value !== undefined && /^[0-9]$/.test(value)) {
+            if (menu.onDigit) {
+                state.menu = null;
+                menu.onDigit(Number(value));
+            } else {
+                const page = menu.pages[menu.page] || [];
+                const item = page[Number(value) - 1];
+                if (item) {
+                    state.menu = null;
+                    item.run();
+                }
+            }
+        } else if (action === 'replay-up' || action === 'replay-down' || action === 'replay-left' || action === 'replay-right') {
+            const step = (action === 'replay-down' || action === 'replay-right') ? 1 : -1;
+            if (menu.onDigit && Array.isArray(menu.digitPages) && menu.digitPages.length > 1) {
+                menu.page = Math.max(0, Math.min(menu.digitPages.length - 1, (menu.page || 0) + step));
+                renderMenu();
+            } else if (menu.pages && menu.pages.length > 1) {
+                menu.page = Math.max(0, Math.min(menu.pages.length - 1, menu.page + step));
+                renderMenu();
+            }
+        } else if (action === 'ac' || action === 'del' || action === 'apps') {
+            state.menu = null;
+            state.justEvaluated = false;
+            updateDisplay();
+        } else if (action === 'mode') {
+            state.menu = null;
+            state.justEvaluated = false;
+            updateDisplay();
+            if (state.shift) openSetupMenu();
+            else openModeMenu();
+        }
+        resetModifiers();
+        return;
+    }
+
+    if (action === 'shift') {
+        state.shift = !state.shift;
+        state.alpha = false;
+        updateIndicators();
+        return;
+    }
+
+    if (action === 'alpha') {
+        state.alpha = !state.alpha;
+        state.shift = false;
+        updateIndicators();
+        return;
+    }
+
+    if (state.alpha && alphaLetters[action]) {
+        handleAlphaLetter(alphaLetters[action]);
+        resetModifiers();
+        return;
+    }
+
+    if (state.storePending && action !== 'alpha' && action !== 'shift') {
+        state.storePending = false;
+    }
+
+    // Shift + DEL = Insert / overwrite, Shift + CA = OFF
+    if (state.shift && action === 'del') {
+        toggleInsertMode();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'ac') {
+        powerOff();
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'ac') {
+        resetWorkState();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'calc') {
+        evaluate();
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'calc') {
+        evaluate();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'add') {
+        insertText('Pol(', true);
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'sub') {
+        insertText('Rec(', true);
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'fraction') {
+        mixedFraction();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'sd') {
+        // d/c is the same conversion as F↔D.
+        actionHandlers.sd();
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'log') {
+        insertText('log(', true);
+        resetModifiers();
+        return;
+    }
+
+    // In BASE mode the base labels switch the active base.
+    if (state.mode === 'BASE' && (action === 'sqrt' || action === 'power' || action === 'square' || action === 'fraction')) {
+        if (action === 'sqrt') { state.base = 'HEX'; convertBase(16); }
+        else if (action === 'power') { state.base = 'BIN'; convertBase(2); }
+        else if (action === 'square') { state.base = 'OCT'; convertBase(8); }
+        else if (action === 'fraction') { state.base = 'DEC'; convertBase(10); }
+        saveWorkState();
+        resetModifiers();
+        return;
+    }
+
+    // BASE mode: hex digits A-F on the alpha-labelled keys.
+    if (state.mode === 'BASE' && state.base === 'HEX') {
+        const hexMap = { negate: 'A', dms: 'B', hyp: 'C', sin: 'D', cos: 'E', tan: 'F' };
+        if (hexMap[action]) {
+            insertText(hexMap[action], true);
+            resetModifiers();
+            return;
+        }
+    }
+
+    // BASE mode: disable floating-point functions.
+    if (state.mode === 'BASE' && (action === 'log' || action === 'ln' || action === 'exp')) {
+        resetModifiers();
+        return;
+    }
+
+    // BASE mode: digit validation.
+    if (state.mode === 'BASE' && value !== undefined && /^[0-9]$/.test(value)) {
+        const digit = Number(value);
+        const ok = state.base === 'BIN' ? digit <= 1
+            : state.base === 'OCT' ? digit <= 7
+            : state.base === 'DEC' ? true
+            : true;
+        if (!ok) { resetModifiers(); return; }
+    }
+
+    if (state.shift && action === 'mode') {
+        openSetupMenu();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'apps') {
+        insertText('[');
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'apps') {
+        insertText(']');
+        resetModifiers();
+        return;
+    }
+
+    if (action === 'hyp') {
+        state.hyp = !state.hyp;
+        updateIndicators();
+        return;
+    }
+
+    if (value !== undefined) {
+        // Shift + 9 = CLR, Shift + 0 = ROUND
+        if (state.shift && value === '9') { clearAll(); resetModifiers(); return; }
+        if (state.shift && value === '0') { roundValue(); resetModifiers(); return; }
+
+        if (state.alpha && value === '.') insertText('i');
+        else if (state.shift && value === '.') insertRandom();
+        else if (!state.alpha) insertText(value);
+        resetModifiers();
+        return;
+    }
+
+    actionHandlers[action]?.();
+    resetModifiers();
+}
+
