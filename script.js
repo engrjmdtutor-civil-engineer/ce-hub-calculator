@@ -1093,30 +1093,70 @@ function evaluateWithMathJs(source) {
         });
 }
 
+function snapshotState() {
+    return {
+        expression: state.expression,
+        cursor: state.cursor,
+        justEvaluated: state.justEvaluated,
+        variables: JSON.parse(JSON.stringify(state.variables)),
+        memory: state.memory,
+        answer: state.answer,
+        answerText: state.answerText,
+        answerComplex: state.answerComplex ? { re: state.answerComplex.re, im: state.answerComplex.im } : null,
+        answerMatrix: state.answerMatrix ? state.answerMatrix.map((r) => r.slice()) : null,
+        statType: state.statType,
+        statFreq: state.statFreq,
+        statData: JSON.parse(JSON.stringify(state.statData)),
+        statRow: state.statRow,
+        statCol: state.statCol,
+        statEditing: state.statEditing,
+        statTail: state.statTail,
+    };
+}
+
+function applySnapshot(s) {
+    if (!s) return;
+    state.expression = s.expression;
+    state.cursor = s.cursor;
+    state.justEvaluated = s.justEvaluated;
+    state.variables = JSON.parse(JSON.stringify(s.variables));
+    state.memory = s.memory;
+    state.answer = s.answer;
+    state.answerText = s.answerText;
+    state.answerComplex = s.answerComplex ? { re: s.answerComplex.re, im: s.answerComplex.im } : null;
+    state.answerMatrix = s.answerMatrix ? s.answerMatrix.map((r) => r.slice()) : null;
+    state.statType = s.statType;
+    state.statFreq = s.statFreq;
+    state.statData = JSON.parse(JSON.stringify(s.statData));
+    state.statRow = s.statRow;
+    state.statCol = s.statCol;
+    state.statEditing = s.statEditing;
+    state.statTail = s.statTail;
+    updateIndicators();
+    if (state.statEditor) renderStatEditor();
+    else updateDisplay();
+}
+
 function pushUndo() {
     const stack = state.undoStack;
-    if (stack.length === 0 || stack[stack.length - 1] !== state.expression) {
-        stack.push(state.expression);
+    const snap = snapshotState();
+    const last = stack.length ? stack[stack.length - 1] : null;
+    if (!last || JSON.stringify(last) !== JSON.stringify(snap)) {
+        stack.push(snap);
     }
     state.redoStack = [];
 }
 
 function undoExpression() {
     if (!state.undoStack.length) return;
-    state.redoStack.push(state.expression);
-    state.expression = state.undoStack.pop();
-    state.cursor = state.expression.length;
-    state.justEvaluated = false;
-    updateDisplay();
+    state.redoStack.push(snapshotState());
+    applySnapshot(state.undoStack.pop());
 }
 
 function redoExpression() {
     if (!state.redoStack.length) return;
-    state.undoStack.push(state.expression);
-    state.expression = state.redoStack.pop();
-    state.cursor = state.expression.length;
-    state.justEvaluated = false;
-    updateDisplay();
+    state.undoStack.push(snapshotState());
+    applySnapshot(state.redoStack.pop());
 }
 
 function insertText(text, isOperator = false) {
@@ -1772,6 +1812,7 @@ function closeStatEditor() {
 }
 
 function statEditorConfirm() {
+    pushUndo();
     const cols = statColumns();
     if (state.statEditing) {
         const key = cols[state.statCol];
@@ -1799,6 +1840,7 @@ function statEditorMove(dr, dc) {
     if (state.statEditing) statEditorConfirm();
     const cols = statColumns();
     if (dr > 0 && state.statRow >= state.statData.length - 1) {
+        pushUndo();
         state.statData.push({ x: 0, y: 0, f: 1 });
     }
     const maxRow = Math.max(0, state.statData.length - 1);
@@ -1836,6 +1878,7 @@ function handleStatEditorButton(action, value) {
             return;
         }
         // delete current row
+        pushUndo();
         if (state.statData.length > 1) {
             state.statData.splice(state.statRow, 1);
             if (state.statRow >= state.statData.length) state.statRow = state.statData.length - 1;
@@ -1848,14 +1891,14 @@ function handleStatEditorButton(action, value) {
         return;
     }
     if (value !== undefined && /^[0-9.]$/.test(value)) {
-        if (!state.statEditing) { state.statEditing = true; state.statTail = ''; }
+        if (!state.statEditing) { pushUndo(); state.statEditing = true; state.statTail = ''; }
         if (value === '.' && state.statTail.includes('.')) return;
         state.statTail += value;
         renderStatEditor();
         return;
     }
     if (value !== undefined && value === '-') {
-        if (!state.statEditing) { state.statEditing = true; state.statTail = ''; }
+        if (!state.statEditing) { pushUndo(); state.statEditing = true; state.statTail = ''; }
         if (state.statTail === '') state.statTail = '-';
         else if (state.statTail.startsWith('-')) state.statTail = state.statTail.slice(1);
         else state.statTail = '-' + state.statTail;
@@ -1867,7 +1910,7 @@ function handleStatEditorButton(action, value) {
 
 function openStatEditMenu() {
     openPagedMenu('EDIT', [
-        { label: 'Ins', run: () => { state.statData.splice(state.statRow || 0, 0, { x: 0, y: 0, f: 1 }); saveWorkState(); showSetting('Inserted row'); } },
+        { label: 'Ins', run: () => { pushUndo(); state.statData.splice(state.statRow || 0, 0, { x: 0, y: 0, f: 1 }); saveWorkState(); showSetting('Inserted row'); } },
         { label: 'Del-A', run: () => { state.statData = []; saveWorkState(); showSetting('All data cleared'); } },
     ]);
 }
@@ -2078,6 +2121,7 @@ function openStatTypeMenu() {
     const items = statTypeNames.map((name, i) => ({
         label: `${i + 1}: ${name}`,
         run: () => {
+            pushUndo();
             state.statType = name;
             saveWorkState();
             openStatDataPrompt();
@@ -2281,6 +2325,7 @@ function handleAlphaLetter(letter) {
             showSetting('STO: no value');
             return;
         }
+        pushUndo();
         setVariable(letter, value);
         showSetting(`STO ${letter} = ${formatResult(value)}`);
         return;
