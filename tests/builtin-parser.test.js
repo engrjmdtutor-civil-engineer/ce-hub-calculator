@@ -67,6 +67,12 @@ test('roots, fractions, and factorials', () => {
     assert.ok(Number.isNaN(calc.evaluateSafe('(-1)!')));
 });
 
+test('log base and i-Rand functions', () => {
+    assert.ok(Math.abs(calc.evaluateSafe('logb(2,8)') - 3) < 1e-12);
+    const n = calc.evaluateSafe('iRand(1,1)');
+    assert.equal(n, 1);
+});
+
 test('degrees-minutes-seconds', () => {
     setAngle('DEG');
     assert.ok(Math.abs(calc.evaluateSafe('12°34′56″') - 12.582222222222223) < 1e-9);

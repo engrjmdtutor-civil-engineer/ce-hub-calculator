@@ -347,7 +347,7 @@ function handleButton(action, value) {
     }
 
     if (state.alpha && action === 'log') {
-        insertText('log(', true);
+        insertText('logb(', true);
         resetModifiers();
         return;
     }

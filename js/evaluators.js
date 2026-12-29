@@ -333,6 +333,28 @@ function handleSolve() {
 function evaluate() {
     if (!state.expression.trim()) return;
 
+    const statements = splitTopLevelStatements(state.expression);
+    if (statements.length > 1) {
+        let value = NaN;
+        try {
+            for (const part of statements) value = evaluateSafe(part);
+        } catch (_) {
+            updateDisplay('Syntax ERROR', true);
+            state.justEvaluated = true;
+            return;
+        }
+        const text = formatResult(value);
+        state.answer = value;
+        state.answerText = null;
+        state.lastResultText = text;
+        state.justEvaluated = true;
+        state.cursor = state.expression.length;
+        state.engExponent = null;
+        saveWorkState();
+        updateDisplay(`${state.expression}\n= ${text}`);
+        return;
+    }
+
     if (state.mode === 'BASE') { handleBaseEvaluate(); return; }
     if (state.mode === 'EQN') { handleEqnEvaluate(); return; }
     if (state.mode === 'TABLE') { handleTableEvaluate(); return; }
