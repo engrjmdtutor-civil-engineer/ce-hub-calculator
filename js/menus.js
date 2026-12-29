@@ -160,25 +160,20 @@ function openAppsMenu() {
             return;
 
         case 'EQN':
-            items = [evaluateItem];
-            break;
+            openEqnMenu();
+            return;
         case 'TABLE':
             items = [evaluateItem];
             break;
         case 'MATX':
-            items = [
-                { label: 'det(', run: insert('det(') },
-                { label: 'inv(', run: insert('inv(') },
-                { label: 'tr(', run: insert('transpose(') },
-            ];
-            break;
+            openMatrixMenu();
+            return;
         case 'VCTR':
-            items = [
-                { label: 'dot(', run: insert('dot(') },
-                { label: 'cross(', run: insert('cross(') },
-                { label: 'norm(', run: insert('norm(') },
-            ];
-            break;
+            openVectorMenu();
+            return;
+        case 'DIST':
+            openDistMenu();
+            return;
         case 'BASE':
             items = [
                 { label: 'and', run: insert(' and ', true) },
@@ -209,6 +204,7 @@ function openAppsMenu() {
                 { label: 'LCM(', run: insert('lcm(') },
                 { label: 'GCD(', run: insert('gcd(') },
                 { label: 'Q...r', run: insert('÷R') },
+                { label: 'Mod(', run: insert('mod(') },
             ];
             break;
         default:

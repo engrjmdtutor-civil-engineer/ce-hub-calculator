@@ -19,6 +19,11 @@ const indicators = {
     cmplx: el('cmplx-indicator'),
     stat: el('stat-indicator'),
     base: el('base-indicator'),
+    eqn: el('eqn-indicator'),
+    table: el('table-indicator'),
+    matx: el('matx-indicator'),
+    vctr: el('vctr-indicator'),
+    dist: el('dist-indicator'),
 };
 
 const state = {
@@ -65,6 +70,12 @@ const state = {
     statEditing: false,
     statTail: '',
     statEditor: false,
+    matrices: { A: null, B: null, C: null, D: null },
+    matrixAns: null,
+    vectors: { A: null, B: null, C: null, D: null },
+    vectorAns: null,
+    gridEditor: null,
+    distPending: null,
 };
 
 // === THEME ===
@@ -89,7 +100,9 @@ initTheme();
 if (casioText) {
     setTimeout(() => {
         casioText.classList.add('hidden');
-        updateDisplay();
+        const dataScreen = document.getElementById('data-screen');
+        const dataVisible = dataScreen && !dataScreen.hidden;
+        if (!state.statEditor && !state.gridEditor && !dataVisible) updateDisplay();
     }, 2500);
 }
 
@@ -101,9 +114,18 @@ function updateIndicators() {
     indicators.rad?.classList.toggle('active', state.angle === 'RAD');
     indicators.gra?.classList.toggle('active', state.angle === 'GRA');
     indicators.mem?.classList.toggle('active', state.memory !== 0);
-    if (indicators.mode) indicators.mode.textContent = state.mode;
+    if (indicators.mode) {
+        const compactMode = ['EQN', 'TABLE', 'MATX', 'VCTR', 'DIST'].includes(state.mode);
+        indicators.mode.hidden = compactMode;
+        indicators.mode.textContent = compactMode ? '' : state.mode;
+    }
     indicators.cmplx?.classList.toggle('active', state.mode === 'CPLX');
     indicators.stat?.classList.toggle('active', state.mode === 'STAT');
+    indicators.eqn?.classList.toggle('active', state.mode === 'EQN');
+    indicators.table?.classList.toggle('active', state.mode === 'TABLE');
+    indicators.matx?.classList.toggle('active', state.mode === 'MATX');
+    indicators.vctr?.classList.toggle('active', state.mode === 'VCTR');
+    indicators.dist?.classList.toggle('active', state.mode === 'DIST');
     if (indicators.base) {
         indicators.base.textContent = state.base || 'DEC';
         indicators.base.classList.toggle('active', state.mode === 'BASE');

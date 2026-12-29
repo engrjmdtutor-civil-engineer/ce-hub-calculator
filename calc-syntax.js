@@ -107,10 +107,11 @@
 
         // LaTeX only: real function names, real powers
         if (mode === 'latex') {
-            s = s.replace(/(asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|ln|log|abs)\(/g, function (match, name) {
+            s = s.replace(/(asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|ln|log|abs|mod)\(/g, function (match, name) {
                 var inverse = { asin: '\\sin^{-1}', acos: '\\cos^{-1}', atan: '\\tan^{-1}' }[name];
                 if (inverse) return inverse + '(';
                 if (name === 'abs') return '\\mathrm{abs}(';
+                if (name === 'mod') return '\\mathrm{mod}(';
                 return '\\' + name + '(';
             });
 

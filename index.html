@@ -46,6 +46,11 @@
                         <span class="indicator cmplx" id="cmplx-indicator">CMPLX</span>
                         <span class="indicator stat" id="stat-indicator">STAT</span>
                         <span class="indicator base" id="base-indicator">DEC</span>
+                        <span class="indicator mode-badge" id="eqn-indicator">EQN</span>
+                        <span class="indicator mode-badge" id="table-indicator">TABLE</span>
+                        <span class="indicator mode-badge" id="matx-indicator">MATX</span>
+                        <span class="indicator mode-badge" id="vctr-indicator">VCTR</span>
+                        <span class="indicator mode-badge" id="dist-indicator">DIST</span>
                         <span class="indicator deg active" id="deg-indicator">D</span>
                         <span class="indicator rad" id="rad-indicator">R</span>
                         <span class="indicator" id="gra-indicator">G</span>
@@ -56,6 +61,20 @@
                 <div class="display-screen" role="status" aria-live="polite" aria-atomic="true" aria-label="Calculator display">
                     <div class="display-line expression" id="display-expr"></div>
                     <div class="display-line result" id="display-result"></div>
+                </div>
+                <div id="data-screen" class="data-screen" hidden aria-label="Data editor">
+                    <div class="data-toolbar">
+                        <button type="button" id="data-back" class="data-icon-btn" aria-label="Close data editor">←</button>
+                        <span class="data-angle" id="data-angle">DEG</span>
+                        <span class="data-badge" id="data-badge" hidden>S</span>
+                        <span class="data-spacer"></span>
+                        <span class="data-keyboard" aria-hidden="true">▦</span>
+                        <div class="data-tabs" id="data-tabs"></div>
+                        <span class="data-title" id="data-title">Stat</span>
+                        <span class="data-menu" aria-hidden="true">≡</span>
+                    </div>
+                    <div class="data-table-wrap" id="data-table-wrap"></div>
+                    <div class="data-prompt" id="data-prompt"></div>
                 </div>
             </div>
         </div>
@@ -85,9 +104,11 @@
                         <span class="main-label">MODE</span>
                     </button>
                     <button type="button" class="btn button3" data-action="on">
+                        <span class="mod-label shift-label">OFF</span>
                         <span class="main-label">ON</span>
                     </button>
                     <button type="button" class="btn button3" data-action="reset">
+                        <span class="mod-label shift-label">CLR</span>
                         <span class="main-label">RESET</span>
                     </button>
                 </div>
@@ -97,6 +118,7 @@
                 <div class="side-col">
                     <div class="apps-frame">
                         <button type="button" class="btn button1" data-action="apps" aria-label="Applications">
+                            <span class="mod-label shift-label">Const</span>
                             <span class="main-label">Apps</span>
                         </button>
                     </div>
@@ -166,6 +188,7 @@
                 </button>
 
                 <button type="button" class="btn button1" data-action="negate">
+                    <span class="mod-label shift-label">∠</span>
                     <span class="mod-label alpha-label">A</span>
                     <span class="main-label">(-)</span>
                 </button>
@@ -199,6 +222,7 @@
                     <span class="main-label">RCL</span>
                 </button>
                 <button type="button" class="btn button1" data-action="abs">
+                    <span class="mod-label shift-label">Norm</span>
                     <span class="main-label">Abs</span>
                 </button>
                 <button type="button" class="btn button1" data-action="lparen">
@@ -224,8 +248,14 @@
         </section>
 
         <section class="buttonarea2" aria-label="Numeric keypad and operators">
-            <button type="button" class="btn button2" data-value="7"><span class="main-label">7</span></button>
-            <button type="button" class="btn button2" data-value="8"><span class="main-label">8</span></button>
+            <button type="button" class="btn button2" data-value="7">
+                <span class="mod-label shift-label">EQN</span>
+                <span class="main-label">7</span>
+            </button>
+            <button type="button" class="btn button2" data-value="8">
+                <span class="mod-label shift-label">MATX</span>
+                <span class="main-label">8</span>
+            </button>
             <button type="button" class="btn button2" data-value="9">
                 <span class="mod-label shift-label">CLR</span>
                 <span class="main-label">9</span>
@@ -236,12 +266,22 @@
             </button>
             <button type="button" class="btn button2" id="ac" data-action="ac">
                 <span class="mod-label shift-label">OFF</span>
+                <span class="mod-label alpha-label">All</span>
                 <span class="main-label">CA</span>
             </button>
 
-            <button type="button" class="btn button2" data-value="4"><span class="main-label">4</span></button>
-            <button type="button" class="btn button2" data-value="5"><span class="main-label">5</span></button>
-            <button type="button" class="btn button2" data-value="6"><span class="main-label">6</span></button>
+            <button type="button" class="btn button2" data-value="4">
+                <span class="mod-label shift-label">VCTR</span>
+                <span class="main-label">4</span>
+            </button>
+            <button type="button" class="btn button2" data-value="5">
+                <span class="mod-label shift-label">DIST</span>
+                <span class="main-label">5</span>
+            </button>
+            <button type="button" class="btn button2" data-value="6">
+                <span class="mod-label shift-label">Det(</span>
+                <span class="main-label">6</span>
+            </button>
             <button type="button" class="btn button2" data-action="mul">
                 <span class="mod-label shift-label">nPr</span>
                 <span class="main-label">×</span>
@@ -251,9 +291,18 @@
                 <span class="main-label">÷</span>
             </button>
 
-            <button type="button" class="btn button2" data-value="1"><span class="main-label">1</span></button>
-            <button type="button" class="btn button2" data-value="2"><span class="main-label">2</span></button>
-            <button type="button" class="btn button2" data-value="3"><span class="main-label">3</span></button>
+            <button type="button" class="btn button2" data-value="1">
+                <span class="mod-label shift-label">Trn(</span>
+                <span class="main-label">1</span>
+            </button>
+            <button type="button" class="btn button2" data-value="2">
+                <span class="mod-label shift-label">Inv(</span>
+                <span class="main-label">2</span>
+            </button>
+            <button type="button" class="btn button2" data-value="3">
+                <span class="mod-label shift-label">Mod(</span>
+                <span class="main-label">3</span>
+            </button>
             <button type="button" class="btn button2" data-action="add">
                 <span class="mod-label shift-label">Pol(</span>
                 <span class="main-label">+</span>
@@ -282,6 +331,7 @@
                 <span class="main-label">Ans</span>
             </button>
             <button type="button" class="btn button2" data-action="equals">
+                <span class="mod-label shift-label">MatAns</span>
                 <span class="main-label">=</span>
             </button>
         </section>
@@ -322,6 +372,7 @@
     <script src="js/persistence.js"></script>
     <script src="js/menus.js"></script>
     <script src="js/stat.js"></script>
+    <script src="js/advanced.js"></script>
     <script src="js/actions.js"></script>
     <script src="js/main.js"></script>
 </body>

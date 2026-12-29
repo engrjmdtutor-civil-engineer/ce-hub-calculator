@@ -166,6 +166,8 @@ function handleTableEvaluate() {
     if (endStr === null) return;
     const stepStr = ask('Step:', '1');
     if (stepStr === null) return;
+    const gStr = ask('g(x) (optional):', '');
+    if (gStr === null) return;
     const start = Number(startStr);
     const end = Number(endStr);
     const step = Number(stepStr);
@@ -173,21 +175,34 @@ function handleTableEvaluate() {
         showError('Syntax');
         return;
     }
-    const grid = [['X', 'f(X)']];
+    const second = String(gStr || '').trim();
+    if (second) {
+        try { evalWithX(second, start); } catch (_) { showError('Syntax'); return; }
+    }
+    const grid = [second ? ['X', 'f(X)', 'g(X)'] : ['X', 'f(X)']];
     const dir = step > 0 ? 1 : -1;
     for (let x = start; dir > 0 ? x <= end + 1e-9 : x >= end - 1e-9; x += step) {
         const y = evalWithX(raw, x);
-        grid.push([formatResult(x), Number.isFinite(y) ? formatResult(y) : 'Math ERROR']);
-        if (grid.length > 51) { grid.push(['...', '...']); break; }
+        const row = [formatResult(x), Number.isFinite(y) ? formatResult(y) : 'Math ERROR'];
+        if (second) {
+            let y2 = NaN;
+            try { y2 = evalWithX(second, x); } catch (_) { y2 = NaN; }
+            row.push(Number.isFinite(y2) ? formatResult(y2) : 'Math ERROR');
+        }
+        grid.push(row);
+        if (grid.length > 51) {
+            grid.push(second ? ['...', '...', '...'] : ['...', '...']);
+            break;
+        }
     }
-    if (grid.length === 1) grid.push([0, 0]);
+    if (grid.length === 1) grid.push(second ? [0, 0, 0] : [0, 0]);
     state.answerText = raw;
     state.lastResultText = raw;
     state.justEvaluated = true;
     state.cursor = state.expression.length;
     state.engExponent = null;
     saveWorkState();
-    updateDisplay(`${raw}`, false, gridToLatex(grid), grid.length);
+    renderTableResult(raw, grid);
 }
 
 function handleIntegral() {
@@ -500,6 +515,8 @@ function evaluate() {
         return;
     }
 
+    if (state.mode === 'MATX') { handleMatrixEvaluate(); return; }
+    if (state.mode === 'VCTR') { handleVectorEvaluate(); return; }
     if (state.mode === 'BASE') { handleBaseEvaluate(); return; }
     if (state.mode === 'EQN') { handleEqnEvaluate(); return; }
     if (state.mode === 'TABLE') { handleTableEvaluate(); return; }

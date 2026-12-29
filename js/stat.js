@@ -1,4 +1,4 @@
-const modeNames = ['COMP', 'CPLX', 'STAT', 'BASE', 'EQN', 'TABLE', 'MATX', 'VCTR'];
+const modeNames = ['COMP', 'CPLX', 'STAT', 'BASE', 'EQN', 'TABLE', 'MATX', 'VCTR', 'DIST'];
 
 const statTypeNames = ['1-VAR', 'A+BX', '_+CX²', 'ln X', 'e^X', 'A·B^X', 'A·X^B', '1/X'];
 
@@ -22,13 +22,19 @@ function correlation(s) {
 
 function statExpanded() {
     const rows = state.statData || [];
-    const xs = [], ys = [], fs = [];
+    const paired = isStatPaired();
+    const xs = [], ys = [];
     for (const row of rows) {
-        const f = state.statFreq && Number.isFinite(row.f) && row.f > 0 ? row.f : 1;
+        if (!row || typeof row !== 'object') continue;
+        const x = row.x;
+        if (typeof x !== 'number' || !Number.isFinite(x)) continue;
+        const y = row.y;
+        if (paired && (typeof y !== 'number' || !Number.isFinite(y))) continue;
+        const f = state.statFreq && typeof row.f === 'number' && Number.isFinite(row.f) && row.f > 0 ? row.f : 1;
         const n = Math.max(1, Math.round(f));
         for (let i = 0; i < n; i++) {
-            xs.push(row.x);
-            ys.push(row.y);
+            xs.push(x);
+            ys.push(typeof y === 'number' && Number.isFinite(y) ? y : 0);
         }
     }
     return { xs, ys };
@@ -55,62 +61,70 @@ function statColumns() {
     return cols;
 }
 
+function statEmptyRow() {
+    return { x: null, y: null, f: null };
+}
+
 function statEnsureRow(index) {
     while (state.statData.length <= index) {
-        state.statData.push({ x: 0, y: 0, f: 1 });
+        state.statData.push(statEmptyRow());
     }
 }
 
-function statCellText(row, col) {
-    const cols = statColumns();
-    const key = cols[col];
-    if (key === undefined) return '';
-    let text;
-    if (state.statEditing && state.statRow === row && state.statCol === col) {
-        text = state.statTail === '' ? '0' : state.statTail;
-    } else {
-        const r = state.statData[row];
-        if (!r) text = '0';
-        else {
-            const v = r[key];
-            text = Number.isFinite(v) ? String(v) : '0';
-        }
-    }
-    // Visual cue: brackets mark the cell that is selected / being edited.
-    if (state.statRow === row && state.statCol === col) {
-        return `[${text}]`;
-    }
-    return text;
+function statPromptHtml(cols) {
+    const col = cols[state.statCol] || 'x';
+    const row = state.statData[state.statRow];
+    let value = '';
+    if (state.statEditing) value = state.statTail;
+    else if (row && typeof row[col] === 'number' && Number.isFinite(row[col])) value = String(row[col]);
+    return `<span class="prompt-var">${escapeDisplayText(col)}<sub>${state.statRow + 1}</sub></span> = ${escapeDisplayText(value)}`;
 }
 
 function renderStatEditor() {
     const cols = statColumns();
-    const n = Math.max(1, state.statData.length);
-    // Build a grid of visible rows (all rows, capped).
-    const maxRows = 6;
-    const start = Math.max(0, Math.min(state.statRow - Math.floor(maxRows / 2), Math.max(0, state.statData.length - maxRows)));
-    const end = Math.min(state.statData.length, start + maxRows);
-    const grid = [];
-    for (let i = start; i < end; i++) {
-        statEnsureRow(i);
-        const row = [];
-        row.push(String(i + 1));
-        for (let c = 0; c < cols.length; c++) {
-            row.push(statCellText(i, c));
-        }
-        grid.push(row);
+    const maxRows = 5;
+    const total = Math.max(maxRows, state.statData.length);
+    const start = Math.max(0, Math.min(state.statRow - 2, total - maxRows));
+    const rows = [];
+    for (let i = start; i < start + maxRows; i++) {
+        const data = state.statData[i];
+        const cells = cols.map((key, c) => {
+            const selected = state.statRow === i && state.statCol === c;
+            let text = '';
+            if (selected && state.statEditing) text = state.statTail;
+            else if (data && typeof data[key] === 'number' && Number.isFinite(data[key])) text = String(data[key]);
+            return { text, selected };
+        });
+        rows.push({ number: i + 1, cells });
     }
-    if (grid.length === 0) {
-        statEnsureRow(0);
-        const row = ['1'];
-        for (let c = 0; c < cols.length; c++) row.push(statCellText(0, c));
-        grid.push(row);
-    }
-    const header = ['No', ...cols.map((c) => c.toUpperCase())];
-    grid.unshift(header);
-    const colName = (cols[state.statCol] || 'x').toUpperCase();
-    const title = `STAT DATA ${state.statRow + 1}/${Math.max(1, state.statData.length)}  ${colName}`;
-    updateDisplay(title, true, gridToLatex(grid), grid.length);
+    renderDataScreen({
+        columns: cols,
+        rows,
+        rowNumbers: true,
+        tabs: [
+            { label: '1-VAR', type: '1-VAR', active: state.statType === '1-VAR' },
+            { label: '2-VAR', type: 'A+BX', active: state.statType !== '1-VAR' },
+        ],
+        title: 'Stat',
+        badge: 'S',
+        prompt: statPromptHtml(cols),
+    });
+}
+
+function renderTableResult(expression, grid) {
+    const columns = Array.isArray(grid) && grid.length ? grid[0] : ['X', 'f(X)'];
+    const rows = (Array.isArray(grid) ? grid.slice(1) : []).map((row, i) => ({
+        number: i + 1,
+        cells: row.map((text) => ({ text: String(text ?? '') })),
+    }));
+    renderDataScreen({
+        columns,
+        rows,
+        rowNumbers: false,
+        tabs: [],
+        title: 'Table',
+        prompt: `<span class="data-prompt-expr">${escapeDisplayText('f(x) = ' + expression)}</span>`,
+    });
 }
 
 function openStatDataPrompt() {
@@ -128,17 +142,23 @@ function openStatDataPrompt() {
 
 function openStatDataEditor() { openStatDataPrompt(); }
 
-function closeStatEditor() {
-    // Confirm any pending edit first.
-    if (state.statEditing) {
-        const cols = statColumns();
-        const key = cols[state.statCol];
+function statCommitEdit() {
+    if (!state.statEditing) return;
+    const cols = statColumns();
+    const key = cols[state.statCol];
+    if (key) {
         statEnsureRow(state.statRow);
         const val = Number(state.statTail);
-        if (Number.isFinite(val)) state.statData[state.statRow][key] = val;
-        state.statEditing = false;
-        state.statTail = '';
+        if (state.statTail !== '' && state.statTail !== '-' && Number.isFinite(val)) {
+            state.statData[state.statRow][key] = val;
+        }
     }
+    state.statEditing = false;
+    state.statTail = '';
+}
+
+function closeStatEditor() {
+    statCommitEdit();
     state.statEditor = false;
     saveWorkState();
     updateDisplay();
@@ -146,23 +166,12 @@ function closeStatEditor() {
 
 function statEditorConfirm() {
     pushUndo();
+    statCommitEdit();
     const cols = statColumns();
-    if (state.statEditing) {
-        const key = cols[state.statCol];
-        statEnsureRow(state.statRow);
-        const val = Number(state.statTail);
-        if (Number.isFinite(val)) state.statData[state.statRow][key] = val;
-        state.statEditing = false;
-        state.statTail = '';
-    }
-    // advance
     state.statCol++;
     if (state.statCol >= cols.length) {
         state.statCol = 0;
         state.statRow++;
-        if (state.statRow >= state.statData.length) {
-            state.statData.push({ x: 0, y: 0, f: 1 });
-        }
     }
     statEnsureRow(state.statRow);
     saveWorkState();
@@ -170,11 +179,11 @@ function statEditorConfirm() {
 }
 
 function statEditorMove(dr, dc) {
-    if (state.statEditing) statEditorConfirm();
+    statCommitEdit();
     const cols = statColumns();
     if (dr > 0 && state.statRow >= state.statData.length - 1) {
         pushUndo();
-        state.statData.push({ x: 0, y: 0, f: 1 });
+        state.statData.push(statEmptyRow());
     }
     const maxRow = Math.max(0, state.statData.length - 1);
     state.statRow = Math.max(0, Math.min(maxRow, state.statRow + dr));
@@ -216,7 +225,7 @@ function handleStatEditorButton(action, value) {
             state.statData.splice(state.statRow, 1);
             if (state.statRow >= state.statData.length) state.statRow = state.statData.length - 1;
         } else {
-            state.statData[0] = { x: 0, y: 0, f: 1 };
+            state.statData[0] = statEmptyRow();
         }
         statEnsureRow(state.statRow);
         saveWorkState();
@@ -230,7 +239,7 @@ function handleStatEditorButton(action, value) {
         renderStatEditor();
         return;
     }
-    if (value !== undefined && value === '-') {
+    if (action === 'sub' || action === 'negate' || (value !== undefined && value === '-')) {
         if (!state.statEditing) { pushUndo(); state.statEditing = true; state.statTail = ''; }
         if (state.statTail === '') state.statTail = '-';
         else if (state.statTail.startsWith('-')) state.statTail = state.statTail.slice(1);
@@ -243,7 +252,7 @@ function handleStatEditorButton(action, value) {
 
 function openStatEditMenu() {
     openPagedMenu('EDIT', [
-        { label: 'Ins', run: () => { pushUndo(); state.statData.splice(state.statRow || 0, 0, { x: 0, y: 0, f: 1 }); saveWorkState(); showSetting('Inserted row'); } },
+        { label: 'Ins', run: () => { pushUndo(); state.statData.splice(state.statRow || 0, 0, statEmptyRow()); saveWorkState(); showSetting('Inserted row'); } },
         { label: 'Del-A', run: () => { state.statData = []; saveWorkState(); showSetting('All data cleared'); } },
     ]);
 }
@@ -433,7 +442,7 @@ function modePromptPages() {
         }
     }
     if (page.length) pages.push(page);
-    return pages.map((p) => `MODE  1-8 ?\n${p.join('  ')}`);
+    return pages.map((p) => `MODE  1-9 ?\n${p.join('  ')}`);
 }
 
 function openModeMenu() {
@@ -444,6 +453,14 @@ function openModeMenu() {
         updateIndicators();
         if (state.mode === 'STAT') {
             openStatTypeMenu();
+        } else if (state.mode === 'EQN') {
+            openEqnMenu();
+        } else if (state.mode === 'MATX') {
+            openMatrixMenu();
+        } else if (state.mode === 'VCTR') {
+            openVectorMenu();
+        } else if (state.mode === 'DIST') {
+            openDistMenu();
         } else {
             showSetting(`Mode: ${state.mode}`);
         }
@@ -594,8 +611,11 @@ function clearAll() {
     state.memory = 0;
     state.answer = 0;
     state.answerText = null;
+    state.answerComplex = null;
+    state.answerMatrix = null;
     state.lastResultText = '';
     state.justEvaluated = false;
+    state.selectionAnchor = null;
     state.cursor = state.expression.length;
     state.engExponent = null;
     saveWorkState();

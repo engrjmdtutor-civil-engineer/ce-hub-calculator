@@ -49,6 +49,8 @@ const actionHandlers = {
         state.historyIndex = Math.max(0, state.historyIndex - 1);
         state.expression = historyExpression(state.history[state.historyIndex]);
         state.cursor = state.expression.length;
+        state.selectionAnchor = null;
+        state.engExponent = null;
         state.justEvaluated = false;
         updateDisplay();
     },
@@ -57,6 +59,8 @@ const actionHandlers = {
         state.historyIndex = Math.min(state.history.length - 1, state.historyIndex + 1);
         state.expression = historyExpression(state.history[state.historyIndex]);
         state.cursor = state.expression.length;
+        state.selectionAnchor = null;
+        state.engExponent = null;
         state.justEvaluated = false;
         updateDisplay();
     },
@@ -210,7 +214,18 @@ function handleButton(action, value) {
     }
 
     if (action === 'reset') {
+        if (state.shift) {
+            openClrMenu();
+            resetModifiers();
+            return;
+        }
         resetWorkState();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'on') {
+        powerOff();
         resetModifiers();
         return;
     }
@@ -223,6 +238,18 @@ function handleButton(action, value) {
 
     if (state.calcPending) {
         handleCalcInput(action, value);
+        resetModifiers();
+        return;
+    }
+
+    if (state.gridEditor && typeof handleGridEditorButton === 'function') {
+        handleGridEditorButton(action, value);
+        resetModifiers();
+        return;
+    }
+
+    if (state.distPending && typeof handleDistInputButton === 'function') {
+        handleDistInputButton(action, value);
         resetModifiers();
         return;
     }
@@ -294,6 +321,18 @@ function handleButton(action, value) {
 
     if (state.storePending && action !== 'alpha' && action !== 'shift') {
         state.storePending = false;
+    }
+
+    if (state.shift && action === 'apps') {
+        openConstantMenu();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'abs') {
+        insertText('norm(');
+        resetModifiers();
+        return;
     }
 
     // Shift + DEL = Insert / overwrite, Shift + CA = OFF
@@ -370,6 +409,16 @@ function handleButton(action, value) {
         return;
     }
 
+    // Shift + digits: quick access to matrix, vector, equation, and distribution tools.
+    if (state.shift && value === '1') { insertText('Trn(', true); resetModifiers(); return; }
+    if (state.shift && value === '2') { insertText('Inv(', true); resetModifiers(); return; }
+    if (state.shift && value === '3') { insertText('mod(', true); resetModifiers(); return; }
+    if (state.shift && value === '4') { openVectorMenu(); resetModifiers(); return; }
+    if (state.shift && value === '5') { openDistMenu(); resetModifiers(); return; }
+    if (state.shift && value === '6') { insertText('Det(', true); resetModifiers(); return; }
+    if (state.shift && value === '7') { openEqnMenu(); resetModifiers(); return; }
+    if (state.shift && value === '8') { openMatrixMenu(); resetModifiers(); return; }
+
     // In BASE mode the base labels switch the active base.
     if (state.mode === 'BASE' && (action === 'sqrt' || action === 'power' || action === 'square' || action === 'fraction')) {
         if (action === 'sqrt') { state.base = 'HEX'; convertBase(16); }
@@ -420,13 +469,19 @@ function handleButton(action, value) {
     }
 
     if (value !== undefined) {
-        // Shift + 9 = CLR, Shift + 0 = ROUND
-        if (state.shift && value === '9') { clearAll(); resetModifiers(); return; }
+        // Shift + 9 = CLR menu, Shift + 0 = ROUND
+        if (state.shift && value === '9') { openClrMenu(); resetModifiers(); return; }
         if (state.shift && value === '0') { roundValue(); resetModifiers(); return; }
 
         if (state.alpha && value === '.') insertText('iRand(');
         else if (state.shift && value === '.') insertRandom();
         else if (!state.alpha) insertText(value);
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'equals') {
+        insertText('MatAns', true);
         resetModifiers();
         return;
     }

@@ -70,14 +70,14 @@ function createShimContext() {
     const scriptFiles = [
         'js/state.js', 'js/display.js', 'js/math-utils.js', 'js/parser.js',
         'js/evaluators.js', 'js/history.js', 'js/persistence.js', 'js/menus.js',
-        'js/stat.js', 'js/actions.js', 'js/main.js',
+        'js/stat.js', 'js/advanced.js', 'js/actions.js', 'js/main.js',
     ];
     for (const file of scriptFiles) {
         vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });
     }
 
     vm.runInContext(
-        'globalThis.__calc = { evaluateSafe, evaluateWithAngle, formatResult, tokenize, normalizeExpression, state, MathEngine, handleBaseEvaluate, formatBaseResult, handleButton, handleTableEvaluate, openStatDataPrompt, renderStatEditor, statColumns, openStatTypeMenu, isStatPaired, statNumbers, statExpanded, openStatDataEditor, closeStatEditor, openModeMenu, openAppsMenu, resetWorkState, undoExpression, redoExpression, pushUndo };',
+        'globalThis.__calc = { evaluateSafe, evaluateWithAngle, formatResult, tokenize, normalizeExpression, state, MathEngine, handleBaseEvaluate, formatBaseResult, handleButton, handleTableEvaluate, openStatDataPrompt, renderStatEditor, statColumns, openStatTypeMenu, isStatPaired, statNumbers, statExpanded, openStatDataEditor, closeStatEditor, openModeMenu, openAppsMenu, resetWorkState, undoExpression, redoExpression, pushUndo, openEqnMenu, openEqnEditor, solveLinearSystem, polynomialRoots, solveEqnGrid, openGridEditor, handleGridEditorButton, startMatrixEditor, startVectorEditor, openMatrixMenu, openVectorMenu, openDistMenu, openClrMenu, handleMatrixEvaluate, handleVectorEvaluate, evaluateMatrixExpression, evaluateVectorExpression, startDistInput, handleDistInputButton, computeDistribution, rewriteVectorExpression, rewriteMatrixExpression };',
         ctx,
         { filename: 'calc-export.js' }
     );
