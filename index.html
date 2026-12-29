@@ -98,11 +98,24 @@
                     </div>
                     <button type="button" class="btn button1" data-action="calc">
                         <span class="mod-label shift-label">Solve</span>
-                    <span class="mod-label alpha-label">=</span>
-                    <span class="main-label italic">CALC</span>
+                        <span class="mod-label alpha-label">=</span>
+                        <span class="main-label italic">CALC</span>
                     </button>
                 </div>
-                <div aria-hidden="true"></div>
+                <div class="side-col side-lower">
+                    <button type="button" class="btn button1" data-action="reciprocal">
+                        <span class="mod-label shift-label">x!</span>
+                        <span class="mod-label alpha-label">:</span>
+                        <span class="main-label italic">x<sup>-1</sup></span>
+                    </button>
+                </div>
+                <div class="side-col side-lower">
+                    <button type="button" class="btn button1" data-action="integral">
+                        <span class="mod-label shift-label">d/dx</span>
+                        <span class="mod-label alpha-label">L</span>
+                        <span class="main-label">∫</span>
+                    </button>
+                </div>
                 <div class="side-col">
                     <button type="button" class="btn button1" data-action="convt">
                         <span class="mod-label shift-label">C-VALUE</span>
@@ -139,11 +152,12 @@
                 </button>
                 <button type="button" class="btn button1" data-action="log">
                     <span class="mod-label shift-label">10<sup>□</sup></span>
-                    <span class="mod-label alpha-label">log</span>
+                    <span class="mod-label alpha-label">log<sub>□</sub></span>
                     <span class="main-label">log</span>
                 </button>
                 <button type="button" class="btn button1" data-action="ln">
                     <span class="mod-label shift-label">e<sup>□</sup></span>
+                    <span class="mod-label alpha-label">◀Blk</span>
                     <span class="main-label">ln</span>
                 </button>
 
@@ -251,7 +265,7 @@
             </button>
             <button type="button" class="btn button2" data-value=".">
                 <span class="mod-label shift-label">Rand</span>
-                                    <span class="mod-label alpha-label">i</span>
+                                    <span class="mod-label alpha-label">i-Rand</span>
                 <span class="main-label">.</span>
             </button>
             <button type="button" class="btn button2" data-action="exp">
