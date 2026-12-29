@@ -78,13 +78,21 @@ const actionHandlers = {
         const text = state.alpha ? 'e' : state.shift ? 'π' : '×10^(';
         insertText(text, !state.alpha && !state.shift);
     },
-    negate: () => insertText('(-'),
+    negate: () => {
+        if (state.shift && state.mode === 'CPLX') {
+            insertText('∠', true);
+            return;
+        }
+        insertText('(-');
+    },
     lparen: () => insertText(state.shift ? '/100' : '(', state.shift),
     rparen: () => insertText(state.alpha ? 'X' : state.shift ? ',' : ')'),
     square: () => insertText(state.shift ? '³' : '²', true),
     power: () => insertText(state.shift ? '^(1/4)' : '^(', true),
     sqrt: () => insertText(state.shift ? '∛(' : '√('),
     abs: () => insertText('abs('),
+    reciprocal: () => insertText(state.alpha ? ':' : state.shift ? '!' : '^(-1)', state.shift || !state.alpha),
+    integral: () => insertText(state.alpha ? 'L' : state.shift ? 'd/dx(' : '∫('),
     fraction: () => insertText('\u2044'),
     log: () => insertText(state.shift ? '10^(' : 'log('),
     ln: () => insertText(state.shift ? 'e^(' : 'ln('),
@@ -344,6 +352,12 @@ function handleButton(action, value) {
         return;
     }
 
+    if (state.alpha && action === 'ln') {
+        showSetting('◀Blk: no previous block');
+        resetModifiers();
+        return;
+    }
+
     // In BASE mode the base labels switch the active base.
     if (state.mode === 'BASE' && (action === 'sqrt' || action === 'power' || action === 'square' || action === 'fraction')) {
         if (action === 'sqrt') { state.base = 'HEX'; convertBase(16); }
@@ -398,7 +412,7 @@ function handleButton(action, value) {
         if (state.shift && value === '9') { clearAll(); resetModifiers(); return; }
         if (state.shift && value === '0') { roundValue(); resetModifiers(); return; }
 
-        if (state.alpha && value === '.') insertText('i');
+        if (state.alpha && value === '.') insertText('iRand(');
         else if (state.shift && value === '.') insertRandom();
         else if (!state.alpha) insertText(value);
         resetModifiers();

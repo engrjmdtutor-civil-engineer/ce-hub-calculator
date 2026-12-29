@@ -51,6 +51,20 @@ test('STAT editor navigation moves selection', () => {
     assert.equal(calc.state.statRow, 1);
 });
 
+test('shift + (-) inserts angle only in CPLX mode', () => {
+    calc.state.mode = 'COMP';
+    calc.handleButton('shift');
+    calc.handleButton('negate');
+    assert.equal(calc.state.expression, '(-');
+
+    calc.state.expression = '';
+    calc.state.cursor = 0;
+    calc.state.mode = 'CPLX';
+    calc.handleButton('shift');
+    calc.handleButton('negate');
+    assert.equal(calc.state.expression, '∠');
+});
+
 test('shift F↔D toggles mixed and improper fractions', () => {
     calc.state.expression = '11/3';
     calc.state.lastResultText = '11/3';

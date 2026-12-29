@@ -278,9 +278,10 @@ main {
 .buttonarea1 { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 14px; flex: 1; }
 .top-utility-row, .side-pair-row { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; }
 .top-utility-row { align-items: center; }
-.side-pair-row { align-items: end; }
+.side-pair-row { align-items: end; grid-template-columns: 1fr 1fr 1fr 1fr; }
 .mod-group, .sys-group { display: flex; gap: 6px; }
 .side-col { display: flex; flex-direction: column; gap: 10px; }
+.side-lower { justify-content: flex-end; }
 
 .apps-frame {
     padding: 3px;

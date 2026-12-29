@@ -58,7 +58,7 @@ const functionNames = new Set([
     'sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan',
     'asinh', 'acosh', 'atanh',
     'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
-    'Pol', 'Rec', 'lcm', 'gcd',
+    'Pol', 'Rec', 'lcm', 'gcd', 'iRand',
 ]);
 
 function isValueEnd(token) {
@@ -217,6 +217,11 @@ function evaluateSafe(rawExpr) {
                 Pol: () => Pol(a, b),
                 Rec: () => Rec(a, b),
                 lcm: () => lcm(a, b),
+                iRand: () => {
+                    const lo = Math.ceil(Math.min(a, b));
+                    const hi = Math.floor(Math.max(a, b));
+                    return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+                },
                 gcd: () => gcd(a, b),
             };
 
