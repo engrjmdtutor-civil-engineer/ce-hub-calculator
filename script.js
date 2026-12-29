@@ -57,6 +57,7 @@ const state = {
     statCol: 0,
     statEditing: false,
     statTail: '',
+    statEditor: false,
 };
 
 // === THEME ===
@@ -785,11 +786,20 @@ function handleEqnEvaluate() {
 function handleTableEvaluate() {
     const raw = state.expression.trim();
     if (!raw) return;
-    const startStr = prompt('Start:', '0');
+    const ask = (msg, def) => {
+        try {
+            if (typeof prompt !== 'function') return def;
+            const r = prompt(msg, def);
+            return r === null ? null : (r === undefined ? def : r);
+        } catch (e) {
+            return def;
+        }
+    };
+    const startStr = ask('Start:', '0');
     if (startStr === null) return;
-    const endStr = prompt('End:', '10');
+    const endStr = ask('End:', '10');
     if (endStr === null) return;
-    const stepStr = prompt('Step:', '1');
+    const stepStr = ask('Step:', '1');
     if (stepStr === null) return;
     const start = Number(startStr);
     const end = Number(endStr);
@@ -799,21 +809,21 @@ function handleTableEvaluate() {
         state.justEvaluated = true;
         return;
     }
-    const lines = ['X | f(X)'];
+    const grid = [['X', 'f(X)']];
     const dir = step > 0 ? 1 : -1;
     for (let x = start; dir > 0 ? x <= end + 1e-9 : x >= end - 1e-9; x += step) {
         const y = evalWithX(raw, x);
-        lines.push(`${formatResult(x)} | ${Number.isFinite(y) ? formatResult(y) : 'Math ERROR'}`);
-        if (lines.length > 50) { lines.push('...'); break; }
+        grid.push([formatResult(x), Number.isFinite(y) ? formatResult(y) : 'Math ERROR']);
+        if (grid.length > 51) { grid.push(['...', '...']); break; }
     }
-    const text = lines.join('\n');
-    state.answerText = text;
-    state.lastResultText = text;
+    if (grid.length === 1) grid.push([0, 0]);
+    state.answerText = raw;
+    state.lastResultText = raw;
     state.justEvaluated = true;
     state.cursor = state.expression.length;
     state.engExponent = null;
     saveWorkState();
-    updateDisplay(`${raw}\n${text}`);
+    updateDisplay(`${raw}`, false, gridToLatex(grid), grid.length);
 }
 
 function handleIntegral() {
@@ -1234,6 +1244,12 @@ function renderMenu() {
     if (!menu) return;
 
     if (menu.onDigit) {
+        const pages = Array.isArray(menu.digitPages) && menu.digitPages.length
+            ? menu.digitPages
+            : [menu.title];
+        const page = Math.max(0, Math.min(pages.length - 1, menu.page || 0));
+        menu.page = page;
+        menu.title = pages[page];
         updateDisplay(menu.title, true);
         return;
     }
@@ -1262,12 +1278,13 @@ function openPagedMenu(title, items, page = 0) {
 }
 
 function openDigitPrompt(title, onDigit) {
-    state.menu = { title, onDigit, pages: null };
+    const titles = Array.isArray(title) ? title : [title];
+    state.menu = { title: titles[0], onDigit, pages: null, digitPages: titles, page: 0 };
     state.shift = false;
     state.alpha = false;
     state.hyp = false;
     updateIndicators();
-    updateDisplay(title, true);
+    updateDisplay(titles[0], true);
 }
 
 function convertUnit(category, fromIndex, toIndex, value) {
@@ -1343,10 +1360,7 @@ function openAppsMenu() {
                 { label: 'MinMax', run: () => openStatMinMaxMenu() },
                 { label: 'Reg', run: () => openStatRegMenu() },
             ];
-            state.menu = { title: 'STAT', pages: [items], page: 0 };
-            state.shift = false; state.alpha = false; state.hyp = false;
-            updateIndicators();
-            renderMenu();
+            openPagedMenu('STAT', items);
             return;
         case 'CPLX':
             items = [
@@ -1357,12 +1371,7 @@ function openAppsMenu() {
                 { label: 'ReP(', run: insert('ReP(') },
                 { label: 'ImP(', run: insert('ImP(') },
             ];
-            state.menu = { title: 'CPLX', pages: [items], page: 0 };
-            state.shift = false;
-            state.alpha = false;
-            state.hyp = false;
-            updateIndicators();
-            renderMenu();
+            openPagedMenu('CPLX', items);
             return;
 
         case 'EQN':
@@ -1401,7 +1410,7 @@ function openAppsMenu() {
                 { label: 'b', run: insert('b') },
                 { label: 'o', run: insert('o') },
             ];
-            state.menu = { title: 'BASE', pages: [items, prefixItems], page: 0 };
+            state.menu = { title: 'BASE', pages: paginate(items).concat(paginate(prefixItems)), page: 0 };
             state.shift = false; state.alpha = false; state.hyp = false;
             updateIndicators();
             renderMenu();
@@ -1572,21 +1581,195 @@ function statNumbers() {
     return { xs, ys, n, sx, sx2, sx3, sx4, sy, sy2, sxy, sx2y };
 }
 
-function openStatDataPrompt() {
-    const paired = isStatPaired();
-    const xText = prompt('Enter X values (comma separated):', state.statData.map((r) => r.x).join(','));
-    if (xText === null) return;
-    const xs = xText.split(',').map((v) => Number(v.trim())).filter((v) => Number.isFinite(v));
-    let ys = [];
-    if (paired) {
-        const yText = prompt('Enter Y values (comma separated):', state.statData.map((r) => r.y).join(','));
-        if (yText === null) return;
-        ys = yText.split(',').map((v) => Number(v.trim())).filter((v) => Number.isFinite(v));
+function statColumns() {
+    const cols = [];
+    cols.push('x');
+    if (isStatPaired()) cols.push('y');
+    if (state.statFreq) cols.push('f');
+    return cols;
+}
+
+function statEnsureRow(index) {
+    while (state.statData.length <= index) {
+        state.statData.push({ x: 0, y: 0, f: 1 });
     }
-    const rows = xs.map((x, i) => ({ x, y: paired ? (ys[i] ?? 0) : 0, f: 1 }));
-    state.statData = rows;
+}
+
+function statCellText(row, col) {
+    const cols = statColumns();
+    const key = cols[col];
+    if (key === undefined) return '';
+    let text;
+    if (state.statEditing && state.statRow === row && state.statCol === col) {
+        text = state.statTail === '' ? '0' : state.statTail;
+    } else {
+        const r = state.statData[row];
+        if (!r) text = '0';
+        else {
+            const v = r[key];
+            text = Number.isFinite(v) ? String(v) : '0';
+        }
+    }
+    // Visual cue: brackets mark the cell that is selected / being edited.
+    if (state.statRow === row && state.statCol === col) {
+        return `[${text}]`;
+    }
+    return text;
+}
+
+function renderStatEditor() {
+    const cols = statColumns();
+    const n = Math.max(1, state.statData.length);
+    // Build a grid of visible rows (all rows, capped).
+    const maxRows = 6;
+    const start = Math.max(0, Math.min(state.statRow - Math.floor(maxRows / 2), Math.max(0, state.statData.length - maxRows)));
+    const end = Math.min(state.statData.length, start + maxRows);
+    const grid = [];
+    for (let i = start; i < end; i++) {
+        statEnsureRow(i);
+        const row = [];
+        row.push(String(i + 1));
+        for (let c = 0; c < cols.length; c++) {
+            row.push(statCellText(i, c));
+        }
+        grid.push(row);
+    }
+    if (grid.length === 0) {
+        statEnsureRow(0);
+        const row = ['1'];
+        for (let c = 0; c < cols.length; c++) row.push(statCellText(0, c));
+        grid.push(row);
+    }
+    const header = ['No', ...cols.map((c) => c.toUpperCase())];
+    grid.unshift(header);
+    const colName = (cols[state.statCol] || 'x').toUpperCase();
+    const title = `STAT DATA ${state.statRow + 1}/${Math.max(1, state.statData.length)}  ${colName}`;
+    updateDisplay(title, true, gridToLatex(grid), grid.length);
+}
+
+function openStatDataPrompt() {
+    state.statEditor = true;
+    state.statRow = Math.max(0, Math.min(state.statRow || 0, Math.max(0, state.statData.length - 1)));
+    if (state.statData.length === 0) { state.statData = []; statEnsureRow(0); state.statRow = 0; }
+    state.statCol = 0;
+    state.statEditing = false;
+    state.statTail = '';
+    state.menu = null;
+    state.shift = false; state.alpha = false; state.hyp = false;
+    updateIndicators();
+    renderStatEditor();
+}
+
+function openStatDataEditor() { openStatDataPrompt(); }
+
+function closeStatEditor() {
+    // Confirm any pending edit first.
+    if (state.statEditing) {
+        const cols = statColumns();
+        const key = cols[state.statCol];
+        statEnsureRow(state.statRow);
+        const val = Number(state.statTail);
+        if (Number.isFinite(val)) state.statData[state.statRow][key] = val;
+        state.statEditing = false;
+        state.statTail = '';
+    }
+    state.statEditor = false;
     saveWorkState();
-    showSetting(`STAT data: ${rows.length} rows`);
+    updateDisplay();
+}
+
+function statEditorConfirm() {
+    const cols = statColumns();
+    if (state.statEditing) {
+        const key = cols[state.statCol];
+        statEnsureRow(state.statRow);
+        const val = Number(state.statTail);
+        if (Number.isFinite(val)) state.statData[state.statRow][key] = val;
+        state.statEditing = false;
+        state.statTail = '';
+    }
+    // advance
+    state.statCol++;
+    if (state.statCol >= cols.length) {
+        state.statCol = 0;
+        state.statRow++;
+        if (state.statRow >= state.statData.length) {
+            state.statData.push({ x: 0, y: 0, f: 1 });
+        }
+    }
+    statEnsureRow(state.statRow);
+    saveWorkState();
+    renderStatEditor();
+}
+
+function statEditorMove(dr, dc) {
+    if (state.statEditing) statEditorConfirm();
+    const cols = statColumns();
+    if (dr > 0 && state.statRow >= state.statData.length - 1) {
+        state.statData.push({ x: 0, y: 0, f: 1 });
+    }
+    const maxRow = Math.max(0, state.statData.length - 1);
+    state.statRow = Math.max(0, Math.min(maxRow, state.statRow + dr));
+    state.statCol = Math.max(0, Math.min(cols.length - 1, state.statCol + dc));
+    statEnsureRow(state.statRow);
+    renderStatEditor();
+}
+
+function handleStatEditorButton(action, value) {
+    if (action === 'ac') {
+        // AC exits editor (real calculator shows calculations).
+        closeStatEditor();
+        return;
+    }
+    if (action === 'mode') {
+        closeStatEditor();
+        if (state.shift) openSetupMenu(); else openModeMenu();
+        return;
+    }
+    if (action === 'apps') {
+        closeStatEditor();
+        openAppsMenu();
+        return;
+    }
+    if (action === 'replay-up') { statEditorMove(-1, 0); return; }
+    if (action === 'replay-down') { statEditorMove(1, 0); return; }
+    if (action === 'replay-left') { statEditorMove(0, -1); return; }
+    if (action === 'replay-right') { statEditorMove(0, 1); return; }
+    if (action === 'equals') { statEditorConfirm(); return; }
+    if (action === 'del') {
+        if (state.statEditing) {
+            state.statTail = state.statTail.slice(0, -1);
+            renderStatEditor();
+            return;
+        }
+        // delete current row
+        if (state.statData.length > 1) {
+            state.statData.splice(state.statRow, 1);
+            if (state.statRow >= state.statData.length) state.statRow = state.statData.length - 1;
+        } else {
+            state.statData[0] = { x: 0, y: 0, f: 1 };
+        }
+        statEnsureRow(state.statRow);
+        saveWorkState();
+        renderStatEditor();
+        return;
+    }
+    if (value !== undefined && /^[0-9.]$/.test(value)) {
+        if (!state.statEditing) { state.statEditing = true; state.statTail = ''; }
+        if (value === '.' && state.statTail.includes('.')) return;
+        state.statTail += value;
+        renderStatEditor();
+        return;
+    }
+    if (value !== undefined && value === '-') {
+        if (!state.statEditing) { state.statEditing = true; state.statTail = ''; }
+        if (state.statTail === '') state.statTail = '-';
+        else if (state.statTail.startsWith('-')) state.statTail = state.statTail.slice(1);
+        else state.statTail = '-' + state.statTail;
+        renderStatEditor();
+        return;
+    }
+    // ignore other actions
 }
 
 function openStatEditMenu() {
@@ -1766,8 +1949,26 @@ function openStatRegMenu() {
 }
 
 
+function modePromptPages() {
+    const items = modeNames.map((name, i) => `${i + 1}:${name}`);
+    const pages = [];
+    let page = [];
+    for (const item of items) {
+        const test = page.concat([item]);
+        const width = test.join('  ').length;
+        if (width > MENU_LINE_CHARS && page.length) {
+            pages.push(page);
+            page = [item];
+        } else {
+            page = test;
+        }
+    }
+    if (page.length) pages.push(page);
+    return pages.map((p) => `MODE  1-8 ?\n${p.join('  ')}`);
+}
+
 function openModeMenu() {
-    openDigitPrompt('MODE  1-8 ?\n1:COMP 2:CPLX 3:STAT 4:BASE 5:EQN 6:TABLE 7:MATX 8:VCTR', (digit) => {
+    openDigitPrompt(modePromptPages(), (digit) => {
         if (digit < 1 || digit > modeNames.length) return;
         state.mode = modeNames[digit - 1];
         saveWorkState();
@@ -1786,7 +1987,7 @@ function openStatTypeMenu() {
         run: () => {
             state.statType = name;
             saveWorkState();
-            showSetting(`STAT: ${name}`);
+            openStatDataPrompt();
         },
     }));
     // Single page so digits 1-8 select directly.
@@ -2197,6 +2398,12 @@ function handleButton(action, value) {
         return;
     }
 
+    if (state.statEditor) {
+        handleStatEditorButton(action, value);
+        resetModifiers();
+        return;
+    }
+
     if (state.menu) {
         const menu = state.menu;
 
@@ -2212,9 +2419,12 @@ function handleButton(action, value) {
                     item.run();
                 }
             }
-        } else if (action === 'replay-left' || action === 'replay-right') {
-            if (menu.pages && menu.pages.length > 1) {
-                const step = action === 'replay-right' ? 1 : -1;
+        } else if (action === 'replay-up' || action === 'replay-down' || action === 'replay-left' || action === 'replay-right') {
+            const step = (action === 'replay-down' || action === 'replay-right') ? 1 : -1;
+            if (menu.onDigit && Array.isArray(menu.digitPages) && menu.digitPages.length > 1) {
+                menu.page = Math.max(0, Math.min(menu.digitPages.length - 1, (menu.page || 0) + step));
+                renderMenu();
+            } else if (menu.pages && menu.pages.length > 1) {
                 menu.page = Math.max(0, Math.min(menu.pages.length - 1, menu.page + step));
                 renderMenu();
             }
