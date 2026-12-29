@@ -401,14 +401,96 @@ function handleCalcInput(action, value) {
     evaluate();
 }
 
+function evaluateStatements(statements) {
+    const request = ++state.mathRequest;
+    const angle = state.angle;
+    const original = state.expression;
+    let chain = Promise.resolve({ value: state.answer, text: '', grid: null });
+
+    for (const part of statements) {
+        chain = chain.then((previous) => {
+            if (MathEngine.needsMathJs(part)) {
+                const scope = Object.assign({}, state.variables, { ans: previous.value, mem: state.memory });
+                return MathEngine.evaluate(part, { angle, scope }).then((result) => ({
+                    value: result.value,
+                    text: result.text,
+                    grid: result.grid,
+                }));
+            }
+            const value = evaluateSafe(part);
+            if (!Number.isFinite(value)) throw new Error('Math');
+            return { value, text: formatResult(value), grid: null };
+        });
+    }
+
+    chain.then((last) => {
+        if (request !== state.mathRequest) return;
+        const value = last.value;
+        const isComplex = value && typeof value === 'object' &&
+            Object.prototype.hasOwnProperty.call(value, 're') &&
+            Object.prototype.hasOwnProperty.call(value, 'im');
+
+        if (isComplex) {
+            if (!Number.isFinite(value.re) || !Number.isFinite(value.im)) throw new Error('Math');
+            const format = state.complexOutputOverride || state.complexFormat;
+            const text = format === 'polar' ? formatComplexPolar(value) : formatComplexRect(value);
+            last.text = text;
+            state.answer = value.re;
+            state.answerText = text;
+            state.answerComplex = { re: value.re, im: value.im };
+            state.answerMatrix = null;
+            state.lastResultText = text;
+        } else if (last.grid) {
+            state.answerText = last.text;
+            state.answerMatrix = last.grid;
+            state.answerComplex = null;
+            state.lastResultText = last.text;
+        } else if (typeof value === 'number' && Number.isFinite(value)) {
+            state.answer = value;
+            state.answerText = null;
+            state.answerComplex = null;
+            state.answerMatrix = null;
+            state.lastResultText = formatResult(value);
+        } else {
+            state.answerText = last.text;
+            state.answerComplex = null;
+            state.answerMatrix = null;
+            state.lastResultText = last.text;
+        }
+
+        state.justEvaluated = true;
+        state.cursor = original.length;
+        state.engExponent = null;
+        saveWorkState();
+        updateDisplay(`${original}\n= ${last.text}`, false, gridToLatex(last.grid), last.grid ? last.grid.length : 0);
+    }).catch((error) => {
+        if (request !== state.mathRequest) return;
+        state.lastResultText = 'Error';
+        state.justEvaluated = true;
+        updateDisplay(error && error.message === 'Syntax' ? 'Syntax ERROR' : 'Math ERROR', true);
+    });
+}
+
 function evaluate() {
     if (!state.expression.trim()) return;
 
     const statements = splitTopLevelStatements(state.expression);
     if (statements.length > 1) {
+        if (typeof MathEngine !== 'undefined' && statements.some((part) => MathEngine.needsMathJs(part))) {
+            evaluateStatements(statements);
+            return;
+        }
         let value = NaN;
         try {
-            for (const part of statements) value = evaluateSafe(part);
+            for (const part of statements) {
+                value = evaluateSafe(part);
+                if (!Number.isFinite(value)) {
+                    state.lastResultText = 'Error';
+                    state.justEvaluated = true;
+                    updateDisplay('Math ERROR', true);
+                    return;
+                }
+            }
         } catch (_) {
             updateDisplay('Syntax ERROR', true);
             state.justEvaluated = true;

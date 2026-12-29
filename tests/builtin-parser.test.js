@@ -69,8 +69,18 @@ test('roots, fractions, and factorials', () => {
 
 test('log base and i-Rand functions', () => {
     assert.ok(Math.abs(calc.evaluateSafe('logb(2,8)') - 3) < 1e-12);
-    const n = calc.evaluateSafe('iRand(1,1)');
-    assert.equal(n, 1);
+    assert.equal(calc.evaluateSafe('iRand(1,1)'), 1);
+    assert.ok(calc.evaluateSafe('iRand(5,1)') >= 1);
+    assert.ok(calc.evaluateSafe('iRand(5,1)') <= 5);
+});
+
+test('log base and i-Rand reject bad arguments', () => {
+    for (const expr of ['logb(1,8)', 'logb(2,0)', 'logb(-2,8)', 'logb(2)', 'logb()']) {
+        assert.ok(Number.isNaN(calc.evaluateSafe(expr)), expr);
+    }
+    for (const expr of ['iRand(1)', 'iRand(1,2,3)', 'iRand(0.2,0.8)']) {
+        assert.ok(Number.isNaN(calc.evaluateSafe(expr)), expr);
+    }
 });
 
 test('degrees-minutes-seconds', () => {

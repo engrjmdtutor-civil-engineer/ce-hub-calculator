@@ -51,6 +51,20 @@ test('STAT editor navigation moves selection', () => {
     assert.equal(calc.state.statRow, 1);
 });
 
+test('multi-statements return the last value and report errors', () => {
+    calc.state.expression = '1+2:3+4';
+    calc.handleButton('equals');
+    assert.equal(calc.state.answer, 7);
+
+    calc.state.expression = '1+2::3+4';
+    calc.handleButton('equals');
+    assert.equal(displayExpr(), 'Syntax ERROR');
+
+    calc.state.expression = '1/0:2';
+    calc.handleButton('equals');
+    assert.equal(displayExpr(), 'Math ERROR');
+});
+
 test('main CALC asks for variable values', () => {
     calc.state.expression = 'X+1';
     calc.state.cursor = 3;
