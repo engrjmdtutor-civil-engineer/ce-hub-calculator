@@ -51,6 +51,24 @@ test('STAT editor navigation moves selection', () => {
     assert.equal(calc.state.statRow, 1);
 });
 
+test('shift F↔D toggles mixed and improper fractions', () => {
+    calc.state.expression = '11/3';
+    calc.state.lastResultText = '11/3';
+    calc.state.justEvaluated = true;
+
+    calc.handleButton('shift');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, '3 2/3');
+
+    calc.handleButton('shift');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, '11/3');
+
+    calc.handleButton('shift');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, '3 2/3');
+});
+
 test('reset clears work state', () => {
     calc.state.expression = '1+2';
     calc.state.memory = 5;

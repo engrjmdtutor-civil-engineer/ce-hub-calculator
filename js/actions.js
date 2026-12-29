@@ -338,8 +338,8 @@ function handleButton(action, value) {
     }
 
     if (state.shift && action === 'sd') {
-        // Shift + F↔D switches between mixed and improper fractions.
-        mixedFraction();
+        // Shift + F↔D toggles between mixed and improper fractions.
+        toggleMixedFraction();
         resetModifiers();
         return;
     }

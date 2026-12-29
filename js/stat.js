@@ -517,6 +517,47 @@ function mixedFraction() {
     updateDisplay(`${formatResult(value)}\n= ${text}`);
 }
 
+function setFractionText(text, value) {
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = value;
+    state.answerText = null;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${formatResult(value)}\n= ${text}`);
+}
+
+function toggleMixedFraction() {
+    const current = (state.justEvaluated && state.lastResultText
+        ? state.lastResultText
+        : state.expression).trim();
+
+    const mixed = current.match(/^([+-]?)(\d+)\s+(\d+)\/(\d+)$/);
+    if (mixed) {
+        const sign = mixed[1] === '-' ? -1 : 1;
+        const num = sign * (Number(mixed[2]) * Number(mixed[4]) + Number(mixed[3]));
+        setFractionText(`${num}/${mixed[4]}`, num / Number(mixed[4]));
+        return;
+    }
+
+    const improper = current.match(/^([+-]?\d+)\/(\d+)$/);
+    if (improper) {
+        const num = Number(improper[1]);
+        const den = Number(improper[2]);
+        const sign = num < 0 ? '-' : '';
+        const abs = Math.abs(num);
+        const whole = Math.floor(abs / den);
+        const rem = abs % den;
+        const text = rem === 0 ? `${sign}${whole}` : `${sign}${whole} ${rem}/${den}`;
+        setFractionText(text, num / den);
+        return;
+    }
+
+    mixedFraction();
+}
+
 const trigAction = (base) =>
     state.shift ? `a${base}(` : state.hyp ? `${base}h(` : `${base}(`;
 
