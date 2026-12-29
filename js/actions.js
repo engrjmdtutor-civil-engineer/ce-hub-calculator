@@ -332,8 +332,8 @@ function handleButton(action, value) {
     }
 
     if (state.shift && action === 'sd') {
-        // d/c is the same conversion as F↔D.
-        actionHandlers.sd();
+        // Shift + F↔D switches between mixed and improper fractions.
+        mixedFraction();
         resetModifiers();
         return;
     }
@@ -383,18 +383,6 @@ function handleButton(action, value) {
 
     if (state.shift && action === 'mode') {
         openSetupMenu();
-        resetModifiers();
-        return;
-    }
-
-    if (state.shift && action === 'apps') {
-        insertText('[');
-        resetModifiers();
-        return;
-    }
-
-    if (state.alpha && action === 'apps') {
-        insertText(']');
         resetModifiers();
         return;
     }
