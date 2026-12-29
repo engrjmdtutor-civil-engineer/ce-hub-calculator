@@ -574,6 +574,7 @@ const alphaLetters = {
     rparen: 'X',
     sd: 'Y',
     mplus: 'M',
+    integral: 'L',
 };
 
 function setVariable(letter, value) {

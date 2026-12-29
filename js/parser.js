@@ -58,7 +58,7 @@ const functionNames = new Set([
     'sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan',
     'asinh', 'acosh', 'atanh',
     'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
-    'Pol', 'Rec', 'lcm', 'gcd', 'iRand',
+    'Pol', 'Rec', 'lcm', 'gcd', 'iRand', 'logb',
 ]);
 
 function isValueEnd(token) {
@@ -164,7 +164,7 @@ function evaluateSafe(rawExpr) {
             const name = consume().value;
             const isCall = peek()?.type === 'op' && peek().value === '(';
             const constants = {
-                pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory, ...state.variables,
+                pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory, M: state.memory, ...state.variables,
             };
 
             // A name with "(" after it is a function call, even when a variable
@@ -199,6 +199,7 @@ function evaluateSafe(rawExpr) {
                 '∛': () => Math.cbrt(a),
                 abs: () => Math.abs(a),
                 log: () => Math.log10(a),
+                logb: () => Math.log(b) / Math.log(a),
                 ln: () => Math.log(a),
                 sin: () => trig(Math.sin),
                 cos: () => trig(Math.cos),
@@ -246,6 +247,23 @@ function splitTopLevelCommas(text) {
         if (ch === '(') depth++;
         else if (ch === ')') depth--;
         else if (ch === ',' && depth === 0) {
+            parts.push(text.slice(start, i));
+            start = i + 1;
+        }
+    }
+    if (start < text.length) parts.push(text.slice(start));
+    return parts.map((s) => s.trim()).filter(Boolean);
+}
+
+function splitTopLevelStatements(text) {
+    const parts = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        else if (ch === ':' && depth === 0) {
             parts.push(text.slice(start, i));
             start = i + 1;
         }

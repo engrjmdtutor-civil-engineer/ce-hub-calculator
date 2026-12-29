@@ -116,6 +116,134 @@ test('visible key labels match the F-789SGA image', async (t) => {
   }
 });
 
+function pageState() {
+  return window.eval(`({
+    expression: state.expression,
+    menu: state.menu && state.menu.title,
+    angle: state.angle,
+    memory: state.memory,
+    off: state.off,
+    insertMode: state.insertMode,
+    storePending: state.storePending,
+    answer: state.answer,
+    display: document.getElementById('display-expr').textContent + '|' + document.getElementById('display-result').textContent,
+  })`);
+}
+
+const shiftCases = [
+  { selector: '[data-action="mode"]', label: 'SET-UP', expect: { menuPrefix: 'SET-UP' } },
+  { selector: '[data-action="calc"]', label: 'Solve', setup: "state.expression='X^2-4'; state.cursor=5;", expect: { expression: '2' } },
+  { selector: '[data-action="convt"]', label: 'C-VALUE', expect: { menu: 'C-VALUE' } },
+  { selector: '[data-action="eng"]', label: '◀ENG', setup: "state.expression='1234'; state.cursor=4; state.engExponent=6;", expect: { expression: '1.234×10^(3)' } },
+  { selector: '[data-action="fraction"]', label: 'a b/c', setup: "state.expression='11/3'; state.cursor=4;", expect: { expression: '3 2/3' } },
+  { selector: '[data-action="sqrt"]', label: '³√□', expect: { expression: '∛(' } },
+  { selector: '[data-action="power"]', label: '⁴√□', expect: { expression: '^(1/4)' } },
+  { selector: '[data-action="square"]', label: 'x³', expect: { expression: '³' } },
+  { selector: '[data-action="log"]', label: '10□', expect: { expression: '10^(' } },
+  { selector: '[data-action="ln"]', label: 'e□', expect: { expression: 'e^(' } },
+  { selector: '[data-action="dms"]', label: 'PFact', setup: "state.expression='12'; state.cursor=2;", expect: { expression: '2^2×3' } },
+  { selector: '[data-action="sin"]', label: 'sin-1', expect: { expression: 'asin(' } },
+  { selector: '[data-action="cos"]', label: 'cos-1', expect: { expression: 'acos(' } },
+  { selector: '[data-action="tan"]', label: 'tan-1', expect: { expression: 'atan(' } },
+  { selector: '[data-action="reciprocal"]', label: 'x!', expect: { expression: '!' } },
+  { selector: '[data-action="integral"]', label: 'd/dx', expect: { expression: 'd/dx(' } },
+  { selector: '[data-action="rcl"]', label: 'STO', expect: { storePending: true, displayIncludes: 'STO' } },
+  { selector: '[data-action="lparen"]', label: '%', expect: { expression: '/100' } },
+  { selector: '[data-action="rparen"]', label: ',', expect: { expression: ',' } },
+  { selector: '[data-action="sd"]', label: 'a b/c↔d/c', setup: "state.expression='11/3'; state.cursor=4;", expect: { expression: '3 2/3' } },
+  { selector: '[data-action="mplus"]', label: 'M-', setup: "state.expression='5'; state.cursor=1;", expect: { memory: -5 } },
+  { selector: '[data-action="del"]', label: 'Insert', setup: 'state.insertMode=true;', expect: { insertMode: false } },
+  { selector: '[data-action="ac"]', label: 'OFF', expect: { off: true } },
+  { selector: '[data-action="mul"]', label: 'nPr', expect: { expression: 'P(' } },
+  { selector: '[data-action="div"]', label: 'nCr', expect: { expression: 'C(' } },
+  { selector: '[data-action="add"]', label: 'Pol(', expect: { expression: 'Pol(' } },
+  { selector: '[data-action="sub"]', label: 'Rec(', expect: { expression: 'Rec(' } },
+  { selector: '[data-value="9"]', label: 'CLR', setup: 'state.memory=5; state.variables.A=3;', expect: { memory: 0 } },
+  { selector: '[data-value="0"]', label: 'ROUND', setup: "state.expression='12.3456'; state.cursor=7;", expect: { expressionMatch: /^12\.3/ } },
+  { selector: '[data-value="."]', label: 'Rand', expect: { expressionMatch: /^\d\.\d{3}$/ } },
+  { selector: '[data-action="exp"]', label: 'π', expect: { expression: 'π' } },
+  { selector: '[data-action="ans"]', label: 'DRG▶', expect: { angle: 'RAD' } },
+];
+
+test('each Shift label produces its expected result', async (t) => {
+  if (skipIfNeeded(t)) return;
+
+  for (const item of shiftCases) {
+    click('[data-action="on"]');
+    click('[data-action="reset"]');
+    if (item.setup) window.eval(item.setup);
+
+    const key = document.querySelector(item.selector);
+    assert.ok(key, 'missing key ' + item.selector);
+    assert.equal(key.querySelector('.shift-label').textContent.replace(/\s+/g, ' ').trim(), item.label, item.selector);
+
+    click('[data-action="shift"]');
+    click(item.selector);
+    const state = pageState();
+
+    if (item.expect.expression !== undefined) assert.equal(state.expression, item.expect.expression, item.label);
+    if (item.expect.expressionMatch) assert.match(state.expression, item.expect.expressionMatch, item.label);
+    if (item.expect.menu !== undefined) assert.equal(state.menu, item.expect.menu, item.label);
+    if (item.expect.menuPrefix) assert.match(state.menu || '', new RegExp('^' + item.expect.menuPrefix), item.label);
+    if (item.expect.memory !== undefined) assert.equal(state.memory, item.expect.memory, item.label);
+    if (item.expect.off !== undefined) assert.equal(state.off, item.expect.off, item.label);
+    if (item.expect.insertMode !== undefined) assert.equal(state.insertMode, item.expect.insertMode, item.label);
+    if (item.expect.storePending !== undefined) assert.equal(state.storePending, item.expect.storePending, item.label);
+    if (item.expect.angle !== undefined) assert.equal(state.angle, item.expect.angle, item.label);
+    if (item.expect.displayIncludes) assert.match(state.display, new RegExp(item.expect.displayIncludes), item.label);
+  }
+
+  click('[data-action="on"]');
+  click('[data-action="reset"]');
+});
+
+const alphaCases = [
+  { selector: '[data-action="calc"]', label: '=', setup: "state.expression='2+3'; state.cursor=3;", expect: { answer: 5 } },
+  { selector: '[data-action="eng"]', label: 'i', expect: { expression: 'i' } },
+  { selector: '[data-action="log"]', label: 'log□', expect: { expression: 'logb(' } },
+  { selector: '[data-action="ln"]', label: '◀Blk', expect: { displayIncludes: '◀Blk' } },
+  { selector: '[data-action="negate"]', label: 'A', expect: { expression: 'A' } },
+  { selector: '[data-action="dms"]', label: 'B', expect: { expression: 'B' } },
+  { selector: '[data-action="hyp"]', label: 'C', expect: { expression: 'C' } },
+  { selector: '[data-action="sin"]', label: 'D', expect: { expression: 'D' } },
+  { selector: '[data-action="cos"]', label: 'E', expect: { expression: 'E' } },
+  { selector: '[data-action="tan"]', label: 'F', expect: { expression: 'F' } },
+  { selector: '[data-action="rparen"]', label: 'X', expect: { expression: 'X' } },
+  { selector: '[data-action="sd"]', label: 'Y', expect: { expression: 'Y' } },
+  { selector: '[data-action="mplus"]', label: 'M', expect: { expression: 'M' } },
+  { selector: '[data-value="."]', label: 'i-Rand', expect: { expression: 'iRand(' } },
+  { selector: '[data-action="exp"]', label: 'e', expect: { expression: 'e' } },
+  { selector: '[data-action="reciprocal"]', label: ':', expect: { expression: ':' } },
+  { selector: '[data-action="integral"]', label: 'L', expect: { expression: 'L' } },
+];
+
+test('each Alpha label produces its expected result', async (t) => {
+  if (skipIfNeeded(t)) return;
+  const keys = [...document.querySelectorAll('.btn')].filter((b) => b.querySelector('.alpha-label'));
+  assert.equal(alphaCases.length, keys.length, 'Alpha table does not cover every Alpha key');
+
+  for (const item of alphaCases) {
+    click('[data-action="on"]');
+    click('[data-action="reset"]');
+    if (item.setup) window.eval(item.setup);
+
+    const key = document.querySelector(item.selector);
+    assert.ok(key, 'missing key ' + item.selector);
+    assert.equal(key.querySelector('.alpha-label').textContent.replace(/\s+/g, ' ').trim(), item.label, item.selector);
+
+    click('[data-action="alpha"]');
+    click(item.selector);
+    const state = pageState();
+
+    if (item.expect.expression !== undefined) assert.equal(state.expression, item.expect.expression, item.label);
+    if (item.expect.answer !== undefined) assert.equal(state.answer, item.expect.answer, item.label);
+    if (item.expect.displayIncludes) assert.match(state.display, new RegExp(item.expect.displayIncludes), item.label);
+  }
+
+  click('[data-action="on"]');
+  click('[data-action="reset"]');
+});
+
 test('Shift+F↔D toggles mixed and improper fractions in the page', async (t) => {
   if (skipIfNeeded(t)) return;
   click('[data-action="reset"]');

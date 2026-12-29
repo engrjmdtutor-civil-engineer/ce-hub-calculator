@@ -68,7 +68,7 @@ function saveWorkState() {
 
 function resetWorkState() {
     try { localStorage.removeItem(WORK_KEY); } catch (_) {}
-    state.variables = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0 };
+    state.variables = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, L: 0, X: 0, Y: 0 };
     state.memory = 0;
     state.answer = 0;
     state.answerText = null;
@@ -92,6 +92,8 @@ function resetWorkState() {
     state.statRow = 0;
     state.statCol = 0;
     state.statEditor = false;
+    state.calcPending = null;
+    state.calcInput = '';
     state.menu = null;
     state.undoStack = [];
     state.redoStack = [];

@@ -57,7 +57,7 @@ const actionHandlers = {
     'replay-left': () => nudgeCaret(-1),
     'replay-right': () => nudgeCaret(1),
     equals: evaluate,
-    calc: evaluate,
+    calc: startCalc,
     add: () => insertText('+', true),
     sub: () => insertText('−', true),
     mul: () => insertText(state.shift ? 'P(' : '×', !state.shift),
@@ -215,6 +215,12 @@ function handleButton(action, value) {
         return;
     }
 
+    if (state.calcPending) {
+        handleCalcInput(action, value);
+        resetModifiers();
+        return;
+    }
+
     if (state.statEditor) {
         handleStatEditorButton(action, value);
         resetModifiers();
@@ -347,7 +353,7 @@ function handleButton(action, value) {
     }
 
     if (state.alpha && action === 'log') {
-        insertText('log(', true);
+        insertText('logb(', true);
         resetModifiers();
         return;
     }
