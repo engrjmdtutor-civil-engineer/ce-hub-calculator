@@ -78,13 +78,7 @@ const actionHandlers = {
         const text = state.alpha ? 'e' : state.shift ? 'π' : '×10^(';
         insertText(text, !state.alpha && !state.shift);
     },
-    negate: () => {
-        if (state.shift && state.mode === 'CPLX') {
-            insertText('∠', true);
-            return;
-        }
-        insertText(state.shift ? '^(-1)' : '(-', state.shift);
-    },
+    negate: () => insertText('(-'),
     lparen: () => insertText(state.shift ? '/100' : '(', state.shift),
     rparen: () => insertText(state.alpha ? 'X' : state.shift ? ',' : ')'),
     square: () => insertText(state.shift ? '³' : '²', true),
