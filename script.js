@@ -28,6 +28,8 @@ const state = {
     answer: 0,
     // Text of a complex or matrix answer. Null when the answer is a real number.
     answerText: null,
+    answerComplex: null,
+    answerMatrix: null,
     memory: 0,
     shift: false,
     alpha: false,
@@ -978,6 +980,8 @@ function evaluate() {
 
         state.answer = result;
         state.answerText = null;
+        state.answerComplex = null;
+        state.answerMatrix = null;
         state.lastResultText = formatted;
         state.justEvaluated = true;
         state.cursor = state.expression.length;
@@ -1044,6 +1048,8 @@ function evaluateWithMathJs(source) {
 
                 state.answer = value.re; // keep a real for Ans fallback
                 state.answerText = text;
+                state.answerComplex = { re: value.re, im: value.im };
+                state.answerMatrix = null;
                 state.lastResultText = text;
                 state.complexOutputOverride = null;
 
@@ -1060,10 +1066,14 @@ function evaluateWithMathJs(source) {
             if (numeric) {
                 state.answer = value;
                 state.answerText = null;
+                state.answerComplex = null;
+                state.answerMatrix = null;
                 state.lastResultText = formatResult(value);
             } else {
                 // Matrix: keep its text, so Ans can give it back.
                 state.answerText = result.text;
+                state.answerMatrix = result.grid || null;
+                state.answerComplex = null;
                 state.lastResultText = result.text;
             }
 
@@ -1167,6 +1177,8 @@ function saveWorkState() {
             memory: state.memory,
             answer: state.answer,
             answerText: state.answerText,
+            answerComplex: state.answerComplex,
+            answerMatrix: state.answerMatrix,
             lastResultText: state.lastResultText,
             expression: state.expression,
             cursor: state.cursor,
@@ -1194,6 +1206,8 @@ function resetWorkState() {
     state.memory = 0;
     state.answer = 0;
     state.answerText = null;
+    state.answerComplex = null;
+    state.answerMatrix = null;
     state.lastResultText = '';
     state.expression = '';
     state.cursor = 0;
@@ -1238,6 +1252,12 @@ function loadWorkState() {
     const answer = Number(saved.answer);
     if (Number.isFinite(answer)) state.answer = answer;
     if (typeof saved.answerText === 'string' && saved.answerText.trim()) state.answerText = saved.answerText;
+    if (saved.answerComplex && typeof saved.answerComplex === 'object') {
+        const re = Number(saved.answerComplex.re);
+        const im = Number(saved.answerComplex.im);
+        if (Number.isFinite(re) && Number.isFinite(im)) state.answerComplex = { re, im };
+    }
+    if (Array.isArray(saved.answerMatrix)) state.answerMatrix = saved.answerMatrix;
 
     if (angleNames.includes(saved.angle)) state.angle = saved.angle;
     if (['FIX', 'SCI', 'NORM'].includes(saved.numberFormat)) state.numberFormat = saved.numberFormat;
@@ -2437,6 +2457,12 @@ function handleButton(action, value) {
     // OFF: the keypad sleeps until ON is pressed.
     if (state.off) {
         if (action === 'on') actionHandlers.on();
+        return;
+    }
+
+    if (action === 'reset') {
+        resetWorkState();
+        resetModifiers();
         return;
     }
 
