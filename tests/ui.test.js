@@ -79,6 +79,23 @@ test('main CALC asks for variable values', () => {
     assert.match(displayResult(), /3/);
 });
 
+test('main CALC prompts for two variables', () => {
+    calc.state.expression = 'X*Y';
+    calc.state.cursor = 3;
+    calc.handleButton('calc');
+    assert.match(displayExpr(), /CALC X\?/);
+
+    calc.handleButton(undefined, '2');
+    calc.handleButton('equals');
+    assert.match(displayExpr(), /CALC Y\?/);
+
+    calc.handleButton(undefined, '3');
+    calc.handleButton('equals');
+    assert.equal(calc.state.calcPending, null);
+    assert.equal(calc.state.answer, 6);
+    assert.match(displayResult(), /6/);
+});
+
 test('alpha + CALC evaluates without prompts', () => {
     calc.state.expression = 'X+1';
     calc.state.cursor = 3;
