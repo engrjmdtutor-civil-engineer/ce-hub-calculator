@@ -2,6 +2,7 @@ function snapshotState() {
     return {
         expression: state.expression,
         cursor: state.cursor,
+        selectionAnchor: state.selectionAnchor,
         justEvaluated: state.justEvaluated,
         variables: JSON.parse(JSON.stringify(state.variables)),
         memory: state.memory,
@@ -23,6 +24,7 @@ function applySnapshot(s) {
     if (!s) return;
     state.expression = s.expression;
     state.cursor = s.cursor;
+    state.selectionAnchor = s.selectionAnchor ?? null;
     state.justEvaluated = s.justEvaluated;
     state.variables = JSON.parse(JSON.stringify(s.variables));
     state.memory = s.memory;
@@ -64,11 +66,54 @@ function redoExpression() {
     applySnapshot(state.redoStack.pop());
 }
 
+function getSelectionRange() {
+    if (state.selectionAnchor === null || state.selectionAnchor === state.cursor) return null;
+    const a = Math.max(0, Math.min(state.selectionAnchor, state.expression.length));
+    const b = Math.max(0, Math.min(state.cursor, state.expression.length));
+    return a === b ? null : [Math.min(a, b), Math.max(a, b)];
+}
+
+function selectedText() {
+    const range = getSelectionRange();
+    return range ? state.expression.slice(range[0], range[1]) : '';
+}
+
+function selectAllExpression() {
+    if (!state.expression) return;
+    state.justEvaluated = false;
+    state.selectionAnchor = 0;
+    state.cursor = state.expression.length;
+    updateDisplay();
+}
+
+function deleteSelection() {
+    const range = getSelectionRange();
+    if (!range) return false;
+    pushUndo();
+    state.expression = state.expression.slice(0, range[0]) + state.expression.slice(range[1]);
+    state.cursor = range[0];
+    state.selectionAnchor = null;
+    state.justEvaluated = false;
+    state.menu = null;
+    updateDisplay();
+    return true;
+}
+
 function insertText(text, isOperator = false) {
     pushUndo();
     state.menu = null;
     state.engExponent = null;
     state.mathRequest++;
+
+    const range = getSelectionRange();
+    if (range) {
+        state.expression = state.expression.slice(0, range[0]) + text + state.expression.slice(range[1]);
+        state.cursor = range[0] + text.length;
+        state.selectionAnchor = null;
+        state.justEvaluated = false;
+        updateDisplay();
+        return;
+    }
 
     if (state.justEvaluated) {
         const hasValidLastResult =
@@ -79,6 +124,7 @@ function insertText(text, isOperator = false) {
             : text;
         state.justEvaluated = false;
         state.cursor = state.expression.length;
+        state.selectionAnchor = null;
     } else {
         const at = Math.max(0, Math.min(state.cursor, state.expression.length));
 
@@ -95,11 +141,172 @@ function insertText(text, isOperator = false) {
     updateDisplay();
 }
 
-function nudgeCaret(delta) {
+function setCaret(position, extend = false) {
     const base = state.justEvaluated ? state.expression.length : state.cursor;
-    state.cursor = Math.max(0, Math.min(state.expression.length, base + delta));
+    const next = Math.max(0, Math.min(state.expression.length, position));
+    if (extend) {
+        if (state.selectionAnchor === null) state.selectionAnchor = base;
+        state.cursor = next;
+        if (state.selectionAnchor === state.cursor) state.selectionAnchor = null;
+    } else {
+        state.cursor = next;
+        state.selectionAnchor = null;
+    }
     state.justEvaluated = false;
     updateDisplay();
+}
+
+function nudgeCaret(delta, extend = false) {
+    const range = getSelectionRange();
+    if (!extend && range) {
+        state.selectionAnchor = null;
+        state.cursor = delta < 0 ? range[0] : range[1];
+        state.justEvaluated = false;
+        updateDisplay();
+        return;
+    }
+    const base = state.justEvaluated ? state.expression.length : state.cursor;
+    setCaret(base + delta, extend);
+}
+
+function historyExpression(entry) {
+    return typeof entry === 'string' ? entry : (entry && entry.expression) || '';
+}
+
+function historyResultText(entry) {
+    return entry && typeof entry === 'object' ? (entry.result || '') : '';
+}
+
+function addHistoryEntry(expression, result = '') {
+    const expr = String(expression || '').trim();
+    if (!expr) return;
+    const text = String(result || '').trim();
+    const last = state.history[state.history.length - 1];
+    if (last && historyExpression(last) === expr) {
+        if (historyResultText(last) === text) return;
+        if (typeof last === 'string') state.history[state.history.length - 1] = { expression: expr, result: text };
+        else last.result = text;
+    } else {
+        state.history.push({ expression: expr, result: text });
+        if (state.history.length > 50) state.history.shift();
+    }
+    state.historyIndex = state.history.length;
+    renderHistoryPanel();
+    if (typeof saveWorkState === 'function') saveWorkState();
+}
+
+function recordHistoryResult(expression, result) {
+    addHistoryEntry(expression, result);
+}
+
+function renderHistoryPanel() {
+    const list = document.getElementById('history-list');
+    if (!list || typeof list.appendChild !== 'function') return;
+    list.textContent = '';
+
+    if (!state.history.length) {
+        const empty = document.createElement('p');
+        empty.className = 'history-empty';
+        empty.textContent = 'No calculations yet.';
+        list.appendChild(empty);
+        return;
+    }
+
+    state.history.slice().reverse().forEach((entry) => {
+        const expr = historyExpression(entry);
+        const result = historyResultText(entry);
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'history-item';
+        item.setAttribute('aria-label', 'Use ' + expr + (result ? ' equals ' + result : ''));
+
+        const exprLine = document.createElement('span');
+        exprLine.className = 'history-expr';
+        exprLine.textContent = expr;
+        item.appendChild(exprLine);
+
+        if (result) {
+            const resultLine = document.createElement('span');
+            resultLine.className = 'history-result';
+            resultLine.textContent = '= ' + result;
+            item.appendChild(resultLine);
+        }
+
+        item.addEventListener('click', () => {
+            state.expression = expr;
+            state.cursor = expr.length;
+            state.justEvaluated = false;
+            state.menu = null;
+            updateDisplay();
+            closeHistoryPanel();
+        });
+        list.appendChild(item);
+    });
+}
+
+function openHistoryPanel() {
+    const panel = document.getElementById('history-panel');
+    if (!panel) return;
+    if (typeof closeHelpPanel === 'function') closeHelpPanel();
+    renderHistoryPanel();
+    panel.hidden = false;
+    document.getElementById('history-toggle')?.setAttribute('aria-expanded', 'true');
+}
+
+function closeHistoryPanel() {
+    const panel = document.getElementById('history-panel');
+    if (!panel) return;
+    panel.hidden = true;
+    document.getElementById('history-toggle')?.setAttribute('aria-expanded', 'false');
+}
+
+function toggleHistoryPanel() {
+    const panel = document.getElementById('history-panel');
+    if (!panel) return;
+    if (panel.hidden === false) closeHistoryPanel();
+    else openHistoryPanel();
+}
+
+function openHelpPanel() {
+    const panel = document.getElementById('help-panel');
+    if (!panel) return;
+    if (typeof closeHistoryPanel === 'function') closeHistoryPanel();
+    panel.hidden = false;
+}
+
+function closeHelpPanel() {
+    const panel = document.getElementById('help-panel');
+    if (panel) panel.hidden = true;
+}
+
+function toggleHelpPanel() {
+    const panel = document.getElementById('help-panel');
+    if (!panel) return;
+    if (panel.hidden === false) closeHelpPanel();
+    else openHelpPanel();
+}
+
+function closeOpenPanel() {
+    const history = document.getElementById('history-panel');
+    const help = document.getElementById('help-panel');
+    let closed = false;
+    if (history && history.hidden === false) { closeHistoryPanel(); closed = true; }
+    if (help && help.hidden === false) { closeHelpPanel(); closed = true; }
+    return closed;
+}
+
+function isPanelOpen() {
+    return ['history-panel', 'help-panel'].some((id) => {
+        const panel = document.getElementById(id);
+        return panel && panel.hidden === false;
+    });
+}
+
+function clearHistory() {
+    state.history = [];
+    state.historyIndex = -1;
+    renderHistoryPanel();
+    if (typeof saveWorkState === 'function') saveWorkState();
 }
 
 // === MENUS (SET-UP style prompts drawn on the display) ===

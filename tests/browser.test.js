@@ -315,3 +315,75 @@ test('reset button clears expression', async (t) => {
   const expr = document.querySelector('#display-expr').textContent.trim();
   assert.match(expr, /All cleared/);
 });
+
+test('every key has an accessible name and focus styles are present', async (t) => {
+  if (skipIfNeeded(t)) return;
+  for (const key of document.querySelectorAll('.btn')) {
+    assert.ok(key.getAttribute('aria-label'), 'missing aria-label: ' + (key.dataset.action || key.dataset.value));
+  }
+  const css = fs.readFileSync(path.join(process.cwd(), 'style.css'), 'utf8');
+  assert.match(css, /:focus-visible/);
+});
+
+test('Enter on a focused button does not run equals as well', async (t) => {
+  if (skipIfNeeded(t)) return;
+  click('[data-action="reset"]');
+  const button = document.querySelector('[data-value="7"]');
+  button.focus();
+  const event = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  button.dispatchEvent(event);
+  assert.equal(window.eval('state.expression'), '');
+});
+
+test('history panel records results and recalls an expression', async (t) => {
+  if (skipIfNeeded(t)) return;
+  click('[data-action="reset"]');
+  click('[data-value="2"]');
+  click('[data-action="add"]');
+  click('[data-value="3"]');
+  click('[data-action="equals"]');
+  const history = window.eval('JSON.stringify(state.history)');
+  const entries = JSON.parse(history);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].expression, '2+3');
+  assert.equal(entries[0].result, '5');
+
+  click('#history-toggle');
+  assert.equal(document.getElementById('history-panel').hidden, false);
+  const item = document.querySelector('.history-item');
+  assert.ok(item);
+  click('#history-clear');
+  assert.equal(window.eval('state.history.length'), 0);
+  click('#history-toggle');
+  assert.equal(document.getElementById('history-panel').hidden, true);
+});
+
+test('question mark opens quick help and Escape closes it', async (t) => {
+  if (skipIfNeeded(t)) return;
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: '?', bubbles: true }));
+  assert.equal(document.getElementById('help-panel').hidden, false);
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(document.getElementById('help-panel').hidden, true);
+});
+
+test('selection can be copied and replaced', async (t) => {
+  if (skipIfNeeded(t)) return;
+  click('[data-action="reset"]');
+  window.eval("state.expression='12+34'; state.cursor=5; state.justEvaluated=false;");
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true }));
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true }));
+  assert.equal(window.eval('selectedText()'), '34');
+  click('[data-value="9"]');
+  assert.equal(window.eval('state.expression'), '12+9');
+});
+
+test('error keeps the expression for editing', async (t) => {
+  if (skipIfNeeded(t)) return;
+  click('[data-action="reset"]');
+  window.eval("state.expression='1/0'; state.cursor=3; state.justEvaluated=false;");
+  click('[data-action="equals"]');
+  assert.equal(window.eval('state.expression'), '1/0');
+  assert.equal(window.eval('state.justEvaluated'), false);
+  assert.match(document.querySelector('#display-expr').textContent, /1\/0/);
+  assert.match(document.querySelector('#display-result').textContent, /divide by zero/);
+});

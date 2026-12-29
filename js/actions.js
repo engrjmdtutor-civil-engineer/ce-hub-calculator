@@ -3,6 +3,7 @@ const actionHandlers = {
         state.off = false;
         state.mathRequest++;
         state.expression = '';
+        state.selectionAnchor = null;
         state.lastResultText = '';
         state.justEvaluated = false;
         state.answer = 0;
@@ -18,6 +19,7 @@ const actionHandlers = {
     ac: () => {
         state.mathRequest++;
         state.expression = '';
+        state.selectionAnchor = null;
         state.lastResultText = '';
         state.justEvaluated = false;
         state.cursor = 0;
@@ -27,7 +29,9 @@ const actionHandlers = {
         updateDisplay();
     },
     del: () => {
+        if (deleteSelection()) return;
         pushUndo();
+        state.selectionAnchor = null;
         if (state.justEvaluated) {
             state.expression = state.expression.slice(0, -1);
             state.cursor = state.expression.length;
@@ -43,14 +47,16 @@ const actionHandlers = {
     'replay-up': () => {
         if (!state.history.length) return;
         state.historyIndex = Math.max(0, state.historyIndex - 1);
-        state.expression = state.history[state.historyIndex];
+        state.expression = historyExpression(state.history[state.historyIndex]);
+        state.cursor = state.expression.length;
         state.justEvaluated = false;
         updateDisplay();
     },
     'replay-down': () => {
         if (!state.history.length) return;
         state.historyIndex = Math.min(state.history.length - 1, state.historyIndex + 1);
-        state.expression = state.history[state.historyIndex];
+        state.expression = historyExpression(state.history[state.historyIndex]);
+        state.cursor = state.expression.length;
         state.justEvaluated = false;
         updateDisplay();
     },

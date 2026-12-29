@@ -44,6 +44,7 @@ const state = {
     history: [],
     historyIndex: -1,
     cursor: 0,
+    selectionAnchor: null,
     menu: null,
     engExponent: null,
     storePending: false,
@@ -111,6 +112,8 @@ function updateIndicators() {
     document.querySelectorAll('.button3').forEach((btn) => {
         btn.classList.toggle('active-shift', state.shift && btn.dataset.action === 'shift');
         btn.classList.toggle('active-alpha', state.alpha && btn.dataset.action === 'alpha');
+        if (btn.dataset.action === 'shift') btn.setAttribute('aria-pressed', String(state.shift));
+        if (btn.dataset.action === 'alpha') btn.setAttribute('aria-pressed', String(state.alpha));
     });
 }
 

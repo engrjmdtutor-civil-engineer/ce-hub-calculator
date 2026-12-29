@@ -99,6 +99,7 @@ body {
 }
 
 main {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -145,6 +146,8 @@ main {
     padding: 0 4px;
 }
 
+.heading-actions { display: flex; align-items: center; gap: 8px; }
+
 .brand { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--brand-color); letter-spacing: 1px; }
 .model { font-size: 0.74rem; font-weight: 700; color: var(--subtext-color); letter-spacing: 0.7px; }
 
@@ -163,6 +166,76 @@ main {
 
 .theme-btn:hover { background: rgba(255, 255, 255, 0.24); color: var(--brand-color); }
 .icon-settings::before { content: "⚙"; font-size: 14px; }
+
+[hidden] { display: none !important; }
+
+.overlay-panel {
+    position: absolute;
+    top: 92px;
+    left: 14px;
+    right: 14px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: calc(100% - 112px);
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    background: #1c2124;
+    color: var(--text-white);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62);
+}
+
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.panel-head h2 { font-size: 1rem; font-weight: 700; letter-spacing: 0.4px; }
+.panel-close {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.panel-close:hover { background: rgba(255, 255, 255, 0.22); }
+.history-list { display: flex; flex-direction: column; gap: 6px; overflow: auto; max-height: min(360px, 52vh); }
+.history-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.history-item:hover { background: rgba(255, 255, 255, 0.16); }
+.history-expr { font-size: 0.84rem; color: #d7dde3; overflow-wrap: anywhere; }
+.history-result { font-size: 0.95rem; font-weight: 700; color: #9fe0ae; overflow-wrap: anywhere; }
+.history-empty { font-size: 0.9rem; color: #c2c9d0; padding: 8px 0; }
+.panel-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.panel-hint { font-size: 0.75rem; color: #c2c9d0; }
+.panel-action {
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font: inherit;
+    font-size: 0.84rem;
+    cursor: pointer;
+}
+.panel-action:hover { background: rgba(255, 255, 255, 0.2); }
+.help-body p { margin-bottom: 9px; font-size: 0.88rem; line-height: 1.45; color: #e6ebef; }
+.help-body p:last-child { margin-bottom: 0; }
+.help-body strong { color: #fff; }
 
 .displayarea { width: 100%; margin-bottom: 10px; flex-shrink: 0; }
 
@@ -189,14 +262,14 @@ main {
 }
 
 .status-indicators { display: flex; gap: 8px; }
-.indicator { opacity: 0.25; }
+.indicator { opacity: 0.55; }
 .base-label { right: 3px; color: var(--base-color); font-style: italic; }
 .indicator.mode { font-weight: 700; }
-.indicator.cmplx { font-weight: 700; opacity: 0.35; }
+.indicator.cmplx { font-weight: 700; opacity: 0.55; }
 .indicator.cmplx.active { opacity: 1; color: var(--accent); }
-.indicator.stat { font-weight: 700; opacity: 0.35; }
+.indicator.stat { font-weight: 700; opacity: 0.55; }
 .indicator.stat.active { opacity: 1; color: var(--accent); }
-.indicator.base { font-weight: 700; opacity: 0.35; }
+.indicator.base { font-weight: 700; opacity: 0.55; }
 .indicator.base.active { opacity: 1; color: var(--accent); }
 .indicator.active { opacity: 1; font-weight: 700; }
 
@@ -227,6 +300,13 @@ main {
 
 /* answers sit at the lower right; menu options stay at the left */
 .display-line.result:not(.plain) { text-align: right; padding-right: 5px; }
+
+.expr-selection {
+    background: #1e7a4a;
+    color: #fff;
+    border-radius: 2px;
+    padding: 0 1px;
+}
 
 .display-line .katex { font-size: 1em; color: inherit; }
 .display-line .katex-display { margin: 0; }
@@ -276,10 +356,11 @@ main {
 }
 
 .buttonarea1 { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; width: 100%; margin-bottom: 14px; flex: 1; }
-.top-utility-row, .side-pair-row { display: grid; grid-template-columns: 0.95fr 1fr 1.35fr; gap: 8px; }
+.top-utility-row, .side-pair-row { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px; }
 .top-utility-row { align-items: center; }
-.side-pair-row { align-items: end; grid-template-columns: 1fr 1fr 1fr 1fr; }
-.mod-group, .sys-group { display: flex; gap: 6px; }
+.side-pair-row { align-items: end; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mod-group, .sys-group { display: flex; gap: 6px; min-width: 0; }
+.mod-group .button3, .sys-group .button3 { padding-left: 1px; padding-right: 1px; }
 .side-col { display: flex; flex-direction: column; gap: 8px; }
 .side-lower { justify-content: flex-end; }
 
@@ -328,6 +409,7 @@ main {
 
 .btn {
     position: relative;
+    min-width: 0;
     border: 0;
     cursor: pointer;
     font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -342,6 +424,11 @@ main {
 
 .btn:hover { filter: brightness(1.06); }
 .btn:active { transform: translateY(2px); }
+.btn:focus-visible, .dpad-btn:focus-visible, .theme-btn:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+    z-index: 2;
+}
 .btn .main-label { font-size: 0.95rem; white-space: nowrap; line-height: 1.15; }
 .btn .main-label.italic, .btn .italic { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
 .btn sup, .btn sub { font-size: 68%; line-height: 0; }
@@ -422,15 +509,72 @@ main {
 }
 [data-action="equals"]:active { box-shadow: 0 1px 0 var(--btn-exe-edge); }
 
-/* Mobile: larger touch targets and simpler layout */
+/* Mobile: use the real screen width, larger touch targets, and scroll if needed */
 @media (max-width: 640px) {
-    .buttonarea2 { gap: 12px 6px; }
+    html, body {
+        height: auto;
+        min-height: 100%;
+        overflow: auto;
+    }
+
+    body {
+        position: relative;
+        inset: auto;
+        min-height: 100dvh;
+        align-items: flex-start;
+        padding: 8px;
+    }
+
+    main {
+        width: 100%;
+        max-width: 440px;
+        height: auto;
+        padding: 12px 12px 16px;
+        transform: none;
+    }
+
+    .heading { margin-bottom: 8px; }
+    .displayarea { margin-bottom: 8px; }
+    .buttonarea1 { gap: 10px; margin-bottom: 12px; }
+    .top-utility-row { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.35fr); gap: 6px; }
+    .side-pair-row { gap: 6px; }
+    .sci-grid-6 { gap: 8px 6px; }
+    .buttonarea2 { gap: 10px 6px; }
     .btn { min-height: 46px; }
-    .button1, .button2, .button3 { height: auto; min-height: 44px; }
+    .button1, .button2, .button3 { height: auto; min-height: 46px; }
+    .apps-frame .btn { height: 32px; min-height: 32px; }
     .btn .main-label { font-size: 1rem; }
     .button3 .main-label { font-size: 0.86rem; }
+    .sys-group { gap: 4px; }
+    .sys-group .button3 .main-label { font-size: 0.78rem; }
     .button2 .main-label { font-size: 1.2rem; }
-    .top-utility-row { flex-wrap: wrap; gap: 8px; }
+    .mod-label { font-size: 10px; }
     .display-line.expression { font-size: 1rem; }
     .display-line.result { font-size: 1.2rem; }
+}
+
+@media (max-width: 360px) {
+    .top-utility-row { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px; }
+    .mod-group, .sys-group { gap: 4px; }
+    #replay.dpad { grid-template-columns: 28px 28px 28px; grid-template-rows: 28px 28px 28px; gap: 2px; }
+    .dpad-btn { width: 28px; height: 28px; font-size: 0.68rem; }
+    .button3 .main-label { font-size: 0.76rem; }
+    .sys-group .button3 .main-label { font-size: 0.68rem; }
+    .side-pair-row { gap: 4px; }
+    .sci-grid-6 { gap: 8px 4px; }
+    .buttonarea2 { gap: 10px 4px; }
+    .mod-label { font-size: 9px; }
+    .sys-group .mod-label { max-width: calc(100% - 2px); }
+    .sys-group .shift-label { left: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    #casiotext { display: none; }
+    .btn:active, .dpad-btn:active { transform: none; }
 }
