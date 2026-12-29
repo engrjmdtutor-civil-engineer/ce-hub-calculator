@@ -1167,6 +1167,9 @@ function saveWorkState() {
             memory: state.memory,
             answer: state.answer,
             answerText: state.answerText,
+            lastResultText: state.lastResultText,
+            expression: state.expression,
+            cursor: state.cursor,
             angle: state.angle,
             numberFormat: state.numberFormat,
             normMode: state.normMode,
@@ -1179,8 +1182,42 @@ function saveWorkState() {
             statType: state.statType,
             statFreq: state.statFreq,
             statData: state.statData,
+            statRow: state.statRow,
+            statCol: state.statCol,
         }));
     } catch (_) {}
+}
+
+function resetWorkState() {
+    try { localStorage.removeItem(WORK_KEY); } catch (_) {}
+    state.variables = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0 };
+    state.memory = 0;
+    state.answer = 0;
+    state.answerText = null;
+    state.lastResultText = '';
+    state.expression = '';
+    state.cursor = 0;
+    state.angle = 'DEG';
+    state.numberFormat = 'NORM';
+    state.normMode = 1;
+    state.fixDigits = 2;
+    state.sciDigits = 2;
+    state.insertMode = false;
+    state.mode = 'COMP';
+    state.base = 'DEC';
+    state.complexFormat = 'rect';
+    state.statType = '1-VAR';
+    state.statFreq = false;
+    state.statData = [];
+    state.statRow = 0;
+    state.statCol = 0;
+    state.statEditor = false;
+    state.menu = null;
+    state.history = [];
+    state.historyIndex = -1;
+    updateIndicators();
+    updateDisplay();
+    showSetting('All cleared');
 }
 
 function loadWorkState() {
@@ -1214,6 +1251,11 @@ function loadWorkState() {
     if (typeof saved.statType === 'string') state.statType = saved.statType;
     if (typeof saved.statFreq === 'boolean') state.statFreq = saved.statFreq;
     if (Array.isArray(saved.statData)) state.statData = saved.statData;
+    if (typeof saved.lastResultText === 'string') state.lastResultText = saved.lastResultText;
+    if (typeof saved.expression === 'string') state.expression = saved.expression;
+    if (Number.isInteger(saved.cursor) && saved.cursor >= 0) state.cursor = Math.min(saved.cursor, state.expression.length);
+    if (Number.isInteger(saved.statRow) && saved.statRow >= 0) state.statRow = saved.statRow;
+    if (Number.isInteger(saved.statCol) && saved.statCol >= 0) state.statCol = saved.statCol;
 }
 
 function showSetting(text) {
@@ -2480,6 +2522,12 @@ function handleButton(action, value) {
         return;
     }
 
+    if (state.alpha && action === 'ac') {
+        resetWorkState();
+        resetModifiers();
+        return;
+    }
+
     if (state.shift && action === 'calc') {
         evaluate();
         resetModifiers();
@@ -2614,6 +2662,10 @@ document.addEventListener('keydown', (e) => {
     const { key } = e;
     if ((key >= '0' && key <= '9') || key === '.') return handleButton(undefined, key);
     if (key === '[' || key === ']' || key === ',') return insertText(key);
+    if (key === 'ArrowUp') { handleButton('replay-up'); return; }
+    if (key === 'ArrowDown') { handleButton('replay-down'); return; }
+    if (key === 'ArrowLeft') { handleButton('replay-left'); return; }
+    if (key === 'ArrowRight') { handleButton('replay-right'); return; }
     if (key in keyMap) {
         if (key === '/' || key === 'Enter' || key === '=') e.preventDefault();
         handleButton(keyMap[key]);
