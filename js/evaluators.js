@@ -330,6 +330,77 @@ function handleSolve() {
     updateDisplay(`${raw}\nX= ${text}`);
 }
 
+function startCalc() {
+    const expr = state.expression.trim();
+    if (!expr) { showSetting('CALC: enter expression'); return; }
+
+    const variables = [...new Set(expr.match(/[A-FLXY](?![\w(])/g) || [])];
+    if (!variables.length) { evaluate(); return; }
+
+    state.calcPending = { variables, index: 0, values: {} };
+    state.calcInput = '';
+    updateDisplay(`CALC ${variables[0]}?`, true);
+}
+
+function handleCalcInput(action, value) {
+    const pending = state.calcPending;
+    if (!pending) return;
+    const name = pending.variables[pending.index];
+    const show = () => updateDisplay(`CALC ${name}? ${state.calcInput}`, true);
+
+    if (action === 'ac') {
+        state.calcPending = null;
+        state.calcInput = '';
+        updateDisplay();
+        return;
+    }
+
+    if (action === 'del') {
+        state.calcInput = state.calcInput.slice(0, -1);
+        show();
+        return;
+    }
+
+    if (action === 'sub') {
+        state.calcInput = state.calcInput.startsWith('-')
+            ? state.calcInput.slice(1)
+            : '-' + state.calcInput;
+        show();
+        return;
+    }
+
+    if (value !== undefined && /^[0-9.]$/.test(value)) {
+        if (value === '.' && state.calcInput.includes('.')) return;
+        state.calcInput += value;
+        show();
+        return;
+    }
+
+    if (action !== 'equals') return;
+
+    const number = Number(state.calcInput);
+    if (state.calcInput === '' || !Number.isFinite(number)) {
+        updateDisplay(`CALC ${name}? value?`, true);
+        return;
+    }
+
+    pending.values[name] = number;
+    pending.index++;
+    state.calcInput = '';
+
+    if (pending.index < pending.variables.length) {
+        updateDisplay(`CALC ${pending.variables[pending.index]}?`, true);
+        return;
+    }
+
+    const expr = state.expression;
+    state.calcPending = null;
+    for (const [key, val] of Object.entries(pending.values)) state.variables[key] = val;
+    saveWorkState();
+    state.expression = expr;
+    evaluate();
+}
+
 function evaluate() {
     if (!state.expression.trim()) return;
 

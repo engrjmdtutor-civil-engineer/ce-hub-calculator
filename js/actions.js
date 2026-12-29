@@ -57,7 +57,7 @@ const actionHandlers = {
     'replay-left': () => nudgeCaret(-1),
     'replay-right': () => nudgeCaret(1),
     equals: evaluate,
-    calc: evaluate,
+    calc: startCalc,
     add: () => insertText('+', true),
     sub: () => insertText('−', true),
     mul: () => insertText(state.shift ? 'P(' : '×', !state.shift),
@@ -211,6 +211,12 @@ function handleButton(action, value) {
 
     if (action === 'help') {
         showSetting('Help: MODE opens modes, Apps opens tools, Shift+MODE setup, Alpha+AC reset, Ctrl+Z undo');
+        resetModifiers();
+        return;
+    }
+
+    if (state.calcPending) {
+        handleCalcInput(action, value);
         resetModifiers();
         return;
     }

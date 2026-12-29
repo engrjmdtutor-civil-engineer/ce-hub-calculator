@@ -51,6 +51,32 @@ test('STAT editor navigation moves selection', () => {
     assert.equal(calc.state.statRow, 1);
 });
 
+test('main CALC asks for variable values', () => {
+    calc.state.expression = 'X+1';
+    calc.state.cursor = 3;
+    calc.handleButton('calc');
+    assert.ok(calc.state.calcPending);
+    assert.match(displayExpr(), /CALC X\?/);
+
+    calc.handleButton(undefined, '2');
+    calc.handleButton('equals');
+    assert.equal(calc.state.calcPending, null);
+    assert.equal(calc.state.answer, 3);
+    assert.match(displayResult(), /3/);
+});
+
+test('alpha + CALC evaluates without prompts', () => {
+    calc.state.expression = 'X+1';
+    calc.state.cursor = 3;
+    calc.state.variables.X = 4;
+
+    calc.handleButton('alpha');
+    calc.handleButton('calc');
+    assert.equal(calc.state.calcPending, null);
+    assert.equal(calc.state.answer, 5);
+    assert.match(displayResult(), /5/);
+});
+
 test('shift + (-) inserts angle only in CPLX mode', () => {
     calc.state.mode = 'COMP';
     calc.handleButton('shift');

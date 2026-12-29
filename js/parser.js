@@ -164,7 +164,7 @@ function evaluateSafe(rawExpr) {
             const name = consume().value;
             const isCall = peek()?.type === 'op' && peek().value === '(';
             const constants = {
-                pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory, ...state.variables,
+                pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory, M: state.memory, ...state.variables,
             };
 
             // A name with "(" after it is a function call, even when a variable
