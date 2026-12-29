@@ -116,6 +116,71 @@ test('visible key labels match the F-789SGA image', async (t) => {
   }
 });
 
+function pageState() {
+  return window.eval(`({
+    expression: state.expression,
+    menu: state.menu && state.menu.title,
+    angle: state.angle,
+    memory: state.memory,
+    off: state.off,
+    insertMode: state.insertMode,
+    storePending: state.storePending,
+    display: document.getElementById('display-expr').textContent + '|' + document.getElementById('display-result').textContent,
+  })`);
+}
+
+const shiftSeeds = {
+  calc: 'X^2-4',
+  fraction: '11/3',
+  sd: '11/3',
+  dms: '12.5',
+  sqrt: '9',
+  power: '2',
+  square: '2',
+  log: '100',
+  ln: '1',
+  sin: '30',
+  cos: '60',
+  tan: '45',
+  reciprocal: '2',
+  integral: 'X',
+  ans: '5',
+  exp: '1',
+  eng: '1234',
+  mplus: '5',
+  rcl: '5',
+};
+
+test('every Shift label has its own working handler', async (t) => {
+  if (skipIfNeeded(t)) return;
+  const keys = [...document.querySelectorAll('.btn')].filter((b) => b.querySelector('.shift-label'));
+  assert.ok(keys.length > 0, 'no Shift keys found');
+
+  for (const key of keys) {
+    const action = key.dataset.action || key.dataset.value;
+    const seed = shiftSeeds[action] || '1234';
+    const extra = action === 'eng' ? 'state.engExponent = 3;' : '';
+
+    click('[data-action="on"]');
+    click('[data-action="reset"]');
+    window.eval(`state.expression = ${JSON.stringify(seed)}; state.cursor = state.expression.length; state.justEvaluated = false; ${extra}`);
+    click(key.dataset.action ? `[data-action="${key.dataset.action}"]` : `[data-value="${key.dataset.value}"]`);
+    const main = pageState();
+
+    click('[data-action="on"]');
+    click('[data-action="reset"]');
+    window.eval(`state.expression = ${JSON.stringify(seed)}; state.cursor = state.expression.length; state.justEvaluated = false; ${extra}`);
+    click('[data-action="shift"]');
+    click(key.dataset.action ? `[data-action="${key.dataset.action}"]` : `[data-value="${key.dataset.value}"]`);
+    const shifted = pageState();
+
+    assert.notDeepEqual(shifted, main, `Shift label ${key.querySelector('.shift-label').textContent} on ${action}`);
+  }
+
+  click('[data-action="on"]');
+  click('[data-action="reset"]');
+});
+
 test('Shift+F↔D toggles mixed and improper fractions in the page', async (t) => {
   if (skipIfNeeded(t)) return;
   click('[data-action="reset"]');
