@@ -103,9 +103,35 @@ function startConversion() {
     openPagedMenu('CONVT', items);
 }
 
+const constantValues = [
+    { label: 'c', value: 299792458 },
+    { label: 'g', value: 9.80665 },
+    { label: 'h', value: 6.62607015e-34 },
+    { label: 'NA', value: 6.02214076e23 },
+    { label: 'e', value: 1.602176634e-19 },
+    { label: 'me', value: 9.1093837015e-31 },
+    { label: 'mp', value: 1.67262192369e-27 },
+    { label: 'k', value: 1.380649e-23 },
+    { label: 'R', value: 8.314462618 },
+    { label: 'G', value: 6.6743e-11 },
+    { label: 'atm', value: 101325 },
+    { label: 'π', value: Math.PI },
+];
+
+function openConstantMenu() {
+    const items = constantValues.map((entry) => ({
+        label: `${entry.label}=${formatResult(entry.value)}`,
+        run: () => {
+            insertText(formatResult(entry.value), true);
+            showSetting(`${entry.label} = ${formatResult(entry.value)}`);
+        },
+    }));
+    openPagedMenu('C-VALUE', items);
+}
+
 function openAppsMenu() {
     const insert = (text) => () => insertText(text, true);
-    const evaluateItem = { label: 'Solve', run: () => evaluate() };
+    const evaluateItem = { label: 'Solve', run: () => handleSolve() };
 
     let items = [];
     switch (state.mode) {

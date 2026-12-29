@@ -302,13 +302,19 @@ function handleButton(action, value) {
     }
 
     if (state.shift && action === 'calc') {
-        evaluate();
+        handleSolve();
         resetModifiers();
         return;
     }
 
     if (state.alpha && action === 'calc') {
         evaluate();
+        resetModifiers();
+        return;
+    }
+
+    if (state.shift && action === 'convt') {
+        openConstantMenu();
         resetModifiers();
         return;
     }

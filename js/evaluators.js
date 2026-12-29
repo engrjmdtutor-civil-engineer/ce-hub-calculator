@@ -289,6 +289,47 @@ function handleQuotRem() {
     return true;
 }
 
+function handleSolve() {
+    const raw = state.expression.trim();
+    if (!raw) { showSetting('Solve: enter an equation'); return; }
+    if (!/[Xx]/.test(raw)) { showSetting('Solve: use X'); return; }
+
+    const sides = raw.split('=');
+    const expr = sides.length === 2 ? `(${sides[0]})-(${sides[1]})` : raw;
+    let x = 1;
+    let done = false;
+
+    for (let i = 0; i < 100; i++) {
+        const f = evalWithX(expr, x);
+        if (!Number.isFinite(f)) break;
+        if (Math.abs(f) < 1e-10) { done = true; break; }
+        const h = 1e-6 * Math.max(1, Math.abs(x));
+        const d = (evalWithX(expr, x + h) - evalWithX(expr, x - h)) / (2 * h);
+        if (!Number.isFinite(d) || Math.abs(d) < 1e-12) break;
+        const next = x - f / d;
+        if (!Number.isFinite(next)) break;
+        if (Math.abs(next - x) < 1e-10) { x = next; done = true; break; }
+        x = next;
+    }
+
+    const f = evalWithX(expr, x);
+    if (!done || !Number.isFinite(f) || Math.abs(f) > 1e-6) {
+        showSetting('Solve: no solution');
+        return;
+    }
+
+    const text = formatResult(x);
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = x;
+    state.answerText = null;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${raw}\nX= ${text}`);
+}
+
 function evaluate() {
     if (!state.expression.trim()) return;
 
