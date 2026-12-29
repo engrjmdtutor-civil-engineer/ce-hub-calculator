@@ -125,6 +125,7 @@ function pageState() {
     off: state.off,
     insertMode: state.insertMode,
     storePending: state.storePending,
+    answer: state.answer,
     display: document.getElementById('display-expr').textContent + '|' + document.getElementById('display-result').textContent,
   })`);
 }
@@ -189,6 +190,53 @@ test('each Shift label produces its expected result', async (t) => {
     if (item.expect.insertMode !== undefined) assert.equal(state.insertMode, item.expect.insertMode, item.label);
     if (item.expect.storePending !== undefined) assert.equal(state.storePending, item.expect.storePending, item.label);
     if (item.expect.angle !== undefined) assert.equal(state.angle, item.expect.angle, item.label);
+    if (item.expect.displayIncludes) assert.match(state.display, new RegExp(item.expect.displayIncludes), item.label);
+  }
+
+  click('[data-action="on"]');
+  click('[data-action="reset"]');
+});
+
+const alphaCases = [
+  { selector: '[data-action="calc"]', label: '=', setup: "state.expression='2+3'; state.cursor=3;", expect: { answer: 5 } },
+  { selector: '[data-action="eng"]', label: 'i', expect: { expression: 'i' } },
+  { selector: '[data-action="log"]', label: 'log□', expect: { expression: 'logb(' } },
+  { selector: '[data-action="ln"]', label: '◀Blk', expect: { displayIncludes: '◀Blk' } },
+  { selector: '[data-action="negate"]', label: 'A', expect: { expression: 'A' } },
+  { selector: '[data-action="dms"]', label: 'B', expect: { expression: 'B' } },
+  { selector: '[data-action="hyp"]', label: 'C', expect: { expression: 'C' } },
+  { selector: '[data-action="sin"]', label: 'D', expect: { expression: 'D' } },
+  { selector: '[data-action="cos"]', label: 'E', expect: { expression: 'E' } },
+  { selector: '[data-action="tan"]', label: 'F', expect: { expression: 'F' } },
+  { selector: '[data-action="rparen"]', label: 'X', expect: { expression: 'X' } },
+  { selector: '[data-action="sd"]', label: 'Y', expect: { expression: 'Y' } },
+  { selector: '[data-action="mplus"]', label: 'M', expect: { expression: 'M' } },
+  { selector: '[data-value="."]', label: 'i-Rand', expect: { expression: 'iRand(' } },
+  { selector: '[data-action="exp"]', label: 'e', expect: { expression: 'e' } },
+  { selector: '[data-action="reciprocal"]', label: ':', expect: { expression: ':' } },
+  { selector: '[data-action="integral"]', label: 'L', expect: { expression: 'L' } },
+];
+
+test('each Alpha label produces its expected result', async (t) => {
+  if (skipIfNeeded(t)) return;
+  const keys = [...document.querySelectorAll('.btn')].filter((b) => b.querySelector('.alpha-label'));
+  assert.equal(alphaCases.length, keys.length, 'Alpha table does not cover every Alpha key');
+
+  for (const item of alphaCases) {
+    click('[data-action="on"]');
+    click('[data-action="reset"]');
+    if (item.setup) window.eval(item.setup);
+
+    const key = document.querySelector(item.selector);
+    assert.ok(key, 'missing key ' + item.selector);
+    assert.equal(key.querySelector('.alpha-label').textContent.replace(/\s+/g, ' ').trim(), item.label, item.selector);
+
+    click('[data-action="alpha"]');
+    click(item.selector);
+    const state = pageState();
+
+    if (item.expect.expression !== undefined) assert.equal(state.expression, item.expect.expression, item.label);
+    if (item.expect.answer !== undefined) assert.equal(state.answer, item.expect.answer, item.label);
     if (item.expect.displayIncludes) assert.match(state.display, new RegExp(item.expect.displayIncludes), item.label);
   }
 
