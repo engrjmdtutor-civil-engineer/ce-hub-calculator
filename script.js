@@ -25,9 +25,13 @@ const state = {
     expression: '',
     lastResultText: '',
     justEvaluated: false,
+    undoStack: [],
+    redoStack: [],
     answer: 0,
     // Text of a complex or matrix answer. Null when the answer is a real number.
     answerText: null,
+    answerComplex: null,
+    answerMatrix: null,
     memory: 0,
     shift: false,
     alpha: false,
@@ -978,6 +982,8 @@ function evaluate() {
 
         state.answer = result;
         state.answerText = null;
+        state.answerComplex = null;
+        state.answerMatrix = null;
         state.lastResultText = formatted;
         state.justEvaluated = true;
         state.cursor = state.expression.length;
@@ -1044,6 +1050,8 @@ function evaluateWithMathJs(source) {
 
                 state.answer = value.re; // keep a real for Ans fallback
                 state.answerText = text;
+                state.answerComplex = { re: value.re, im: value.im };
+                state.answerMatrix = null;
                 state.lastResultText = text;
                 state.complexOutputOverride = null;
 
@@ -1060,10 +1068,14 @@ function evaluateWithMathJs(source) {
             if (numeric) {
                 state.answer = value;
                 state.answerText = null;
+                state.answerComplex = null;
+                state.answerMatrix = null;
                 state.lastResultText = formatResult(value);
             } else {
                 // Matrix: keep its text, so Ans can give it back.
                 state.answerText = result.text;
+                state.answerMatrix = result.grid || null;
+                state.answerComplex = null;
                 state.lastResultText = result.text;
             }
 
@@ -1081,7 +1093,74 @@ function evaluateWithMathJs(source) {
         });
 }
 
+function snapshotState() {
+    return {
+        expression: state.expression,
+        cursor: state.cursor,
+        justEvaluated: state.justEvaluated,
+        variables: JSON.parse(JSON.stringify(state.variables)),
+        memory: state.memory,
+        answer: state.answer,
+        answerText: state.answerText,
+        answerComplex: state.answerComplex ? { re: state.answerComplex.re, im: state.answerComplex.im } : null,
+        answerMatrix: state.answerMatrix ? state.answerMatrix.map((r) => r.slice()) : null,
+        statType: state.statType,
+        statFreq: state.statFreq,
+        statData: JSON.parse(JSON.stringify(state.statData)),
+        statRow: state.statRow,
+        statCol: state.statCol,
+        statEditing: state.statEditing,
+        statTail: state.statTail,
+    };
+}
+
+function applySnapshot(s) {
+    if (!s) return;
+    state.expression = s.expression;
+    state.cursor = s.cursor;
+    state.justEvaluated = s.justEvaluated;
+    state.variables = JSON.parse(JSON.stringify(s.variables));
+    state.memory = s.memory;
+    state.answer = s.answer;
+    state.answerText = s.answerText;
+    state.answerComplex = s.answerComplex ? { re: s.answerComplex.re, im: s.answerComplex.im } : null;
+    state.answerMatrix = s.answerMatrix ? s.answerMatrix.map((r) => r.slice()) : null;
+    state.statType = s.statType;
+    state.statFreq = s.statFreq;
+    state.statData = JSON.parse(JSON.stringify(s.statData));
+    state.statRow = s.statRow;
+    state.statCol = s.statCol;
+    state.statEditing = s.statEditing;
+    state.statTail = s.statTail;
+    updateIndicators();
+    if (state.statEditor) renderStatEditor();
+    else updateDisplay();
+}
+
+function pushUndo() {
+    const stack = state.undoStack;
+    const snap = snapshotState();
+    const last = stack.length ? stack[stack.length - 1] : null;
+    if (!last || JSON.stringify(last) !== JSON.stringify(snap)) {
+        stack.push(snap);
+    }
+    state.redoStack = [];
+}
+
+function undoExpression() {
+    if (!state.undoStack.length) return;
+    state.redoStack.push(snapshotState());
+    applySnapshot(state.undoStack.pop());
+}
+
+function redoExpression() {
+    if (!state.redoStack.length) return;
+    state.undoStack.push(snapshotState());
+    applySnapshot(state.redoStack.pop());
+}
+
 function insertText(text, isOperator = false) {
+    pushUndo();
     state.menu = null;
     state.engExponent = null;
     state.mathRequest++;
@@ -1167,6 +1246,11 @@ function saveWorkState() {
             memory: state.memory,
             answer: state.answer,
             answerText: state.answerText,
+            answerComplex: state.answerComplex,
+            answerMatrix: state.answerMatrix,
+            lastResultText: state.lastResultText,
+            expression: state.expression,
+            cursor: state.cursor,
             angle: state.angle,
             numberFormat: state.numberFormat,
             normMode: state.normMode,
@@ -1179,8 +1263,46 @@ function saveWorkState() {
             statType: state.statType,
             statFreq: state.statFreq,
             statData: state.statData,
+            statRow: state.statRow,
+            statCol: state.statCol,
         }));
     } catch (_) {}
+}
+
+function resetWorkState() {
+    try { localStorage.removeItem(WORK_KEY); } catch (_) {}
+    state.variables = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0 };
+    state.memory = 0;
+    state.answer = 0;
+    state.answerText = null;
+    state.answerComplex = null;
+    state.answerMatrix = null;
+    state.lastResultText = '';
+    state.expression = '';
+    state.cursor = 0;
+    state.angle = 'DEG';
+    state.numberFormat = 'NORM';
+    state.normMode = 1;
+    state.fixDigits = 2;
+    state.sciDigits = 2;
+    state.insertMode = false;
+    state.mode = 'COMP';
+    state.base = 'DEC';
+    state.complexFormat = 'rect';
+    state.statType = '1-VAR';
+    state.statFreq = false;
+    state.statData = [];
+    state.statRow = 0;
+    state.statCol = 0;
+    state.statEditor = false;
+    state.menu = null;
+    state.undoStack = [];
+    state.redoStack = [];
+    state.history = [];
+    state.historyIndex = -1;
+    updateIndicators();
+    updateDisplay();
+    showSetting('All cleared');
 }
 
 function loadWorkState() {
@@ -1201,6 +1323,12 @@ function loadWorkState() {
     const answer = Number(saved.answer);
     if (Number.isFinite(answer)) state.answer = answer;
     if (typeof saved.answerText === 'string' && saved.answerText.trim()) state.answerText = saved.answerText;
+    if (saved.answerComplex && typeof saved.answerComplex === 'object') {
+        const re = Number(saved.answerComplex.re);
+        const im = Number(saved.answerComplex.im);
+        if (Number.isFinite(re) && Number.isFinite(im)) state.answerComplex = { re, im };
+    }
+    if (Array.isArray(saved.answerMatrix)) state.answerMatrix = saved.answerMatrix;
 
     if (angleNames.includes(saved.angle)) state.angle = saved.angle;
     if (['FIX', 'SCI', 'NORM'].includes(saved.numberFormat)) state.numberFormat = saved.numberFormat;
@@ -1214,6 +1342,11 @@ function loadWorkState() {
     if (typeof saved.statType === 'string') state.statType = saved.statType;
     if (typeof saved.statFreq === 'boolean') state.statFreq = saved.statFreq;
     if (Array.isArray(saved.statData)) state.statData = saved.statData;
+    if (typeof saved.lastResultText === 'string') state.lastResultText = saved.lastResultText;
+    if (typeof saved.expression === 'string') state.expression = saved.expression;
+    if (Number.isInteger(saved.cursor) && saved.cursor >= 0) state.cursor = Math.min(saved.cursor, state.expression.length);
+    if (Number.isInteger(saved.statRow) && saved.statRow >= 0) state.statRow = saved.statRow;
+    if (Number.isInteger(saved.statCol) && saved.statCol >= 0) state.statCol = saved.statCol;
 }
 
 function showSetting(text) {
@@ -1679,6 +1812,7 @@ function closeStatEditor() {
 }
 
 function statEditorConfirm() {
+    pushUndo();
     const cols = statColumns();
     if (state.statEditing) {
         const key = cols[state.statCol];
@@ -1706,6 +1840,7 @@ function statEditorMove(dr, dc) {
     if (state.statEditing) statEditorConfirm();
     const cols = statColumns();
     if (dr > 0 && state.statRow >= state.statData.length - 1) {
+        pushUndo();
         state.statData.push({ x: 0, y: 0, f: 1 });
     }
     const maxRow = Math.max(0, state.statData.length - 1);
@@ -1743,6 +1878,7 @@ function handleStatEditorButton(action, value) {
             return;
         }
         // delete current row
+        pushUndo();
         if (state.statData.length > 1) {
             state.statData.splice(state.statRow, 1);
             if (state.statRow >= state.statData.length) state.statRow = state.statData.length - 1;
@@ -1755,14 +1891,14 @@ function handleStatEditorButton(action, value) {
         return;
     }
     if (value !== undefined && /^[0-9.]$/.test(value)) {
-        if (!state.statEditing) { state.statEditing = true; state.statTail = ''; }
+        if (!state.statEditing) { pushUndo(); state.statEditing = true; state.statTail = ''; }
         if (value === '.' && state.statTail.includes('.')) return;
         state.statTail += value;
         renderStatEditor();
         return;
     }
     if (value !== undefined && value === '-') {
-        if (!state.statEditing) { state.statEditing = true; state.statTail = ''; }
+        if (!state.statEditing) { pushUndo(); state.statEditing = true; state.statTail = ''; }
         if (state.statTail === '') state.statTail = '-';
         else if (state.statTail.startsWith('-')) state.statTail = state.statTail.slice(1);
         else state.statTail = '-' + state.statTail;
@@ -1774,7 +1910,7 @@ function handleStatEditorButton(action, value) {
 
 function openStatEditMenu() {
     openPagedMenu('EDIT', [
-        { label: 'Ins', run: () => { state.statData.splice(state.statRow || 0, 0, { x: 0, y: 0, f: 1 }); saveWorkState(); showSetting('Inserted row'); } },
+        { label: 'Ins', run: () => { pushUndo(); state.statData.splice(state.statRow || 0, 0, { x: 0, y: 0, f: 1 }); saveWorkState(); showSetting('Inserted row'); } },
         { label: 'Del-A', run: () => { state.statData = []; saveWorkState(); showSetting('All data cleared'); } },
     ]);
 }
@@ -1985,6 +2121,7 @@ function openStatTypeMenu() {
     const items = statTypeNames.map((name, i) => ({
         label: `${i + 1}: ${name}`,
         run: () => {
+            pushUndo();
             state.statType = name;
             saveWorkState();
             openStatDataPrompt();
@@ -2188,6 +2325,7 @@ function handleAlphaLetter(letter) {
             showSetting('STO: no value');
             return;
         }
+        pushUndo();
         setVariable(letter, value);
         showSetting(`STO ${letter} = ${formatResult(value)}`);
         return;
@@ -2225,6 +2363,7 @@ const actionHandlers = {
         updateDisplay();
     },
     del: () => {
+        pushUndo();
         if (state.justEvaluated) {
             state.expression = state.expression.slice(0, -1);
             state.cursor = state.expression.length;
@@ -2398,6 +2537,18 @@ function handleButton(action, value) {
         return;
     }
 
+    if (action === 'reset') {
+        resetWorkState();
+        resetModifiers();
+        return;
+    }
+
+    if (action === 'help') {
+        showSetting('Help: MODE opens modes, Apps opens tools, Shift+MODE setup, Alpha+AC reset, Ctrl+Z undo');
+        resetModifiers();
+        return;
+    }
+
     if (state.statEditor) {
         handleStatEditorButton(action, value);
         resetModifiers();
@@ -2476,6 +2627,12 @@ function handleButton(action, value) {
 
     if (state.shift && action === 'ac') {
         powerOff();
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'ac') {
+        resetWorkState();
         resetModifiers();
         return;
     }
@@ -2612,8 +2769,16 @@ const keyMap = {
 
 document.addEventListener('keydown', (e) => {
     const { key } = e;
+    if (e.ctrlKey || e.metaKey) {
+        if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoExpression(); return; }
+        if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redoExpression(); return; }
+    }
     if ((key >= '0' && key <= '9') || key === '.') return handleButton(undefined, key);
     if (key === '[' || key === ']' || key === ',') return insertText(key);
+    if (key === 'ArrowUp') { handleButton('replay-up'); return; }
+    if (key === 'ArrowDown') { handleButton('replay-down'); return; }
+    if (key === 'ArrowLeft') { handleButton('replay-left'); return; }
+    if (key === 'ArrowRight') { handleButton('replay-right'); return; }
     if (key in keyMap) {
         if (key === '/' || key === 'Enter' || key === '=') e.preventDefault();
         handleButton(keyMap[key]);

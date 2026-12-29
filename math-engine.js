@@ -202,6 +202,13 @@
         });
     }
 
+    // Prefetch math.js during idle time so later complex/matrix work is fast.
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(function () {
+            try { ensureMathJs(); } catch (_) {}
+        }, { timeout: 2000 });
+    }
+
     global.MathEngine = {
         isLoaded: isLoaded,
         ensureMathJs: ensureMathJs,

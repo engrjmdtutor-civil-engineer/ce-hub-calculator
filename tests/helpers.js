@@ -70,7 +70,7 @@ function createShimContext() {
     vm.runInContext(fs.readFileSync(path.join(root, 'script.js'), 'utf8'), ctx, { filename: 'script.js' });
 
     vm.runInContext(
-        'globalThis.__calc = { evaluateSafe, evaluateWithAngle, formatResult, tokenize, normalizeExpression, state, MathEngine, handleBaseEvaluate, formatBaseResult, handleButton, handleTableEvaluate, openStatDataPrompt, renderStatEditor, statColumns, openStatTypeMenu, isStatPaired, statNumbers, statExpanded, openStatDataEditor, closeStatEditor };',
+        'globalThis.__calc = { evaluateSafe, evaluateWithAngle, formatResult, tokenize, normalizeExpression, state, MathEngine, handleBaseEvaluate, formatBaseResult, handleButton, handleTableEvaluate, openStatDataPrompt, renderStatEditor, statColumns, openStatTypeMenu, isStatPaired, statNumbers, statExpanded, openStatDataEditor, closeStatEditor, openModeMenu, openAppsMenu, resetWorkState, undoExpression, redoExpression, pushUndo };',
         ctx,
         { filename: 'calc-export.js' }
     );

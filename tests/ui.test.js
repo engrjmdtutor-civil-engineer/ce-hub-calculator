@@ -1,0 +1,60 @@
+const { test, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { calc, context } = require('./helpers');
+
+function reset() {
+    calc.resetWorkState();
+}
+
+function displayResult() {
+    return context.document.getElementById('display-result').textContent;
+}
+function displayExpr() {
+    return context.document.getElementById('display-expr').textContent;
+}
+
+beforeEach(() => reset());
+
+test('mode prompt opens and digit changes mode', () => {
+    calc.openModeMenu();
+    assert.match(displayExpr(), /MODE  1-8 \?/);
+    calc.handleButton(undefined, '1');
+    assert.equal(calc.state.mode, 'COMP');
+});
+
+test('mode works while an apps menu is open', () => {
+    calc.state.mode = 'STAT';
+    calc.openAppsMenu();
+    calc.handleButton('mode');
+    assert.match(displayExpr(), /MODE  1-8 \?/);
+});
+
+test('STAT type selection opens data editor', () => {
+    calc.openStatTypeMenu();
+    calc.handleButton(undefined, '1');
+    assert.equal(calc.state.statEditor, true);
+    assert.equal(calc.state.statType, '1-VAR');
+});
+
+test('STAT editor typing replaces selected cell', () => {
+    calc.state.statType = '1-VAR';
+    calc.openStatDataPrompt();
+    calc.handleButton(undefined, '5');
+    assert.match(displayResult(), /\[5\]/);
+});
+
+test('STAT editor navigation moves selection', () => {
+    calc.state.statType = '1-VAR';
+    calc.openStatDataPrompt();
+    calc.handleButton('replay-down');
+    assert.equal(calc.state.statRow, 1);
+});
+
+test('reset clears work state', () => {
+    calc.state.expression = '1+2';
+    calc.state.memory = 5;
+    calc.resetWorkState();
+    assert.equal(calc.state.expression, '');
+    assert.equal(calc.state.memory, 0);
+});

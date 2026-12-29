@@ -418,3 +418,15 @@ main {
     box-shadow: 0 3px 0 var(--btn-exe-edge), 0 4px 8px rgba(0, 0, 0, 0.4);
 }
 [data-action="equals"]:active { box-shadow: 0 1px 0 var(--btn-exe-edge); }
+
+/* Mobile: larger touch targets and simpler layout */
+@media (max-width: 640px) {
+    .buttonarea2 { gap: 12px 6px; }
+    .btn { min-height: 46px; }
+    .button1, .button2, .button3 { height: auto; min-height: 44px; }
+    .btn .main-label { font-size: 1rem; }
+    .button2 .main-label { font-size: 1.2rem; }
+    .top-utility-row { flex-wrap: wrap; gap: 8px; }
+    .display-line.expression { font-size: 1rem; }
+    .display-line.result { font-size: 1.2rem; }
+}
