@@ -62,6 +62,10 @@ function saveWorkState() {
             statData: state.statData,
             statRow: state.statRow,
             statCol: state.statCol,
+            matrices: state.matrices,
+            matrixAns: state.matrixAns,
+            vectors: state.vectors,
+            vectorAns: state.vectorAns,
             history: state.history.slice(-50),
         }));
     } catch (_) {}
@@ -94,8 +98,18 @@ function resetWorkState() {
     state.statRow = 0;
     state.statCol = 0;
     state.statEditor = false;
+    state.statEditing = false;
+    state.statTail = '';
+    state.matrices = { A: null, B: null, C: null, D: null };
+    state.matrixAns = null;
+    state.vectors = { A: null, B: null, C: null, D: null };
+    state.vectorAns = null;
+    state.gridEditor = null;
+    state.distPending = null;
     state.calcPending = null;
     state.calcInput = '';
+    state.complexOutputOverride = null;
+    state.off = false;
     state.menu = null;
     state.undoStack = [];
     state.redoStack = [];
@@ -148,6 +162,28 @@ function loadWorkState() {
     if (Number.isInteger(saved.cursor) && saved.cursor >= 0) state.cursor = Math.min(saved.cursor, state.expression.length);
     if (Number.isInteger(saved.statRow) && saved.statRow >= 0) state.statRow = saved.statRow;
     if (Number.isInteger(saved.statCol) && saved.statCol >= 0) state.statCol = saved.statCol;
+    if (saved.matrices && typeof saved.matrices === 'object') {
+        ['A', 'B', 'C', 'D'].forEach((name) => {
+            const value = saved.matrices[name];
+            if (Array.isArray(value) && value.length && value.every((row) => Array.isArray(row) && row.length)) {
+                state.matrices[name] = value;
+            }
+        });
+    }
+    if (Array.isArray(saved.matrixAns) && saved.matrixAns.length && saved.matrixAns.every((row) => Array.isArray(row) && row.length)) {
+        state.matrixAns = saved.matrixAns;
+    }
+    if (saved.vectors && typeof saved.vectors === 'object') {
+        ['A', 'B', 'C', 'D'].forEach((name) => {
+            const value = saved.vectors[name];
+            if (Array.isArray(value) && value.length && value.every((v) => typeof v === 'number')) {
+                state.vectors[name] = value;
+            }
+        });
+    }
+    if (Array.isArray(saved.vectorAns) && saved.vectorAns.length && saved.vectorAns.every((v) => typeof v === 'number')) {
+        state.vectorAns = saved.vectorAns;
+    }
 
     if (Array.isArray(saved.history)) {
         state.history = saved.history

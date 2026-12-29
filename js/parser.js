@@ -58,7 +58,7 @@ const functionNames = new Set([
     'sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan',
     'asinh', 'acosh', 'atanh',
     'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
-    'Pol', 'Rec', 'lcm', 'gcd', 'iRand', 'logb',
+    'Pol', 'Rec', 'lcm', 'gcd', 'iRand', 'logb', 'mod',
 ]);
 
 function isValueEnd(token) {
@@ -229,6 +229,10 @@ function evaluateSafe(rawExpr) {
                     return Math.floor(Math.random() * (hi - lo + 1)) + lo;
                 },
                 gcd: () => gcd(a, b),
+                mod: () => {
+                    if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b) || b === 0) return NaN;
+                    return a - b * Math.floor(a / b);
+                },
             };
 
             if (!(name in fns)) throw new Error('Syntax');

@@ -55,9 +55,9 @@ const expectedLabels = {
   'action:shift': { main: 'Shift' },
   'action:alpha': { main: 'Alpha' },
   'action:mode': { main: 'MODE', shift: 'SET-UP' },
-  'action:on': { main: 'ON' },
-  'action:reset': { main: 'RESET' },
-  'action:apps': { main: 'Apps' },
+  'action:on': { main: 'ON', shift: 'OFF' },
+  'action:reset': { main: 'RESET', shift: 'CLR' },
+  'action:apps': { main: 'Apps', shift: 'Const' },
   'action:calc': { main: 'CALC', shift: 'Solve', alpha: '=' },
   'action:reciprocal': { main: 'x-1', shift: 'x!', alpha: ':' },
   'action:integral': { main: '∫', shift: 'd/dx', alpha: 'L' },
@@ -69,38 +69,38 @@ const expectedLabels = {
   'action:square': { main: 'x2', shift: 'x³', base: 'OCT' },
   'action:log': { main: 'log', shift: '10□', alpha: 'log□' },
   'action:ln': { main: 'ln', shift: 'e□', alpha: '◀Blk' },
-  'action:negate': { main: '(-)', alpha: 'A' },
+  'action:negate': { main: '(-)', shift: '∠', alpha: 'A' },
   'action:dms': { main: '° ′ ″', shift: 'PFact', alpha: 'B' },
   'action:hyp': { main: 'hyp', alpha: 'C' },
   'action:sin': { main: 'sin', shift: 'sin-1', alpha: 'D' },
   'action:cos': { main: 'cos', shift: 'cos-1', alpha: 'E' },
   'action:tan': { main: 'tan', shift: 'tan-1', alpha: 'F' },
   'action:rcl': { main: 'RCL', shift: 'STO' },
-  'action:abs': { main: 'Abs' },
+  'action:abs': { main: 'Abs', shift: 'Norm' },
   'action:lparen': { main: '(', shift: '%' },
   'action:rparen': { main: ')', shift: ',', alpha: 'X' },
   'action:sd': { main: 'F↔D', shift: '↔ d/c', alpha: 'Y' },
   'action:mplus': { main: 'M+', shift: 'M-', alpha: 'M' },
-  'value:7': { main: '7' },
-  'value:8': { main: '8' },
+  'value:7': { main: '7', shift: 'EQN' },
+  'value:8': { main: '8', shift: 'MATX' },
   'value:9': { main: '9', shift: 'CLR' },
   'action:del': { main: 'DEL', shift: 'Insert' },
-  'action:ac': { main: 'CA', shift: 'OFF' },
-  'value:4': { main: '4' },
-  'value:5': { main: '5' },
-  'value:6': { main: '6' },
+  'action:ac': { main: 'CA', shift: 'OFF', alpha: 'All' },
+  'value:4': { main: '4', shift: 'VCTR' },
+  'value:5': { main: '5', shift: 'DIST' },
+  'value:6': { main: '6', shift: 'Det(' },
   'action:mul': { main: '×', shift: 'nPr' },
   'action:div': { main: '÷', shift: 'nCr' },
-  'value:1': { main: '1' },
-  'value:2': { main: '2' },
-  'value:3': { main: '3' },
+  'value:1': { main: '1', shift: 'Trn(' },
+  'value:2': { main: '2', shift: 'Inv(' },
+  'value:3': { main: '3', shift: 'Mod(' },
   'action:add': { main: '+', shift: 'Pol(' },
   'action:sub': { main: '−', shift: 'Rec(' },
   'value:0': { main: '0', shift: 'ROUND' },
   'value:.': { main: '.', shift: 'Rand', alpha: 'i-Rand' },
   'action:exp': { main: 'EXP', shift: 'π', alpha: 'e' },
   'action:ans': { main: 'Ans', shift: 'DRG▶' },
-  'action:equals': { main: '=' },
+  'action:equals': { main: '=', shift: 'MatAns' },
 };
 
 test('visible key labels match the F-789SGA image', async (t) => {
@@ -131,6 +131,20 @@ function pageState() {
 
 const shiftCases = [
   { selector: '[data-action="mode"]', label: 'SET-UP', expect: { menuPrefix: 'SET-UP' } },
+  { selector: '[data-action="on"]', label: 'OFF', expect: { off: true } },
+  { selector: '[data-action="reset"]', label: 'CLR', expect: { menu: 'CLR' } },
+  { selector: '[data-action="apps"]', label: 'Const', expect: { menu: 'C-VALUE' } },
+  { selector: '[data-action="abs"]', label: 'Norm', expect: { expression: 'norm(' } },
+  { selector: '[data-action="negate"]', label: '∠', setup: "state.mode='CPLX';", expect: { expression: '∠' } },
+  { selector: '[data-value="1"]', label: 'Trn(', expect: { expression: 'Trn(' } },
+  { selector: '[data-value="2"]', label: 'Inv(', expect: { expression: 'Inv(' } },
+  { selector: '[data-value="3"]', label: 'Mod(', expect: { expression: 'mod(' } },
+  { selector: '[data-value="4"]', label: 'VCTR', expect: { menu: 'VCTR' } },
+  { selector: '[data-value="5"]', label: 'DIST', expect: { menu: 'DIST' } },
+  { selector: '[data-value="6"]', label: 'Det(', expect: { expression: 'Det(' } },
+  { selector: '[data-value="7"]', label: 'EQN', expect: { menu: 'EQN' } },
+  { selector: '[data-value="8"]', label: 'MATX', expect: { menu: 'MATX' } },
+  { selector: '[data-action="equals"]', label: 'MatAns', expect: { expression: 'MatAns' } },
   { selector: '[data-action="calc"]', label: 'Solve', setup: "state.expression='X^2-4'; state.cursor=5;", expect: { expression: '2' } },
   { selector: '[data-action="convt"]', label: 'C-VALUE', expect: { menu: 'C-VALUE' } },
   { selector: '[data-action="eng"]', label: '◀ENG', setup: "state.expression='1234'; state.cursor=4; state.engExponent=6;", expect: { expression: '1.234×10^(3)' } },
@@ -157,7 +171,7 @@ const shiftCases = [
   { selector: '[data-action="div"]', label: 'nCr', expect: { expression: 'C(' } },
   { selector: '[data-action="add"]', label: 'Pol(', expect: { expression: 'Pol(' } },
   { selector: '[data-action="sub"]', label: 'Rec(', expect: { expression: 'Rec(' } },
-  { selector: '[data-value="9"]', label: 'CLR', setup: 'state.memory=5; state.variables.A=3;', expect: { memory: 0 } },
+  { selector: '[data-value="9"]', label: 'CLR', setup: 'state.memory=5; state.variables.A=3;', expect: { menu: 'CLR' } },
   { selector: '[data-value="0"]', label: 'ROUND', setup: "state.expression='12.3456'; state.cursor=7;", expect: { expressionMatch: /^12\.3/ } },
   { selector: '[data-value="."]', label: 'Rand', expect: { expressionMatch: /^\d\.\d{3}$/ } },
   { selector: '[data-action="exp"]', label: 'π', expect: { expression: 'π' } },
@@ -214,6 +228,7 @@ const alphaCases = [
   { selector: '[data-action="exp"]', label: 'e', expect: { expression: 'e' } },
   { selector: '[data-action="reciprocal"]', label: ':', expect: { expression: ':' } },
   { selector: '[data-action="integral"]', label: 'L', expect: { expression: 'L' } },
+  { selector: '[data-action="ac"]', label: 'All', expect: { displayIncludes: 'All cleared' } },
 ];
 
 test('each Alpha label produces its expected result', async (t) => {
@@ -278,7 +293,7 @@ test('mode prompt opens on MODE button', async (t) => {
   click('[data-action="reset"]');
   click('[data-action="mode"]');
   const expr = document.querySelector('#display-expr').textContent;
-  assert.match(expr, /MODE  1-8 \?/);
+  assert.match(expr, /MODE  1-9 \?/);
 });
 
 test('digit selects mode', async (t) => {
@@ -290,14 +305,37 @@ test('digit selects mode', async (t) => {
   assert.equal(mode, 'COMP');
 });
 
+test('new mode and Gradian indicators toggle active', async (t) => {
+  if (skipIfNeeded(t)) return;
+  click('[data-action="reset"]');
+  click('[data-action="mode"]');
+  click('.btn.button2[data-value="5"]');
+  assert.ok(document.getElementById('eqn-indicator').classList.contains('active'));
+  click('[data-action="mode"]');
+  click('.btn.button2[data-value="9"]');
+  assert.ok(document.getElementById('dist-indicator').classList.contains('active'));
+  assert.equal(document.getElementById('eqn-indicator').classList.contains('active'), false);
+  window.eval("state.angle = 'GRA'; updateIndicators();");
+  assert.ok(document.getElementById('gra-indicator').classList.contains('active'));
+  assert.equal(document.getElementById('deg-indicator').classList.contains('active'), false);
+  click('[data-action="reset"]');
+});
+
 test('STAT type selection opens data editor', async (t) => {
   if (skipIfNeeded(t)) return;
   click('[data-action="reset"]');
   click('[data-action="mode"]');
   click('.btn.button2[data-value="3"]');
   click('.btn.button2[data-value="1"]');
-  const result = document.querySelector('#display-result').textContent;
-  assert.match(result, /\[0\]/);
+  assert.equal(document.querySelector('#data-screen').hidden, false);
+  assert.equal(document.querySelector('#data-screen td.data-cell.selected').textContent, '');
+  assert.equal(document.querySelector('#data-tabs .data-tab.active').textContent, '1-VAR');
+  assert.equal(document.querySelectorAll('#data-screen tbody tr').length, 5);
+
+  click('[data-stat-tab="A+BX"]');
+  assert.equal(window.eval('state.statType'), 'A+BX');
+  assert.equal(document.querySelector('#data-tabs .data-tab.active').textContent, '2-VAR');
+  assert.equal(document.querySelectorAll('#data-screen thead th').length, 3);
 });
 
 test('keyboard typing inserts digits', async (t) => {
@@ -348,6 +386,10 @@ test('history panel records results and recalls an expression', async (t) => {
   assert.equal(entries[0].expression, '2+3');
   assert.equal(entries[0].result, '5');
 
+  window.eval('state.historyIndex = 0');
+  click('[data-action="equals"]');
+  assert.equal(window.eval('state.historyIndex'), 1);
+
   click('#history-toggle');
   assert.equal(document.getElementById('history-panel').hidden, false);
   const item = document.querySelector('.history-item');
@@ -360,7 +402,9 @@ test('history panel records results and recalls an expression', async (t) => {
 
 test('question mark opens quick help and Escape closes it', async (t) => {
   if (skipIfNeeded(t)) return;
-  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: '?', bubbles: true }));
+  const button = document.querySelector('[data-value="7"]');
+  button.focus();
+  button.dispatchEvent(new window.KeyboardEvent('keydown', { key: '?', bubbles: true }));
   assert.equal(document.getElementById('help-panel').hidden, false);
   document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(document.getElementById('help-panel').hidden, true);

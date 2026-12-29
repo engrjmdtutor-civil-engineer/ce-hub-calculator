@@ -99,6 +99,7 @@ function withCaret(text) {
 
 function updateDisplay(overrideText = null, plain = false, latexBottom = null, matrixRows = 0) {
     if (!displayExpr || !displayResult) return;
+    if (!state.statEditor && !state.gridEditor && typeof hideDataScreen === 'function') hideDataScreen();
 
     // OFF blanks the screen until ON is pressed.
     if (state.off) {
@@ -124,9 +125,9 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
         }
     }
 
-    if (overrideText !== null && bottom && typeof recordHistoryResult === 'function') {
+    if (overrideText !== null && bottom && typeof addHistoryEntry === 'function') {
         const match = /^=\s*(.+)$/.exec(bottom);
-        if (match && top && top !== 'Error') recordHistoryResult(top, match[1]);
+        if (match && top && top !== 'Error') addHistoryEntry(top, match[1]);
     }
 
     const selectionRange = overrideText === null && typeof getSelectionRange === 'function'
@@ -147,6 +148,61 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
     } else {
         renderLine(displayResult, bottom, plain);
     }
+}
+
+function hideDataScreen() {
+    const screen = el('data-screen');
+    if (screen) screen.hidden = true;
+}
+
+function renderDataScreen(options) {
+    const screen = el('data-screen');
+    if (!screen) return false;
+
+    const angle = el('data-angle');
+    if (angle) angle.textContent = state.angle || 'DEG';
+    const badge = el('data-badge');
+    if (badge) {
+        badge.textContent = options.badge || '';
+        badge.hidden = !options.badge;
+    }
+    const title = el('data-title');
+    if (title) title.textContent = options.title || 'Stat';
+
+    const tabs = el('data-tabs');
+    if (tabs) {
+        const items = Array.isArray(options.tabs) ? options.tabs : [];
+        tabs.hidden = items.length === 0;
+        tabs.innerHTML = items.map((tab) =>
+            `<button type="button" class="data-tab${tab.active ? ' active' : ''}" data-stat-tab="${escapeDisplayText(tab.type)}" aria-pressed="${tab.active ? 'true' : 'false'}">${escapeDisplayText(tab.label)}</button>`
+        ).join('');
+    }
+
+    const wrap = el('data-table-wrap');
+    if (wrap) {
+        const columns = Array.isArray(options.columns) ? options.columns : [];
+        const rowNumbers = options.rowNumbers !== false;
+        const colgroup = (rowNumbers ? '<col class="data-col-row">' : '') + columns.map(() => '<col>').join('');
+        let html = `<table class="data-table"><colgroup>${colgroup}</colgroup><thead><tr>`;
+        if (rowNumbers) html += '<th class="data-row-head"></th>';
+        html += columns.map((column) => `<th>${escapeDisplayText(column)}</th>`).join('');
+        html += '</tr></thead><tbody>';
+        for (const row of options.rows || []) {
+            html += '<tr>';
+            if (rowNumbers) html += `<th class="data-row-head" scope="row">${escapeDisplayText(String(row.number ?? ''))}</th>`;
+            for (const cell of row.cells || []) {
+                html += `<td class="data-cell${cell.selected ? ' selected' : ''}">${escapeDisplayText(cell.text || '')}</td>`;
+            }
+            html += '</tr>';
+        }
+        html += '</tbody></table>';
+        wrap.innerHTML = html;
+    }
+
+    const prompt = el('data-prompt');
+    if (prompt) prompt.innerHTML = options.prompt || '';
+    screen.hidden = false;
+    return true;
 }
 
 function errorDetail(kind, expression) {

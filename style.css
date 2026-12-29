@@ -8,6 +8,7 @@
     --amber: #d49653;
     --blue: #4da3ff;
     --green: #48c76b;
+    --accent: #1e7a4a;
     --text-white: #f4f5f6;
 
     --bg-body: #0e1011;
@@ -261,7 +262,7 @@ main {
     color: #20261c;
 }
 
-.status-indicators { display: flex; gap: 8px; }
+.status-indicators { display: flex; gap: 5px; }
 .indicator { opacity: 0.55; }
 .base-label { right: 3px; color: var(--base-color); font-style: italic; }
 .indicator.mode { font-weight: 700; }
@@ -272,6 +273,13 @@ main {
 .indicator.base { font-weight: 700; opacity: 0.55; }
 .indicator.base.active { opacity: 1; color: var(--accent); }
 .indicator.active { opacity: 1; font-weight: 700; }
+.indicator.mode-badge { display: none; }
+.indicator.mode-badge.active {
+    display: inline;
+    opacity: 1;
+    color: var(--accent);
+    font-weight: 700;
+}
 
 .display-screen {
     flex: 1;
@@ -335,6 +343,146 @@ main {
     padding-top: 2px;
 }
 
+/* STAT data editor and TABLE result: a real table over the display. */
+.data-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 8px 5px;
+    border-radius: 4px;
+    background: var(--display-bg);
+    color: var(--display-text);
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+}
+
+.data-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 16px;
+    flex-shrink: 0;
+    font-size: 0.58rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.data-icon-btn {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.78rem;
+    line-height: 1;
+    padding: 0 1px;
+    cursor: pointer;
+}
+
+.data-icon-btn:focus-visible, .data-tab:focus-visible {
+    outline: 2px solid #1e7a4a;
+    outline-offset: 1px;
+}
+
+.data-angle { letter-spacing: 0.04em; }
+.data-badge {
+    background: #1a1d18;
+    color: #f1f3ec;
+    border-radius: 2px;
+    padding: 1px 3px;
+    font-size: 0.5rem;
+    line-height: 1;
+}
+.data-spacer { flex: 1; }
+.data-keyboard { font-size: 0.74rem; line-height: 1; opacity: 0.9; }
+.data-tabs {
+    display: flex;
+    border: 1px solid rgba(22, 25, 20, 0.5);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.data-tab {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.54rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 4px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.data-tab + .data-tab { border-left: 1px solid rgba(22, 25, 20, 0.45); }
+.data-tab.active { background: #1a1e18; color: #eef0e8; }
+.data-title { font-size: 0.62rem; font-weight: 700; }
+.data-menu { font-size: 0.82rem; line-height: 1; }
+
+.data-table-wrap {
+    flex: 1;
+    min-height: 0;
+    border: 1px solid rgba(22, 25, 20, 0.52);
+    border-radius: 3px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.data-table {
+    width: 100%;
+    height: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.58rem;
+    line-height: 1;
+}
+
+.data-col-row { width: 24px; }
+.data-table th, .data-table td {
+    height: 14px;
+    padding: 0 4px;
+    border-right: 1px solid rgba(22, 25, 20, 0.13);
+    border-bottom: 1px solid rgba(22, 25, 20, 0.13);
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.data-table th:last-child, .data-table td:last-child { border-right: 0; }
+.data-table thead th {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 0.64rem;
+    color: var(--display-text);
+    border-bottom-color: rgba(22, 25, 20, 0.35);
+}
+.data-table th.data-row-head {
+    width: 24px;
+    font-family: 'Share Tech Mono', monospace;
+    font-style: normal;
+    font-weight: 400;
+    color: #4c5348;
+    background: rgba(255, 255, 255, 0.05);
+}
+.data-table td.data-cell.selected { box-shadow: inset 0 0 0 2px #11140f; }
+
+.data-prompt {
+    flex-shrink: 0;
+    min-height: 12px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.62rem;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.data-prompt .prompt-var { font-style: italic; }
+.data-prompt sub { font-size: 65%; line-height: 0; }
+.data-prompt-expr { font-family: 'Share Tech Mono', monospace; font-size: 0.56rem; }
+
 #casiotext {
     position: absolute;
     top: 58%;
@@ -374,6 +522,8 @@ main {
 }
 
 .apps-frame .btn { height: 32px; padding: 4px 6px 3px; }
+.apps-frame .mod-label { top: 2px; font-size: 0.5rem; }
+.apps-frame .btn .main-label { padding-top: 5px; font-size: 0.82rem; }
 
 #replay.dpad {
     display: grid;

@@ -182,8 +182,11 @@ function addHistoryEntry(expression, result = '') {
     if (!expr) return;
     const text = String(result || '').trim();
     const last = state.history[state.history.length - 1];
+    if (last && historyExpression(last) === expr && historyResultText(last) === text) {
+        state.historyIndex = state.history.length;
+        return;
+    }
     if (last && historyExpression(last) === expr) {
-        if (historyResultText(last) === text) return;
         if (typeof last === 'string') state.history[state.history.length - 1] = { expression: expr, result: text };
         else last.result = text;
     } else {
@@ -193,10 +196,6 @@ function addHistoryEntry(expression, result = '') {
     state.historyIndex = state.history.length;
     renderHistoryPanel();
     if (typeof saveWorkState === 'function') saveWorkState();
-}
-
-function recordHistoryResult(expression, result) {
-    addHistoryEntry(expression, result);
 }
 
 function renderHistoryPanel() {
@@ -235,6 +234,8 @@ function renderHistoryPanel() {
         item.addEventListener('click', () => {
             state.expression = expr;
             state.cursor = expr.length;
+            state.selectionAnchor = null;
+            state.engExponent = null;
             state.justEvaluated = false;
             state.menu = null;
             updateDisplay();
@@ -247,7 +248,7 @@ function renderHistoryPanel() {
 function openHistoryPanel() {
     const panel = document.getElementById('history-panel');
     if (!panel) return;
-    if (typeof closeHelpPanel === 'function') closeHelpPanel();
+    closeHelpPanel();
     renderHistoryPanel();
     panel.hidden = false;
     document.getElementById('history-toggle')?.setAttribute('aria-expanded', 'true');
@@ -270,7 +271,7 @@ function toggleHistoryPanel() {
 function openHelpPanel() {
     const panel = document.getElementById('help-panel');
     if (!panel) return;
-    if (typeof closeHistoryPanel === 'function') closeHistoryPanel();
+    closeHistoryPanel();
     panel.hidden = false;
 }
 

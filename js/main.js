@@ -32,7 +32,23 @@ document.getElementById('history-toggle')?.addEventListener('click', toggleHisto
 document.getElementById('history-close')?.addEventListener('click', closeHistoryPanel);
 document.getElementById('history-clear')?.addEventListener('click', clearHistory);
 document.getElementById('help-close')?.addEventListener('click', closeHelpPanel);
-renderHistoryPanel();
+document.getElementById('data-back')?.addEventListener('click', () => {
+    if (state.statEditor) closeStatEditor();
+    else if (state.gridEditor && typeof closeGridEditor === 'function') closeGridEditor(true);
+    else updateDisplay();
+});
+document.getElementById('data-tabs')?.addEventListener('click', (e) => {
+    const tab = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('[data-stat-tab]')
+        : null;
+    if (!tab || !state.statEditor) return;
+    statCommitEdit();
+    state.statType = tab.dataset.statTab;
+    state.statCol = Math.min(state.statCol, statColumns().length - 1);
+    saveWorkState();
+    updateIndicators();
+    renderStatEditor();
+});
 
 const keyMap = {
     '+': 'add', '-': 'sub', '*': 'mul', '/': 'div',
@@ -48,22 +64,35 @@ document.addEventListener('keydown', (e) => {
         : null;
     // Let the browser handle Enter and Space on focused controls.
     if (interactive && (key === 'Enter' || key === ' ')) return;
-    if (key === 'Escape' && typeof closeOpenPanel === 'function' && closeOpenPanel()) {
+    if (key === 'Escape' && closeOpenPanel()) {
         e.preventDefault();
         return;
     }
-    if (key === 'Escape' && typeof getSelectionRange === 'function' && getSelectionRange()) {
+    if (key === 'Escape' && getSelectionRange()) {
         e.preventDefault();
         state.selectionAnchor = null;
         updateDisplay();
         return;
     }
-    if (key === '?' && !e.ctrlKey && !e.metaKey && !interactive && typeof toggleHelpPanel === 'function') {
+    if (key === '?' && !e.ctrlKey && !e.metaKey && !isEditableTarget(target)) {
         e.preventDefault();
         toggleHelpPanel();
         return;
     }
-    if (typeof isPanelOpen === 'function' && isPanelOpen()) return;
+    if (isPanelOpen()) return;
+    if (state.gridEditor || state.distPending) {
+        if (e.ctrlKey || e.metaKey) return;
+        const gridKeys = { ArrowUp: 'replay-up', ArrowDown: 'replay-down', ArrowLeft: 'replay-left', ArrowRight: 'replay-right' };
+        if (key in gridKeys) {
+            e.preventDefault();
+            handleButton(gridKeys[key]);
+            return;
+        }
+        if (key === 'Home' || key === 'End') {
+            e.preventDefault();
+            return;
+        }
+    }
     if (e.ctrlKey || e.metaKey) {
         if (key.toLowerCase() === 'a') { e.preventDefault(); selectAllExpression(); return; }
         if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoExpression(); return; }

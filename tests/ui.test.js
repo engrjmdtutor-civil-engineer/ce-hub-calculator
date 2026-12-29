@@ -18,7 +18,7 @@ beforeEach(() => reset());
 
 test('mode prompt opens and digit changes mode', () => {
     calc.openModeMenu();
-    assert.match(displayExpr(), /MODE  1-8 \?/);
+    assert.match(displayExpr(), /MODE  1-9 \?/);
     calc.handleButton(undefined, '1');
     assert.equal(calc.state.mode, 'COMP');
 });
@@ -27,7 +27,7 @@ test('mode works while an apps menu is open', () => {
     calc.state.mode = 'STAT';
     calc.openAppsMenu();
     calc.handleButton('mode');
-    assert.match(displayExpr(), /MODE  1-8 \?/);
+    assert.match(displayExpr(), /MODE  1-9 \?/);
 });
 
 test('STAT type selection opens data editor', () => {
@@ -35,13 +35,24 @@ test('STAT type selection opens data editor', () => {
     calc.handleButton(undefined, '1');
     assert.equal(calc.state.statEditor, true);
     assert.equal(calc.state.statType, '1-VAR');
+    assert.equal(calc.statNumbers().n, 0);
 });
 
 test('STAT editor typing replaces selected cell', () => {
     calc.state.statType = '1-VAR';
     calc.openStatDataPrompt();
     calc.handleButton(undefined, '5');
-    assert.match(displayResult(), /\[5\]/);
+    const table = context.document.getElementById('data-table-wrap').innerHTML;
+    assert.match(table, /<td class="data-cell selected">5<\/td>/);
+});
+
+test('STAT editor accepts negative values', () => {
+    calc.state.statType = '1-VAR';
+    calc.openStatDataPrompt();
+    calc.handleButton('sub');
+    calc.handleButton(undefined, '5');
+    const table = context.document.getElementById('data-table-wrap').innerHTML;
+    assert.match(table, /<td class="data-cell selected">-5<\/td>/);
 });
 
 test('STAT editor navigation moves selection', () => {
