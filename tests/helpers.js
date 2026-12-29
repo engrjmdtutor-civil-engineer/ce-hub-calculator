@@ -66,8 +66,15 @@ function createShimContext() {
     // math-engine.js (sets ctx.MathEngine)
     vm.runInContext(fs.readFileSync(path.join(root, 'math-engine.js'), 'utf8'), ctx, { filename: 'math-engine.js' });
 
-    // script.js (built-in parser and state)
-    vm.runInContext(fs.readFileSync(path.join(root, 'script.js'), 'utf8'), ctx, { filename: 'script.js' });
+    // Calculator modules (built-in parser and state).
+    const scriptFiles = [
+        'js/state.js', 'js/display.js', 'js/math-utils.js', 'js/parser.js',
+        'js/evaluators.js', 'js/history.js', 'js/persistence.js', 'js/menus.js',
+        'js/stat.js', 'js/actions.js', 'js/main.js',
+    ];
+    for (const file of scriptFiles) {
+        vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });
+    }
 
     vm.runInContext(
         'globalThis.__calc = { evaluateSafe, evaluateWithAngle, formatResult, tokenize, normalizeExpression, state, MathEngine, handleBaseEvaluate, formatBaseResult, handleButton, handleTableEvaluate, openStatDataPrompt, renderStatEditor, statColumns, openStatTypeMenu, isStatPaired, statNumbers, statExpanded, openStatDataEditor, closeStatEditor, openModeMenu, openAppsMenu, resetWorkState, undoExpression, redoExpression, pushUndo };',

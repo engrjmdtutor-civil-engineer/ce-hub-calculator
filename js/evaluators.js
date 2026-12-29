@@ -1,0 +1,500 @@
+function handleBaseEvaluate() {
+    if (!state.expression.trim()) return;
+    let expr = state.expression;
+
+    const base = { HEX: 16, BIN: 2, OCT: 8 }[state.base] || 10;
+    const prefixInfo = {
+        d: { base: 10, valid: /^[0-9]+$/ },
+        h: { base: 16, valid: /^[0-9A-Fa-f]+$/ },
+        b: { base: 2, valid: /^[01]+$/ },
+        o: { base: 8, valid: /^[0-7]+$/ },
+    };
+
+    // A base prefix must use only digits valid for that base.
+    for (const match of expr.matchAll(/\b([dhbo])([0-9A-Za-z]+)\b/g)) {
+        const info = prefixInfo[match[1]];
+        if (!info || !info.valid.test(match[2])) {
+            updateDisplay('Syntax ERROR', true);
+            state.justEvaluated = true;
+            return;
+        }
+    }
+
+    const baseDigits = base === 16 ? '0-9A-F' : base === 8 ? '0-7' : base === 2 ? '01' : '0-9';
+
+    // Convert current-base literals to decimal first.
+    expr = expr.replace(new RegExp('\\b[' + baseDigits + ']+\\b', 'gi'), (m) => {
+        const val = parseInt(m, base);
+        return Number.isFinite(val) ? String(val) : '0';
+    });
+
+    // Base prefixes override the current base for a single literal.
+    expr = expr.replace(/\b([dhbo])([0-9A-Za-z]+)\b/g, (m, prefix, digits) => {
+        const info = prefixInfo[prefix];
+        return String(parseInt(digits, info.base));
+    });
+
+    // Bitwise operators.
+    expr = expr.replace(/\bxnor\(/gi, 'xnor(');
+    expr = expr.replace(/\bnot\(/gi, 'Not(');
+    expr = expr.replace(/\bneg\(/gi, 'Neg(');
+    expr = expr.replace(/\band\b/gi, '&');
+    expr = expr.replace(/\bor\b/gi, '|');
+    expr = expr.replace(/\bxor\b/gi, '^');
+    expr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+
+    const neg = (x) => (-(x >>> 0) | 0);
+    const xnor = (a, b) => (~(a ^ b)) | 0;
+    const Not = (x) => (~x) | 0;
+    const Neg = (x) => (-(x >>> 0) | 0);
+
+    let result;
+    try {
+        result = Function('neg', 'xnor', 'Not', 'Neg', '"use strict"; return (' + expr + ');')(neg, xnor, Not, Neg);
+    } catch (_) {
+        result = NaN;
+    }
+
+    if (!Number.isFinite(result)) {
+        updateDisplay('Math ERROR', true);
+        state.justEvaluated = true;
+        return;
+    }
+
+    // An integer result must fit in the signed 32-bit range.
+    if (result < -2147483648 || result > 2147483647) {
+        updateDisplay('Math ERROR', true);
+        state.justEvaluated = true;
+        return;
+    }
+
+    result = result | 0;
+
+    const text = formatBaseResult(result);
+    state.answer = result;
+    state.answerText = null;
+    state.lastResultText = text;
+    state.justEvaluated = true;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function formatBaseResult(value) {
+    const v = value | 0;
+    const u = v >>> 0;
+    if (state.base === 'HEX') return u.toString(16).toUpperCase();
+    if (state.base === 'BIN') return u.toString(2);
+    if (state.base === 'OCT') return u.toString(8);
+    return String(v);
+}
+
+function handleEqnEvaluate() {
+    const raw = state.expression.trim();
+    if (!raw) return;
+    let left = raw, right = '0';
+    if (raw.includes('=')) {
+        const parts = raw.split('=');
+        left = parts[0]; right = parts.slice(1).join('=');
+    }
+    const f = (x) => {
+        const a = evalWithX(left, x);
+        const b = evalWithX(right, x);
+        return a - b;
+    };
+    const roots = [];
+    const seen = new Set();
+    const addRoot = (r) => {
+        if (!Number.isFinite(r)) return;
+        const key = r.toFixed(6);
+        if (seen.has(key)) return;
+        seen.add(key);
+        roots.push(r);
+    };
+    // Scan for sign changes.
+    const step = 0.1;
+    let prevX = -100;
+    let prevY = f(prevX);
+    for (let x = -100 + step; x <= 100; x += step) {
+        const y = f(x);
+        if (!Number.isFinite(y) || !Number.isFinite(prevY)) { prevX = x; prevY = y; continue; }
+        if (y === 0) addRoot(x);
+        if (prevY === 0) { /* handled */ }
+        if (prevY * y < 0) {
+            // Bisection.
+            let lo = prevX, hi = x;
+            for (let i = 0; i < 60; i++) {
+                const mid = (lo + hi) / 2;
+                const ym = f(mid);
+                if (!Number.isFinite(ym)) break;
+                if (prevY * ym <= 0) { hi = mid; }
+                else { lo = mid; prevY = ym; }
+            }
+            addRoot((lo + hi) / 2);
+        }
+        prevX = x; prevY = y;
+    }
+    if (roots.length === 0) {
+        updateDisplay('No solution found', true);
+        state.justEvaluated = true;
+        return;
+    }
+    const text = roots.map((r) => `x=${formatResult(r)}`).join(', ');
+    state.answer = roots[0];
+    state.answerText = text;
+    state.lastResultText = text;
+    state.justEvaluated = true;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${raw}\n= ${text}`);
+}
+
+function handleTableEvaluate() {
+    const raw = state.expression.trim();
+    if (!raw) return;
+    const ask = (msg, def) => {
+        try {
+            if (typeof prompt !== 'function') return def;
+            const r = prompt(msg, def);
+            return r === null ? null : (r === undefined ? def : r);
+        } catch (e) {
+            return def;
+        }
+    };
+    const startStr = ask('Start:', '0');
+    if (startStr === null) return;
+    const endStr = ask('End:', '10');
+    if (endStr === null) return;
+    const stepStr = ask('Step:', '1');
+    if (stepStr === null) return;
+    const start = Number(startStr);
+    const end = Number(endStr);
+    const step = Number(stepStr);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(step) || step === 0) {
+        updateDisplay('Syntax ERROR', true);
+        state.justEvaluated = true;
+        return;
+    }
+    const grid = [['X', 'f(X)']];
+    const dir = step > 0 ? 1 : -1;
+    for (let x = start; dir > 0 ? x <= end + 1e-9 : x >= end - 1e-9; x += step) {
+        const y = evalWithX(raw, x);
+        grid.push([formatResult(x), Number.isFinite(y) ? formatResult(y) : 'Math ERROR']);
+        if (grid.length > 51) { grid.push(['...', '...']); break; }
+    }
+    if (grid.length === 1) grid.push([0, 0]);
+    state.answerText = raw;
+    state.lastResultText = raw;
+    state.justEvaluated = true;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${raw}`, false, gridToLatex(grid), grid.length);
+}
+
+function handleIntegral() {
+    const match = state.expression.match(/^∫\((.*)\)$/);
+    if (!match) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const args = splitTopLevelCommas(match[1]);
+    if (args.length !== 3) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const f = args[0];
+    const a = evaluateSafe(args[1]);
+    const b = evaluateSafe(args[2]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return; }
+    const n = 200;
+    const h = (b - a) / n;
+    let sum = evalWithX(f, a) + evalWithX(f, b);
+    for (let i = 1; i < n; i++) {
+        const x = a + i * h;
+        const y = evalWithX(f, x);
+        sum += (i % 2 === 0 ? 2 : 4) * y;
+    }
+    const result = (h / 3) * sum;
+    const text = formatResult(result);
+    state.answer = result; state.answerText = null; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function handleDerivative() {
+    const match = state.expression.match(/^d\/dx\((.*)\)$/);
+    if (!match) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const args = splitTopLevelCommas(match[1]);
+    if (args.length !== 2) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const f = args[0];
+    const a = evaluateSafe(args[1]);
+    if (!Number.isFinite(a)) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return; }
+    const h = 1e-5;
+    const result = (evalWithX(f, a + h) - evalWithX(f, a - h)) / (2 * h);
+    const text = formatResult(result);
+    state.answer = result; state.answerText = null; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function handleSummation() {
+    const match = state.expression.match(/^Σ\((.*)\)$/);
+    if (!match) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const args = splitTopLevelCommas(match[1]);
+    if (args.length !== 3) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const f = args[0];
+    const start = Math.trunc(evaluateSafe(args[1]));
+    const end = Math.trunc(evaluateSafe(args[2]));
+    if (!Number.isFinite(start) || !Number.isFinite(end)) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return; }
+    let sum = 0;
+    for (let i = start; i <= end; i++) sum += evalWithX(f, i);
+    const text = formatResult(sum);
+    state.answer = sum; state.answerText = null; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function handleProduct() {
+    const match = state.expression.match(/^∏\((.*)\)$/);
+    if (!match) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const args = splitTopLevelCommas(match[1]);
+    if (args.length !== 3) { updateDisplay('Syntax ERROR', true); state.justEvaluated = true; return; }
+    const f = args[0];
+    const start = Math.trunc(evaluateSafe(args[1]));
+    const end = Math.trunc(evaluateSafe(args[2]));
+    if (!Number.isFinite(start) || !Number.isFinite(end)) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return; }
+    let prod = 1;
+    for (let i = start; i <= end; i++) prod *= evalWithX(f, i);
+    const text = formatResult(prod);
+    state.answer = prod; state.answerText = null; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+}
+
+function handleQuotRem() {
+    if (!state.expression.includes('÷R')) { return false; }
+    const parts = state.expression.split('÷R');
+    if (parts.length !== 2) return false;
+    const a = evaluateSafe(parts[0]);
+    const b = evaluateSafe(parts[1]);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0) { updateDisplay('Math ERROR', true); state.justEvaluated = true; return true; }
+    const q = Math.trunc(a / b);
+    const r = a - q * b;
+    const text = `Q=${q}, r=${formatResult(r)}`;
+    state.answer = q; state.answerText = text; state.lastResultText = text;
+    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${state.expression}\n= ${text}`);
+    return true;
+}
+
+function handleSolve() {
+    const raw = state.expression.trim();
+    if (!raw) { showSetting('Solve: enter an equation'); return; }
+    if (!/[Xx]/.test(raw)) { showSetting('Solve: use X'); return; }
+
+    const sides = raw.split('=');
+    const expr = sides.length === 2 ? `(${sides[0]})-(${sides[1]})` : raw;
+    let x = 1;
+    let done = false;
+
+    for (let i = 0; i < 100; i++) {
+        const f = evalWithX(expr, x);
+        if (!Number.isFinite(f)) break;
+        if (Math.abs(f) < 1e-10) { done = true; break; }
+        const h = 1e-6 * Math.max(1, Math.abs(x));
+        const d = (evalWithX(expr, x + h) - evalWithX(expr, x - h)) / (2 * h);
+        if (!Number.isFinite(d) || Math.abs(d) < 1e-12) break;
+        const next = x - f / d;
+        if (!Number.isFinite(next)) break;
+        if (Math.abs(next - x) < 1e-10) { x = next; done = true; break; }
+        x = next;
+    }
+
+    const f = evalWithX(expr, x);
+    if (!done || !Number.isFinite(f) || Math.abs(f) > 1e-6) {
+        showSetting('Solve: no solution');
+        return;
+    }
+
+    const text = formatResult(x);
+    state.expression = text;
+    state.lastResultText = text;
+    state.answer = x;
+    state.answerText = null;
+    state.justEvaluated = true;
+    state.cursor = text.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${raw}\nX= ${text}`);
+}
+
+function evaluate() {
+    if (!state.expression.trim()) return;
+
+    if (state.mode === 'BASE') { handleBaseEvaluate(); return; }
+    if (state.mode === 'EQN') { handleEqnEvaluate(); return; }
+    if (state.mode === 'TABLE') { handleTableEvaluate(); return; }
+
+    if (/∫/.test(state.expression)) { handleIntegral(); return; }
+    if (/d\/dx/.test(state.expression)) { handleDerivative(); return; }
+    if (/Σ/.test(state.expression)) { handleSummation(); return; }
+    if (/∏/.test(state.expression)) { handleProduct(); return; }
+    if (state.expression.includes('÷R')) { if (handleQuotRem()) return; }
+
+    state.complexOutputOverride = /▶r∠θ/.test(state.expression)
+        ? 'polar'
+        : (/▶a\+bi/.test(state.expression) ? 'rect' : null);
+
+    state.history.push(state.expression);
+    state.historyIndex = state.history.length;
+    state.mathRequest++;
+
+    // A complex or matrix answer answers the Ans token too, so Ans never falls
+    // back to the older real number. The text already contains "i", so the
+    // expression goes to math.js.
+    if (state.answerText && /Ans/.test(state.expression)) {
+        evaluateWithMathJs(state.expression.replace(/Ans/g, `(${state.answerText})`));
+        return;
+    }
+
+    // Complex numbers, matrices and the math.js-only functions go to the
+    // optional engine. Everything else stays on the built-in parser.
+    if (typeof MathEngine !== 'undefined' && MathEngine.needsMathJs(state.expression)) {
+        evaluateWithMathJs(state.expression);
+        return;
+    }
+
+    try {
+        const result = evaluateSafe(state.expression);
+
+        // A real-only parser cannot answer √ of a negative number or asin(2).
+        // math.js can, so it gets those instead of a Math ERROR.
+        if (Number.isNaN(result)) {
+            evaluateWithMathJs(state.expression);
+            return;
+        }
+
+        const formatted = formatResult(result);
+
+        if (formatted === 'Error') {
+            state.lastResultText = 'Error';
+            updateDisplay('Math ERROR', true);
+            state.justEvaluated = true;
+            return;
+        }
+
+        state.answer = result;
+        state.answerText = null;
+        state.answerComplex = null;
+        state.answerMatrix = null;
+        state.lastResultText = formatted;
+        state.justEvaluated = true;
+        state.cursor = state.expression.length;
+        state.engExponent = null;
+        saveWorkState();
+        updateDisplay(`${state.expression}\n= ${formatted}`);
+    } catch (_) {
+        state.lastResultText = 'Error';
+        updateDisplay('Syntax ERROR', true);
+        state.justEvaluated = true;
+    }
+}
+
+// Hand one expression to math.js and put its text on the display.
+// A newer key press cancels an older pending answer (state.mathRequest).
+function evaluateWithMathJs(source) {
+    const request = ++state.mathRequest;
+    const angle = state.angle;
+    const scope = Object.assign({}, state.variables, { ans: state.answer, mem: state.memory });
+
+    MathEngine.evaluate(source, { angle, scope })
+        .then((result) => {
+            if (request !== state.mathRequest) return;
+
+            const value = result.value;
+
+            if (typeof value === 'number' && Number.isNaN(value)) {
+                state.lastResultText = 'Error';
+                state.justEvaluated = true;
+                updateDisplay('Math ERROR', true);
+                return;
+            }
+
+            // Complex results get a clean rectangular or polar format.
+            const isComplex = value && typeof value === 'object' &&
+                Object.prototype.hasOwnProperty.call(value, 're') &&
+                Object.prototype.hasOwnProperty.call(value, 'im');
+
+            if (isComplex) {
+                if (!Number.isFinite(value.re) || !Number.isFinite(value.im)) {
+                    state.lastResultText = 'Error';
+                    state.justEvaluated = true;
+                    updateDisplay('Math ERROR', true);
+                    return;
+                }
+
+                // Unsupported complex functions: sin, cos, tan, log, ln on complex.
+                if (/\b(sin|cos|tan|asin|acos|atan|log|ln|sqrt|cbrt)\s*\(/.test(source) &&
+                    (value.im !== 0)) {
+                    // Allow sqrt of a negative real (returns pure imaginary) but reject others.
+                    const onlySqrtOfNegativeReal = /^\s*sqrt\s*\(\s*-/.test(source) && value.re === 0;
+                    if (!onlySqrtOfNegativeReal && !/^\s*sqrt\s*\(/.test(source)) {
+                        state.lastResultText = 'Error';
+                        state.justEvaluated = true;
+                        updateDisplay('Math ERROR', true);
+                        return;
+                    }
+                }
+
+                const format = state.complexOutputOverride || state.complexFormat;
+                const text = format === 'polar'
+                    ? formatComplexPolar(value)
+                    : formatComplexRect(value);
+
+                state.answer = value.re; // keep a real for Ans fallback
+                state.answerText = text;
+                state.answerComplex = { re: value.re, im: value.im };
+                state.answerMatrix = null;
+                state.lastResultText = text;
+                state.complexOutputOverride = null;
+
+                state.justEvaluated = true;
+                state.cursor = state.expression.length;
+                state.engExponent = null;
+                saveWorkState();
+                updateDisplay(`${source}\n= ${text}`);
+                return;
+            }
+
+            const numeric = typeof value === 'number' && Number.isFinite(value);
+
+            if (numeric) {
+                state.answer = value;
+                state.answerText = null;
+                state.answerComplex = null;
+                state.answerMatrix = null;
+                state.lastResultText = formatResult(value);
+            } else {
+                // Matrix: keep its text, so Ans can give it back.
+                state.answerText = result.text;
+                state.answerMatrix = result.grid || null;
+                state.answerComplex = null;
+                state.lastResultText = result.text;
+            }
+
+            state.justEvaluated = true;
+            state.cursor = state.expression.length;
+            state.engExponent = null;
+            saveWorkState();
+            updateDisplay(`${source}\n= ${result.text}`, false, gridToLatex(result.grid), result.grid ? result.grid.length : 0);
+        })
+        .catch(() => {
+            if (request !== state.mathRequest) return;
+            state.lastResultText = 'Error';
+            state.justEvaluated = true;
+            updateDisplay('Math ERROR', true);
+        });
+}
+
