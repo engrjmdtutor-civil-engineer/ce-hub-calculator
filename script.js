@@ -25,6 +25,8 @@ const state = {
     expression: '',
     lastResultText: '',
     justEvaluated: false,
+    undoStack: [],
+    redoStack: [],
     answer: 0,
     // Text of a complex or matrix answer. Null when the answer is a real number.
     answerText: null,
@@ -1091,7 +1093,34 @@ function evaluateWithMathJs(source) {
         });
 }
 
+function pushUndo() {
+    const stack = state.undoStack;
+    if (stack.length === 0 || stack[stack.length - 1] !== state.expression) {
+        stack.push(state.expression);
+    }
+    state.redoStack = [];
+}
+
+function undoExpression() {
+    if (!state.undoStack.length) return;
+    state.redoStack.push(state.expression);
+    state.expression = state.undoStack.pop();
+    state.cursor = state.expression.length;
+    state.justEvaluated = false;
+    updateDisplay();
+}
+
+function redoExpression() {
+    if (!state.redoStack.length) return;
+    state.undoStack.push(state.expression);
+    state.expression = state.redoStack.pop();
+    state.cursor = state.expression.length;
+    state.justEvaluated = false;
+    updateDisplay();
+}
+
 function insertText(text, isOperator = false) {
+    pushUndo();
     state.menu = null;
     state.engExponent = null;
     state.mathRequest++;
@@ -1227,6 +1256,8 @@ function resetWorkState() {
     state.statCol = 0;
     state.statEditor = false;
     state.menu = null;
+    state.undoStack = [];
+    state.redoStack = [];
     state.history = [];
     state.historyIndex = -1;
     updateIndicators();
@@ -2287,6 +2318,7 @@ const actionHandlers = {
         updateDisplay();
     },
     del: () => {
+        pushUndo();
         if (state.justEvaluated) {
             state.expression = state.expression.slice(0, -1);
             state.cursor = state.expression.length;
@@ -2686,6 +2718,10 @@ const keyMap = {
 
 document.addEventListener('keydown', (e) => {
     const { key } = e;
+    if (e.ctrlKey || e.metaKey) {
+        if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoExpression(); return; }
+        if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redoExpression(); return; }
+    }
     if ((key >= '0' && key <= '9') || key === '.') return handleButton(undefined, key);
     if (key === '[' || key === ']' || key === ',') return insertText(key);
     if (key === 'ArrowUp') { handleButton('replay-up'); return; }
