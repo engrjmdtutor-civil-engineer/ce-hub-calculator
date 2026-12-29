@@ -2498,6 +2498,12 @@ function handleButton(action, value) {
         return;
     }
 
+    if (action === 'help') {
+        showSetting('Help: MODE opens modes, Apps opens tools, Shift+MODE setup, Alpha+AC reset, Ctrl+Z undo');
+        resetModifiers();
+        return;
+    }
+
     if (state.statEditor) {
         handleStatEditorButton(action, value);
         resetModifiers();
