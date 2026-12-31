@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ce-hub-v3';
+const CACHE_NAME = 'ce-hub-v4';
 
 const ASSETS = [
     './',

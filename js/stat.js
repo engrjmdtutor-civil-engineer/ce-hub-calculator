@@ -571,49 +571,68 @@ function openStatRegMenu() {
     openPagedMenu('REG', items);
 }
 
+const modeDisplayNames = { BASE: 'BASE-N' };
+
+function modeDisplayName(name) {
+    return modeDisplayNames[name] || name;
+}
+
+function modePromptGrid() {
+    const cells = modeNames.map((name, i) => ({
+        num: String(i + 1),
+        label: modeDisplayName(name),
+        active: state.mode === name,
+    }));
+    const rows = [];
+    for (let i = 0; i < cells.length; i += 3) rows.push(cells.slice(i, i + 3));
+    return rows;
+}
+
 function modePromptPages() {
-    const items = modeNames.map((name, i) => `${i + 1}:${name}`);
-    const pages = [];
-    let page = [];
-    for (const item of items) {
-        const test = page.concat([item]);
-        const width = test.join('  ').length;
-        if (width > MENU_LINE_CHARS && page.length) {
-            pages.push(page);
-            page = [item];
-        } else {
-            page = test;
-        }
-    }
-    if (page.length) pages.push(page);
-    return pages.map((p) => `MODE  1-9 ?\n${p.join('  ')}`);
+    return ['MODE  1-9 ?'];
 }
 
 function openModeMenu() {
-    openDigitPrompt(modePromptPages(), (digit) => {
-        if (digit < 1 || digit > modeNames.length) return;
-        state.mode = modeNames[digit - 1];
-        saveWorkState();
-        updateIndicators();
-        if (state.mode === 'STAT') {
-            openStatTypeMenu();
-        } else if (state.mode === 'EQN') {
-            openEqnMenu();
-        } else if (state.mode === 'MATX') {
-            openMatrixMenu();
-        } else if (state.mode === 'VCTR') {
-            openVectorMenu();
-        } else if (state.mode === 'DIST') {
-            openDistMenu();
-        } else {
-            showSetting(`Mode: ${state.mode}`);
-        }
-    });
+    clearPendingInput();
+    const titles = modePromptPages();
+    state.menu = {
+        title: titles[0],
+        onDigit: (digit) => {
+            if (digit < 1 || digit > modeNames.length) return;
+            state.mode = modeNames[digit - 1];
+            clearPendingInput();
+            saveWorkState();
+            updateIndicators();
+            if (state.mode === 'STAT') {
+                openStatTypeMenu();
+            } else if (state.mode === 'EQN') {
+                openEqnMenu();
+            } else if (state.mode === 'MATX') {
+                openMatrixMenu();
+            } else if (state.mode === 'VCTR') {
+                openVectorMenu();
+            } else if (state.mode === 'DIST') {
+                openDistMenu();
+            } else {
+                showSetting(`Mode: ${modeDisplayName(state.mode)}`);
+            }
+        },
+        pages: null,
+        digitPages: titles,
+        page: 0,
+        grid: modePromptGrid(),
+    };
+    state.shift = false;
+    state.alpha = false;
+    state.hyp = false;
+    updateIndicators();
+    renderMenu();
 }
 
 function openStatTypeMenu() {
-    const items = statTypeNames.map((name, i) => ({
-        label: `${i + 1}: ${name}`,
+    const items = statTypeNames.map((name) => ({
+        label: name,
+        active: state.statType === name,
         run: () => {
             pushUndo();
             state.statType = name;
@@ -621,11 +640,7 @@ function openStatTypeMenu() {
             openStatDataPrompt();
         },
     }));
-    // Single page so digits 1-8 select directly.
-    state.menu = { title: 'STAT TYPE', pages: [items], page: 0 };
-    state.shift = false; state.alpha = false; state.hyp = false;
-    updateIndicators();
-    renderMenu();
+    openPagedMenu('STAT TYPE', items);
 }
 
 function getActiveNumericTarget() {

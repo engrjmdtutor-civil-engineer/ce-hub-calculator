@@ -207,22 +207,24 @@ function showSetting(text) {
     updateDisplay(state.expression ? `${state.expression}\n${text}` : text, true);
 }
 
+const MENU_ROWS = 4;
+const MENU_TWO_COL_LABEL_CHARS = 11;
+
+// Pages keep a Canon-style grid: 4 rows. Short labels sit in two columns
+// (8 items per page); longer labels use one column (4 items per page) so no
+// label is cut off.
+function menuColumnsFor(items) {
+    return items.every((item) => String(item.label || '').length <= MENU_TWO_COL_LABEL_CHARS) ? 2 : 1;
+}
+
 function paginate(items, max = MENU_LINE_CHARS) {
+    if (!Array.isArray(items) || !items.length) return [[]];
+    const columns = menuColumnsFor(items);
+    const perPage = MENU_ROWS * columns;
     const pages = [];
-    let page = [];
-
-    for (const item of items) {
-        const test = page.concat([item]);
-        const width = test.map((entry, i) => `${i + 1}:${entry.label}`).join('  ').length;
-        if (width > max && page.length) {
-            pages.push(page);
-            page = [item];
-        } else {
-            page = test;
-        }
+    for (let i = 0; i < items.length; i += perPage) {
+        pages.push(items.slice(i, i + perPage));
     }
-
-    if (page.length) pages.push(page);
-    return pages.length ? pages : [[]];
+    return pages;
 }
 

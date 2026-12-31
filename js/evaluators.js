@@ -535,6 +535,20 @@ function handleCalcInput(action, value) {
         return;
     }
 
+    if (action === 'mode') {
+        state.calcPending = null;
+        state.calcInput = '';
+        if (state.shift) openSetupMenu(); else openModeMenu();
+        return;
+    }
+
+    if (action === 'apps') {
+        state.calcPending = null;
+        state.calcInput = '';
+        openAppsMenu();
+        return;
+    }
+
     if (action === 'del') {
         state.calcInput = state.calcInput.slice(0, -1);
         show();

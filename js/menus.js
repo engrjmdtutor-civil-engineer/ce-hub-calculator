@@ -1,3 +1,11 @@
+function clearPendingInput() {
+    state.storePending = false;
+    state.recallPending = false;
+    state.calcPending = null;
+    state.calcInput = '';
+    state.distPending = null;
+}
+
 function renderMenu() {
     const menu = state.menu;
     if (!menu) return;
@@ -9,20 +17,48 @@ function renderMenu() {
         const page = Math.max(0, Math.min(pages.length - 1, menu.page || 0));
         menu.page = page;
         menu.title = pages[page];
-        updateDisplay(menu.title, true);
+        if (Array.isArray(menu.grid) && menu.grid.length) {
+            renderMenuScreen({
+                title: menu.title,
+                rows: menu.grid,
+                pageInfo: pages.length > 1 ? `${page + 1}/${pages.length}` : '',
+                columns: menu.grid[0] ? menu.grid[0].length : 1,
+            });
+        } else {
+            updateDisplay(menu.title, true);
+        }
         return;
     }
 
-    const page = menu.pages[menu.page] || [];
-    const heading = menu.pages.length > 1
-        ? `${menu.title} ${menu.page + 1}/${menu.pages.length}`
-        : menu.title;
-    const line = page.map((entry, i) => `${i + 1}:${entry.label}`).join('  ');
-
-    updateDisplay(`${heading}\n${line}`, true);
+    const pages = Array.isArray(menu.pages) && menu.pages.length ? menu.pages : [[]];
+    const pageIndex = Math.max(0, Math.min(pages.length - 1, menu.page || 0));
+    menu.page = pageIndex;
+    const items = pages[pageIndex] || [];
+    const columns = menuColumnsFor(items);
+    const rows = [];
+    for (let i = 0; i < items.length; i += columns) {
+        const row = [];
+        for (let c = 0; c < columns; c++) {
+            const index = i + c;
+            if (index >= items.length) {
+                row.push(null);
+                continue;
+            }
+            const item = items[index];
+            row.push({ num: String(index + 1), label: String(item.label ?? ''), active: !!item.active });
+        }
+        rows.push(row);
+    }
+    renderMenuScreen({
+        title: menu.title,
+        rows,
+        pageInfo: pages.length > 1 ? `${pageIndex + 1}/${pages.length}` : '',
+        columns,
+    });
 }
 
 function openPagedMenu(title, items, page = 0) {
+    clearPendingInput();
     const pages = paginate(items);
     state.menu = {
         title,
@@ -36,7 +72,19 @@ function openPagedMenu(title, items, page = 0) {
     renderMenu();
 }
 
+function openPagedMenuPages(title, pages) {
+    clearPendingInput();
+    const safePages = Array.isArray(pages) && pages.length ? pages : [[]];
+    state.menu = { title, pages: safePages, page: 0 };
+    state.shift = false;
+    state.alpha = false;
+    state.hyp = false;
+    updateIndicators();
+    renderMenu();
+}
+
 function openDigitPrompt(title, onDigit) {
+    clearPendingInput();
     const titles = Array.isArray(title) ? title : [title];
     state.menu = { title: titles[0], onDigit, pages: null, digitPages: titles, page: 0 };
     state.shift = false;
@@ -190,6 +238,7 @@ function openAppsMenu() {
                 { label: 'b', run: insert('b') },
                 { label: 'o', run: insert('o') },
             ];
+            clearPendingInput();
             state.menu = { title: 'BASE', pages: paginate(items).concat(paginate(prefixItems)), page: 0 };
             state.shift = false; state.alpha = false; state.hyp = false;
             updateIndicators();
@@ -197,6 +246,7 @@ function openAppsMenu() {
             return;
         case 'COMP':
             items = [
+                { label: 'Solve', run: () => handleSolve() },
                 { label: '∫dx', run: insert('∫(') },
                 { label: 'd/dx', run: insert('d/dx(') },
                 { label: 'Σ(', run: insert('Σ(') },
@@ -233,11 +283,13 @@ function currentFormatLabel() {
 }
 
 function openSetupMenu() {
-    const title = `SET-UP  ${state.angle}  ${currentFormatLabel()}`;
+    const title = 'SET-UP';
+    const fmt = state.numberFormat;
 
     const items = [
         {
             label: 'FIX',
+            active: fmt === 'FIX',
             run: () => openDigitPrompt('FIX  0-9 ?', (digit) => {
                 state.numberFormat = 'FIX';
                 state.fixDigits = digit;
@@ -247,6 +299,7 @@ function openSetupMenu() {
         },
         {
             label: 'SCI',
+            active: fmt === 'SCI',
             run: () => openDigitPrompt('SCI  0-9 ?', (digit) => {
                 state.numberFormat = 'SCI';
                 state.sciDigits = digit;
@@ -256,9 +309,11 @@ function openSetupMenu() {
         },
         {
             label: 'NORM',
+            active: fmt === 'NORM',
             run: () => openPagedMenu('NORM', [
                 {
                     label: 'Norm1',
+                    active: fmt === 'NORM' && state.normMode === 1,
                     run: () => {
                         state.numberFormat = 'NORM';
                         state.normMode = 1;
@@ -268,6 +323,7 @@ function openSetupMenu() {
                 },
                 {
                     label: 'Norm2',
+                    active: fmt === 'NORM' && state.normMode === 2,
                     run: () => {
                         state.numberFormat = 'NORM';
                         state.normMode = 2;
@@ -277,14 +333,14 @@ function openSetupMenu() {
                 },
             ]),
         },
-        { label: 'DEG', run: () => setAngle('DEG') },
-        { label: 'RAD', run: () => setAngle('RAD') },
-        { label: 'GRA', run: () => setAngle('GRA') },
+        { label: 'DEG', active: state.angle === 'DEG', run: () => setAngle('DEG') },
+        { label: 'RAD', active: state.angle === 'RAD', run: () => setAngle('RAD') },
+        { label: 'GRA', active: state.angle === 'GRA', run: () => setAngle('GRA') },
         {
             label: 'STAT',
             run: () => openPagedMenu('STAT FREQ', [
-                { label: 'ON', run: () => { state.statFreq = true; saveWorkState(); showSetting('STAT FREQ: ON'); } },
-                { label: 'OFF', run: () => { state.statFreq = false; saveWorkState(); showSetting('STAT FREQ: OFF'); } },
+                { label: 'ON', active: state.statFreq, run: () => { state.statFreq = true; saveWorkState(); showSetting('STAT FREQ: ON'); } },
+                { label: 'OFF', active: !state.statFreq, run: () => { state.statFreq = false; saveWorkState(); showSetting('STAT FREQ: OFF'); } },
             ]),
         },
         {
@@ -292,6 +348,7 @@ function openSetupMenu() {
             run: () => openPagedMenu('CPLX FORMAT', [
                 {
                     label: 'a+bi',
+                    active: state.complexFormat === 'rect',
                     run: () => {
                         state.complexFormat = 'rect';
                         saveWorkState();
@@ -300,6 +357,7 @@ function openSetupMenu() {
                 },
                 {
                     label: 'r∠θ',
+                    active: state.complexFormat === 'polar',
                     run: () => {
                         state.complexFormat = 'polar';
                         saveWorkState();
@@ -310,6 +368,8 @@ function openSetupMenu() {
         },
     ];
 
-    openPagedMenu(title, items);
+    // Group related setup choices on their own page so rows never mix
+    // number format with angle unit.
+    openPagedMenuPages(title, [items.slice(0, 3), items.slice(3, 6), items.slice(6)]);
 }
 

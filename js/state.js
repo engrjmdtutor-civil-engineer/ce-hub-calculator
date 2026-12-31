@@ -117,9 +117,9 @@ function updateIndicators() {
     indicators.gra?.classList.toggle('active', state.angle === 'GRA');
     indicators.mem?.classList.toggle('active', state.memory !== 0);
     if (indicators.mode) {
-        const compactMode = ['EQN', 'TABLE', 'MATX', 'VCTR', 'DIST'].includes(state.mode);
-        indicators.mode.hidden = compactMode;
-        indicators.mode.textContent = compactMode ? '' : state.mode;
+        const dedicated = ['CPLX', 'STAT', 'BASE', 'EQN', 'TABLE', 'MATX', 'VCTR', 'DIST'].includes(state.mode);
+        indicators.mode.hidden = dedicated;
+        indicators.mode.textContent = dedicated ? '' : state.mode;
     }
     indicators.cmplx?.classList.toggle('active', state.mode === 'CPLX');
     indicators.stat?.classList.toggle('active', state.mode === 'STAT');
@@ -130,6 +130,7 @@ function updateIndicators() {
     indicators.dist?.classList.toggle('active', state.mode === 'DIST');
     if (indicators.base) {
         indicators.base.textContent = state.base || 'DEC';
+        indicators.base.hidden = state.mode !== 'BASE';
         indicators.base.classList.toggle('active', state.mode === 'BASE');
     }
 
