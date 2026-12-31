@@ -404,6 +404,17 @@ main {
     padding-top: 2px;
 }
 
+/* Syntax hint for an integral or derivative that is still being edited. */
+.display-line.result.hint {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    text-align: left;
+    padding-left: 2px;
+    white-space: pre;
+    opacity: 0.82;
+}
+
 /* Canon-style menu screen: heading with a small page mark, numbered rows. */
 .display-line.expression.menu-head {
     position: relative;

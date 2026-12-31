@@ -177,6 +177,18 @@ function openConstantMenu() {
     openPagedMenu('C-VALUE', items);
 }
 
+function openHypMenu() {
+    const insert = (text) => () => insertText(text, true);
+    openPagedMenu('HYP', [
+        { label: 'sinh(', run: insert('sinh(') },
+        { label: 'cosh(', run: insert('cosh(') },
+        { label: 'tanh(', run: insert('tanh(') },
+        { label: 'sinh⁻¹(', run: insert('asinh(') },
+        { label: 'cosh⁻¹(', run: insert('acosh(') },
+        { label: 'tanh⁻¹(', run: insert('atanh(') },
+    ]);
+}
+
 function openAppsMenu() {
     const insert = (text) => () => insertText(text, true);
     const evaluateItem = { label: 'Solve', run: () => handleSolve() };
@@ -255,6 +267,8 @@ function openAppsMenu() {
                 { label: 'GCD(', run: insert('gcd(') },
                 { label: 'Q...r', run: insert('÷R') },
                 { label: 'Mod(', run: insert('mod(') },
+                { label: 'Max(', run: insert('Max(') },
+                { label: 'Min(', run: insert('Min(') },
             ];
             break;
         default:
