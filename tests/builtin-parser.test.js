@@ -67,6 +67,15 @@ test('roots, fractions, and factorials', () => {
     assert.ok(Number.isNaN(calc.evaluateSafe('(-1)!')));
 });
 
+test('division by zero and domain errors', () => {
+    assert.equal(calc.evaluateSafe('1/0'), Infinity);
+    assert.equal(calc.evaluateSafe('-1/0'), -Infinity);
+    assert.equal(calc.evaluateSafe('ln(0)'), -Infinity);
+    for (const expr of ['0/0', 'asin(2)', 'acos(2)', 'sqrt(-1)', 'ln(-1)']) {
+        assert.ok(Number.isNaN(calc.evaluateSafe(expr)), expr);
+    }
+});
+
 test('log base and i-Rand functions', () => {
     assert.ok(Math.abs(calc.evaluateSafe('logb(2,8)') - 3) < 1e-12);
     assert.equal(calc.evaluateSafe('iRand(1,1)'), 1);

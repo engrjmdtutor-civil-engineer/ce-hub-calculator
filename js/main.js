@@ -57,6 +57,13 @@ const keyMap = {
     '(': 'lparen', ')': 'rparen', '^': 'power',
 };
 
+const letterKeyMap = {
+    q: 'shift', a: 'alpha',
+    r: 'sqrt', l: 'log', n: 'ln',
+    s: 'sin', c: 'cos', t: 'tan',
+    e: 'exp', f: 'fraction', d: 'dms', h: 'hyp',
+};
+
 document.addEventListener('keydown', (e) => {
     const { key } = e;
     const target = e.target;
@@ -99,6 +106,12 @@ document.addEventListener('keydown', (e) => {
         if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoExpression(); return; }
         if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redoExpression(); return; }
     }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const letter = key.toLowerCase();
+    if (state.mode !== 'BASE' && !state.menu && letterKeyMap[letter]) {
+        handleButton(letterKeyMap[letter]);
+        return;
+    }
     if ((key >= '0' && key <= '9') || key === '.') return handleButton(undefined, key);
     if (key === '[' || key === ']' || key === ',') return insertText(key);
     if (key === 'ArrowUp') { handleButton('replay-up'); return; }
@@ -118,9 +131,18 @@ function isEditableTarget(target) {
         target.closest('input, textarea, [contenteditable="true"]'));
 }
 
+function currentResultText() {
+    const node = document.getElementById('display-result');
+    const shown = node ? node.textContent.trim() : '';
+    if (shown && !/ERROR/i.test(shown)) return shown;
+    if (state.justEvaluated && state.lastResultText && state.lastResultText !== 'Error') return state.lastResultText;
+    return '';
+}
+
 document.addEventListener('copy', (e) => {
     if (isEditableTarget(e.target) || isPanelOpen()) return;
-    const text = selectedText();
+    const selected = selectedText();
+    const text = selected || currentResultText();
     if (!text) return;
     e.preventDefault();
     if (e.clipboardData) e.clipboardData.setData('text/plain', text);
@@ -145,9 +167,40 @@ document.addEventListener('paste', (e) => {
     insertText(text);
 });
 
+let pendingWorker = null;
+function showUpdateToast(registration) {
+    const toast = document.getElementById('update-toast');
+    if (!toast) return;
+    pendingWorker = registration.waiting || registration.installing || null;
+    if (!pendingWorker) return;
+    toast.hidden = false;
+}
+
+document.getElementById('update-reload')?.addEventListener('click', () => {
+    if (!pendingWorker) return;
+    pendingWorker.postMessage({ type: 'SKIP_WAITING' });
+});
+
 if ('serviceWorker' in navigator && window.location && /^https?:/.test(window.location.protocol)) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        navigator.serviceWorker.register('sw.js').then((registration) => {
+            if (registration.waiting) showUpdateToast(registration);
+            registration.addEventListener('updatefound', () => {
+                const worker = registration.installing;
+                if (!worker) return;
+                worker.addEventListener('statechange', () => {
+                    if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                        showUpdateToast(registration);
+                    }
+                });
+            });
+        }).catch(() => {});
+        let reloading = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (reloading) return;
+            reloading = true;
+            window.location.reload();
+        });
     });
 }
 

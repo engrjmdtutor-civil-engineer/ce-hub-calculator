@@ -2,8 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (_) { chromium = null; }
+const { chromium } = require('playwright');
 
 const URL = 'file://' + path.join(process.cwd(), 'index.html');
 
@@ -132,27 +131,25 @@ function dataScreenIssues() {
 }
 
 async function openBrowser() {
-    if (!chromium) return null;
     try {
         return await chromium.launch({ headless: true });
-    } catch (_) {
-        return null;
+    } catch (error) {
+        throw new Error('Chromium is required for layout tests. Run: npx playwright install --with-deps chromium', { cause: error });
     }
 }
 
-test('layout has no clipped labels, overlaps, or off-screen keys', async (t) => {
+test('layout has no clipped labels, overlaps, or off-screen keys', async () => {
     const browser = await openBrowser();
-    if (!browser) {
-        t.skip('Chromium is not installed');
-        return;
-    }
 
     try {
         const sizes = [
             { name: 'desktop', width: 1000, height: 1000 },
             { name: 'mobile-320', width: 320, height: 568 },
+            { name: 'mobile-340', width: 340, height: 640 },
             { name: 'mobile-360', width: 360, height: 640 },
             { name: 'mobile-390', width: 390, height: 844 },
+            { name: 'mobile-400', width: 400, height: 700 },
+            { name: 'mobile-640', width: 640, height: 900 },
         ];
 
         for (const size of sizes) {
@@ -170,12 +167,8 @@ test('layout has no clipped labels, overlaps, or off-screen keys', async (t) => 
     }
 });
 
-test('STAT data screen fits and scrolls on narrow screens', async (t) => {
+test('STAT data screen fits and scrolls on narrow screens', async () => {
     const browser = await openBrowser();
-    if (!browser) {
-        t.skip('Chromium is not installed');
-        return;
-    }
 
     try {
         for (const width of [320, 360]) {
@@ -207,12 +200,8 @@ test('STAT data screen fits and scrolls on narrow screens', async (t) => {
     }
 });
 
-test('TABLE data screen fits and scrolls on narrow screens', async (t) => {
+test('TABLE data screen fits and scrolls on narrow screens', async () => {
     const browser = await openBrowser();
-    if (!browser) {
-        t.skip('Chromium is not installed');
-        return;
-    }
 
     try {
         for (const width of [320, 360]) {
