@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ce-hub-v1';
+const CACHE_NAME = 'ce-hub-v3';
 
 const ASSETS = [
     './',
@@ -13,6 +13,7 @@ const ASSETS = [
     'js/parser.js',
     'js/evaluators.js',
     'js/history.js',
+    'js/civil.js',
     'js/persistence.js',
     'js/menus.js',
     'js/stat.js',
@@ -54,8 +55,11 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
             .then((cache) => cache.addAll(ASSETS))
-            .then(() => self.skipWaiting())
     );
+});
+
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

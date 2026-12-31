@@ -59,9 +59,30 @@ test('square root', async () => {
   assert.equal(r.text, '3');
 });
 
-test('factorial', async () => {
-  const r = await evalText('5!');
-  // math.js uses factorial() not postfix !? Check what syntax produces.
-  // If unsupported, skip assertion on exact text.
-  assert.ok(r.ok !== false);
+test('factorials', async () => {
+  assert.equal((await evalText('5!')).text, '120');
+  assert.equal((await evalText('0!')).text, '1');
+  assert.equal((await evalText('3!')).text, '6');
+  assert.equal((await evalText('171!')).value, Infinity);
+  await assert.rejects(evalText('(-1)!'), /non-negative/);
+});
+
+test('division by zero follows math.js rules', async () => {
+  assert.equal((await evalText('1/0')).value, Infinity);
+  assert.equal((await evalText('-1/0')).value, -Infinity);
+  const zeroOverZero = await evalText('0/0');
+  assert.ok(Number.isNaN(zeroOverZero.value));
+  assert.equal(zeroOverZero.text, 'NaN');
+});
+
+test('domain errors return NaN', async () => {
+  for (const expr of ['asin(2)', 'acos(2)', 'atanh(2)']) {
+    const r = await evalText(expr);
+    assert.ok(Number.isNaN(r.value), expr);
+    assert.equal(r.text, 'NaN', expr);
+  }
+});
+
+test('square root of a negative number is complex', async () => {
+  assert.equal((await evalText('sqrt(-1)')).text, 'i');
 });

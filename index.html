@@ -23,6 +23,9 @@
                     <p class="model">Cess-01</p>
                 </div>
                 <div class="heading-actions">
+                    <button id="civil-toggle" type="button" class="theme-btn" title="Civil tools" aria-label="Open civil engineering tools" aria-expanded="false" aria-controls="civil-panel">
+                        <span aria-hidden="true">📐</span>
+                    </button>
                     <button id="history-toggle" type="button" class="theme-btn" title="History" aria-label="Show history" aria-expanded="false" aria-controls="history-panel">
                         <span aria-hidden="true">↺</span>
                     </button>
@@ -343,7 +346,7 @@
             </div>
             <div id="history-list" class="history-list"></div>
             <div class="panel-foot">
-                <span class="panel-hint">Tap a result to use it. Press ? for help.</span>
+                <span class="panel-hint">Tap an item to use it. Copy saves it. Press ? for help.</span>
                 <button id="history-clear" class="panel-action" type="button">Clear</button>
             </div>
         </div>
@@ -354,11 +357,29 @@
                 <button id="help-close" class="panel-close" type="button" aria-label="Close help">×</button>
             </div>
             <div class="help-body">
-                <p><strong>Keyboard:</strong> digits and operators work directly. Enter = equals, Backspace = delete, arrows = move, Shift+Arrows = select, Ctrl+C/X/V = copy/cut/paste, Ctrl+Z/Y = undo/redo, and ? = help.</p>
+                <p><strong>Keyboard:</strong> digits and operators work directly. Enter = equals, Backspace = delete, arrows = move, Shift+Arrows = select, Ctrl+C/X/V = copy/cut/paste (with no selection, Ctrl+C copies the result), Ctrl+Z/Y = undo/redo, and ? = help.</p>
+                <p><strong>Science keys:</strong> Q = Shift, A = Alpha, R = √, L = log, N = ln, S/C/T = sin/cos/tan, E = EXP, F = fraction, D = ° ′ ″, H = hyp.</p>
                 <p><strong>Keys:</strong> Shift or Alpha changes the next key. MODE opens modes. Shift+MODE opens SET-UP. Apps opens tools for the current mode.</p>
+                <p><strong>Civil tools:</strong> The ruler button in the header opens common formulas for concrete, steel, survey, flow, and soil. Press Use to put a result on the display.</p>
+            </div>
+        </div>
+
+        <div id="civil-panel" class="overlay-panel" hidden aria-label="Civil engineering tools">
+            <div class="panel-head">
+                <h2>Civil tools</h2>
+                <button id="civil-close" class="panel-close" type="button" aria-label="Close civil tools">×</button>
+            </div>
+            <div id="civil-list" class="civil-list"></div>
+            <div class="panel-foot">
+                <span class="panel-hint">Enter values to get a result. Use puts it on the display.</span>
             </div>
         </div>
     </main>
+
+    <div id="update-toast" class="update-toast" hidden role="status" aria-live="polite">
+        <span>New version ready.</span>
+        <button id="update-reload" type="button" class="panel-action">Reload</button>
+    </div>
 
     <script src="assets/katex/katex.min.js"></script>
     <script src="calc-syntax.js"></script>
@@ -369,6 +390,7 @@
     <script src="js/parser.js"></script>
     <script src="js/evaluators.js"></script>
     <script src="js/history.js"></script>
+    <script src="js/civil.js"></script>
     <script src="js/persistence.js"></script>
     <script src="js/menus.js"></script>
     <script src="js/stat.js"></script>

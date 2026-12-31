@@ -205,6 +205,39 @@ function addHistoryEntry(expression, result = '') {
     if (typeof saveWorkState === 'function') saveWorkState();
 }
 
+function writeClipboard(text) {
+    if (!text) return false;
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).catch(() => {});
+        return true;
+    }
+    const area = document.createElement('textarea');
+    if (!area || !area.style || !document.body || typeof document.body.appendChild !== 'function') return false;
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    if (typeof area.select === 'function') area.select();
+    let ok = false;
+    try { ok = typeof document.execCommand === 'function' && document.execCommand('copy'); } catch (_) { ok = false; }
+    if (typeof area.remove === 'function') area.remove();
+    return ok;
+}
+
+let historyHintTimer = null;
+function flashHistoryHint(text) {
+    const panel = document.getElementById('history-panel');
+    const hint = panel && typeof panel.querySelector === 'function' ? panel.querySelector('.panel-hint') : null;
+    if (!hint) return;
+    if (!hint.dataset.original) hint.dataset.original = hint.textContent;
+    hint.textContent = text;
+    if (historyHintTimer) clearTimeout(historyHintTimer);
+    historyHintTimer = setTimeout(() => {
+        hint.textContent = hint.dataset.original;
+    }, 1400);
+}
+
 function renderHistoryPanel() {
     const list = document.getElementById('history-list');
     if (!list || typeof list.appendChild !== 'function') return;
@@ -248,7 +281,21 @@ function renderHistoryPanel() {
             updateDisplay();
             closeHistoryPanel();
         });
-        list.appendChild(item);
+
+        const row = document.createElement('div');
+        row.className = 'history-row';
+        row.appendChild(item);
+
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'history-copy';
+        copy.textContent = 'Copy';
+        copy.setAttribute('aria-label', 'Copy ' + (result || expr));
+        copy.addEventListener('click', () => {
+            if (writeClipboard(result || expr)) flashHistoryHint('Copied to clipboard.');
+        });
+        row.appendChild(copy);
+        list.appendChild(row);
     });
 }
 
@@ -256,6 +303,7 @@ function openHistoryPanel() {
     const panel = document.getElementById('history-panel');
     if (!panel) return;
     closeHelpPanel();
+    if (typeof closeCivilPanel === 'function') closeCivilPanel();
     renderHistoryPanel();
     panel.hidden = false;
     document.getElementById('history-toggle')?.setAttribute('aria-expanded', 'true');
@@ -279,6 +327,7 @@ function openHelpPanel() {
     const panel = document.getElementById('help-panel');
     if (!panel) return;
     closeHistoryPanel();
+    if (typeof closeCivilPanel === 'function') closeCivilPanel();
     panel.hidden = false;
 }
 
@@ -297,14 +346,16 @@ function toggleHelpPanel() {
 function closeOpenPanel() {
     const history = document.getElementById('history-panel');
     const help = document.getElementById('help-panel');
+    const civil = document.getElementById('civil-panel');
     let closed = false;
     if (history && history.hidden === false) { closeHistoryPanel(); closed = true; }
     if (help && help.hidden === false) { closeHelpPanel(); closed = true; }
+    if (civil && civil.hidden === false) { closeCivilPanel(); closed = true; }
     return closed;
 }
 
 function isPanelOpen() {
-    return ['history-panel', 'help-panel'].some((id) => {
+    return ['history-panel', 'help-panel', 'civil-panel'].some((id) => {
         const panel = document.getElementById(id);
         return panel && panel.hidden === false;
     });
