@@ -41,6 +41,9 @@
     --base-color: var(--green);
     --brand-color: var(--text-white);
     --subtext-color: #c2c9d0;
+    --casing-subtext: var(--subtext-color);
+    --casing-btn-bg: rgba(255, 255, 255, 0.18);
+    --casing-btn-border: rgba(255, 255, 255, 0.34);
 
     --calc-base-w: 440px;
     --calc-base-h: 880px;
@@ -50,7 +53,10 @@
     --bg-body: #536878;
     --bg-backdrop-overlay: linear-gradient(rgba(83, 104, 120, 0.72), rgba(83, 104, 120, 0.72));
     --casing-edge: rgba(240, 248, 252, 0.45);
-    --calc-body-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.34) 0%, rgba(190, 208, 218, 0.16) 36%, rgba(40, 52, 64, 0.32) 74%, rgba(255, 255, 255, 0.12) 100%);
+    --casing-subtext: #f0f5f9;
+    --casing-btn-bg: rgba(18, 30, 42, 0.34);
+    --casing-btn-border: rgba(255, 255, 255, 0.55);
+    --calc-body-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(130, 152, 170, 0.16) 34%, rgba(30, 42, 54, 0.46) 76%, rgba(255, 255, 255, 0.10) 100%);
     --calc-shadow: 0 20px 46px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -10px 22px rgba(0, 0, 0, 0.20);
     --calc-highlight: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
 
@@ -154,11 +160,11 @@ main {
 .heading-actions { display: flex; align-items: center; gap: 8px; }
 
 .brand { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--brand-color); letter-spacing: 1px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
-.model { font-size: 0.74rem; font-weight: 700; color: var(--subtext-color); letter-spacing: 0.7px; }
+.model { font-size: 0.74rem; font-weight: 700; color: var(--casing-subtext); letter-spacing: 0.7px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
 
 .theme-btn {
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.34);
+    background: var(--casing-btn-bg);
+    border: 1px solid var(--casing-btn-border);
     border-radius: 6px;
     width: 28px;
     height: 28px;
