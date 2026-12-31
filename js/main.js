@@ -204,7 +204,54 @@ if ('serviceWorker' in navigator && window.location && /^https?:/.test(window.lo
     });
 }
 
+// === FIT VIEW ===
+// On phone screens, scale the calculator so the whole keypad stays on screen.
+const FIT_KEY = 'calculator-fit-view';
+const FIT_MIN_SCALE = 0.6;
+
+function fitViewEnabled() {
+    try { return localStorage.getItem(FIT_KEY) !== 'off'; } catch (_) { return true; }
+}
+
+function updateFitView() {
+    const root = document.documentElement;
+    const body = document.body;
+    const main = typeof document.querySelector === 'function' ? document.querySelector('main') : null;
+    const toggle = document.getElementById('fit-toggle');
+    if (!main || !body || typeof main.getBoundingClientRect !== 'function') return;
+    const enabled = fitViewEnabled();
+    if (toggle) {
+        toggle.setAttribute('aria-pressed', String(enabled));
+        toggle.title = enabled ? 'Fit view on' : 'Fit view off';
+    }
+    root.classList.remove('fit-view');
+    body.classList.remove('fit-view');
+    main.style.removeProperty('--fit-scale');
+
+    const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches;
+    if (!phone || !enabled) return;
+
+    const rect = main.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const scale = Math.min(1, (window.innerHeight - 16) / rect.height, (window.innerWidth - 16) / rect.width);
+    if (scale < FIT_MIN_SCALE) return;
+
+    main.style.setProperty('--fit-scale', String(scale));
+    root.classList.add('fit-view');
+    body.classList.add('fit-view');
+}
+
+document.getElementById('fit-toggle')?.addEventListener('click', () => {
+    try { localStorage.setItem(FIT_KEY, fitViewEnabled() ? 'off' : 'on'); } catch (_) {}
+    updateFitView();
+});
+if (typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', updateFitView);
+    window.addEventListener('orientationchange', updateFitView);
+}
+
 loadWorkState();
 updateIndicators();
 updateDisplay();
 renderHistoryPanel();
+updateFitView();

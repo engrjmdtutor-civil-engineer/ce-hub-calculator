@@ -100,6 +100,9 @@ function withCaret(text) {
 function updateDisplay(overrideText = null, plain = false, latexBottom = null, matrixRows = 0) {
     if (!displayExpr || !displayResult) return;
     if (!state.statEditor && !state.gridEditor && typeof hideDataScreen === 'function') hideDataScreen();
+    displayExpr.classList.remove('menu-head');
+    delete displayExpr.dataset.page;
+    displayResult.classList.remove('menu-block');
 
     // OFF blanks the screen until ON is pressed.
     if (state.off) {
@@ -148,6 +151,48 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
     } else {
         renderLine(displayResult, bottom, plain);
     }
+}
+
+// Canon-style menu screen: a heading with a page marker, then numbered rows
+// of options. The current choice gets an active highlight.
+function renderMenuScreen({ title, rows, pageInfo, columns }) {
+    if (!displayExpr || !displayResult) return;
+    if (!state.statEditor && !state.gridEditor && typeof hideDataScreen === 'function') hideDataScreen();
+
+    if (state.off) {
+        displayExpr.classList.remove('menu-head');
+        delete displayExpr.dataset.page;
+        displayResult.classList.remove('menu-block');
+        renderLine(displayExpr, '', false);
+        renderLine(displayResult, '', false);
+        return;
+    }
+
+    displayExpr.classList.remove('plain');
+    displayExpr.classList.add('menu-head');
+    if (pageInfo) displayExpr.dataset.page = pageInfo;
+    else delete displayExpr.dataset.page;
+    displayExpr.textContent = title;
+
+    displayResult.classList.remove('matrix', 'tall');
+    displayResult.classList.add('plain', 'menu-block');
+    const cols = Math.max(1, columns || 1);
+    let html = '<div class="menu-grid cols-' + cols + '">';
+    for (const row of rows || []) {
+        html += '<div class="menu-row">';
+        for (const cell of row || []) {
+            if (!cell) continue;
+            html += '<span class="menu-item' + (cell.active ? ' active' : '') + '">'
+                + '<span class="menu-num">' + escapeDisplayText(cell.num) + '</span>'
+                + '<span class="menu-label">' + escapeDisplayText(cell.label) + '</span>'
+                + '</span>';
+        }
+        html += '</div>';
+    }
+    html += '</div>';
+    displayResult.innerHTML = html;
+    const startupText = document.getElementById('casiotext');
+    if (startupText) startupText.classList.add('hidden');
 }
 
 function hideDataScreen() {

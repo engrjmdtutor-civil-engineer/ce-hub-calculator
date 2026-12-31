@@ -828,6 +828,16 @@ function handleDistInputButton(action, value) {
         updateDisplay();
         return;
     }
+    if (action === 'mode') {
+        state.distPending = null;
+        if (state.shift) openSetupMenu(); else openModeMenu();
+        return;
+    }
+    if (action === 'apps') {
+        state.distPending = null;
+        openAppsMenu();
+        return;
+    }
     if (action === 'del') {
         pending.input = pending.input.slice(0, -1);
         showDistPrompt();

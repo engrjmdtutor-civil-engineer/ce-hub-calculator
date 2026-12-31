@@ -38,6 +38,58 @@ test('STAT type selection opens data editor', () => {
     assert.equal(calc.statNumbers().n, 0);
 });
 
+test('STAT type menu shows single numbering and marks the current type', () => {
+    calc.state.statType = 'A+BX';
+    calc.openStatTypeMenu();
+    const page = calc.state.menu.pages[0];
+    assert.equal(page.map((item) => item.label).join('|'), '1-VAR|A+BX|_+CX²|ln X|e^X|A·B^X|A·X^B|1/X');
+    assert.equal(page.filter((item) => item.active).map((item) => item.label).join(','), 'A+BX');
+});
+
+test('MODE menu is a 3x3 grid with BASE-N and the current mode active', () => {
+    calc.state.mode = 'STAT';
+    calc.openModeMenu();
+    const grid = calc.state.menu.grid;
+    assert.equal(grid.length, 3);
+    assert.equal(grid[0].length, 3);
+    assert.equal(grid[1][0].label, 'BASE-N');
+    assert.equal(grid.flat().filter((cell) => cell.active).map((cell) => cell.label).join(','), 'STAT');
+    calc.handleButton(undefined, '4');
+    assert.equal(calc.state.mode, 'BASE');
+});
+
+test('opening a menu clears STO/RCL/CALC/DIST pending input', () => {
+    calc.state.storePending = true;
+    calc.openAppsMenu();
+    assert.equal(calc.state.storePending, false);
+
+    calc.state.menu = null;
+    calc.state.expression = 'X+1';
+    calc.state.cursor = 3;
+    calc.handleButton('calc');
+    assert.ok(calc.state.calcPending);
+    calc.handleButton('mode');
+    assert.equal(calc.state.calcPending, null);
+    assert.equal(calc.state.menu.title, 'MODE  1-9 ?');
+
+    calc.state.menu = null;
+    calc.state.mode = 'DIST';
+    calc.startDistInput('normalPd');
+    calc.handleButton('apps');
+    assert.equal(calc.state.distPending, null);
+    assert.equal(calc.state.menu.title, 'DIST');
+});
+
+test('SET-UP groups format, angle, and mode options on separate pages', () => {
+    calc.state.numberFormat = 'FIX';
+    calc.state.angle = 'RAD';
+    calc.openSetupMenu();
+    const pages = calc.state.menu.pages.map((page) => page.map((item) => item.label).join(','));
+    assert.equal(pages.join('|'), 'FIX,SCI,NORM|DEG,RAD,GRA|STAT,CPLX');
+    assert.ok(calc.state.menu.pages[0][0].active, 'FIX should be active');
+    assert.ok(calc.state.menu.pages[1][1].active, 'RAD should be active');
+});
+
 test('STAT editor typing replaces selected cell', () => {
     calc.state.statType = '1-VAR';
     calc.openStatDataPrompt();

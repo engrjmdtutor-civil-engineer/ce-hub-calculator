@@ -167,6 +167,71 @@ test('layout has no clipped labels, overlaps, or off-screen keys', async () => {
     }
 });
 
+test('fit view keeps the calculator inside the phone screen', async () => {
+    const browser = await openBrowser();
+
+    try {
+        for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
+            const page = await browser.newPage({ viewport: { width, height } });
+            await page.goto(URL, { waitUntil: 'load' });
+            await page.waitForTimeout(300);
+
+            await page.evaluate(() => localStorage.removeItem('calculator-fit-view'));
+            await page.reload({ waitUntil: 'load' });
+            await page.waitForTimeout(300);
+
+            const fit = await page.evaluate(() => {
+                const main = document.querySelector('main').getBoundingClientRect();
+                return {
+                    active: document.body.classList.contains('fit-view'),
+                    scale: Number(getComputedStyle(document.querySelector('main')).getPropertyValue('--fit-scale')) || 0,
+                    top: main.top,
+                    bottom: main.bottom,
+                    left: main.left,
+                    right: main.right,
+                    pageHeight: document.documentElement.scrollHeight,
+                    viewHeight: window.innerHeight,
+                    viewWidth: window.innerWidth,
+                };
+            });
+
+            assert.ok(fit.active, width + 'x' + height + ': fit view did not turn on');
+            assert.ok(fit.scale > 0 && fit.scale <= 1, width + 'x' + height + ': bad fit scale');
+            assert.ok(fit.top >= -1 && fit.bottom <= fit.viewHeight + 1, width + 'x' + height + ': calculator leaves the screen vertically');
+            assert.ok(fit.left >= -1 && fit.right <= fit.viewWidth + 1, width + 'x' + height + ': calculator leaves the screen sideways');
+            assert.ok(fit.pageHeight <= fit.viewHeight + 1, width + 'x' + height + ': page still scrolls');
+            await page.close();
+        }
+    } finally {
+        await browser.close().catch(() => {});
+    }
+});
+
+test('fit view can be turned off from the header', async () => {
+    const browser = await openBrowser();
+
+    try {
+        const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
+        await page.goto(URL, { waitUntil: 'load' });
+        await page.waitForTimeout(300);
+        await page.evaluate(() => localStorage.removeItem('calculator-fit-view'));
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForTimeout(300);
+
+        assert.ok(await page.evaluate(() => document.body.classList.contains('fit-view')), 'fit view should start on');
+        await page.click('#fit-toggle');
+        const off = await page.evaluate(() => ({
+            active: document.body.classList.contains('fit-view'),
+            pressed: document.getElementById('fit-toggle').getAttribute('aria-pressed'),
+        }));
+        assert.equal(off.active, false, 'fit view should turn off');
+        assert.equal(off.pressed, 'false', 'fit toggle should report off');
+        await page.close();
+    } finally {
+        await browser.close().catch(() => {});
+    }
+});
+
 test('STAT data screen fits and scrolls on narrow screens', async () => {
     const browser = await openBrowser();
 
