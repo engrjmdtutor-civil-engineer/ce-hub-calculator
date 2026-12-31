@@ -514,8 +514,8 @@ function handleButton(action, value) {
     }
 
     if (action === 'hyp') {
-        state.hyp = !state.hyp;
-        updateIndicators();
+        openHypMenu();
+        resetModifiers();
         return;
     }
 

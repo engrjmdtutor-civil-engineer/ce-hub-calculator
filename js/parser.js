@@ -39,7 +39,7 @@ function tokenize(input) {
             let ident = ch;
             i++;
             while (i < str.length && /[a-zA-Z_]/.test(str[i])) ident += str[i++];
-            tokens.push({ type: 'ident', value: ident });
+            for (const part of splitJoinedName(ident)) tokens.push({ type: 'ident', value: part });
         } else if ('+-*/^(),!'.includes(ch)) {
             tokens.push({ type: 'op', value: ch });
             i++;
@@ -58,8 +58,33 @@ const functionNames = new Set([
     'sin', 'cos', 'tan', 'sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan',
     'asinh', 'acosh', 'atanh',
     'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
-    'Pol', 'Rec', 'lcm', 'gcd', 'iRand', 'logb', 'mod',
+    'Pol', 'Rec', 'lcm', 'gcd', 'iRand', 'logb', 'mod', 'Max', 'Min',
 ]);
+
+// "Xsin(X)" or "XY" is typed without a × key. Split a letter run into the
+// variable letters and the name after them, so implicit multiplication works.
+const constantNames = new Set(['pi', 'e', 'ans', 'mem']);
+
+function splitJoinedName(ident) {
+    if (ident.length <= 1) return [ident];
+    const known = (name) => functionNames.has(name) || constantNames.has(name);
+    if (known(ident)) return [ident];
+    const parts = [];
+    let rest = ident;
+    while (rest.length > 1) {
+        if (known(rest)) { parts.push(rest); rest = ''; break; }
+        const head = rest[0];
+        const tail = rest.slice(1);
+        if (/[A-Z]/.test(head) && (known(tail) || /^[A-Z]/.test(tail))) {
+            parts.push(head);
+            rest = tail;
+            continue;
+        }
+        return [ident];
+    }
+    if (rest) parts.push(rest);
+    return parts.length ? parts : [ident];
+}
 
 function isValueEnd(token) {
     if (!token) return false;
@@ -233,6 +258,8 @@ function evaluateSafe(rawExpr) {
                     if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b) || b === 0) return NaN;
                     return a - b * Math.floor(a / b);
                 },
+                Max: () => (args.length >= 2 && args.every(Number.isFinite) ? Math.max(...args) : NaN),
+                Min: () => (args.length >= 2 && args.every(Number.isFinite) ? Math.min(...args) : NaN),
             };
 
             if (!(name in fns)) throw new Error('Syntax');
@@ -295,5 +322,22 @@ function evalWithVariable(expr, variable, value) {
 
 function evalWithX(expr, xValue) {
     return evalWithVariable(expr, 'X', xValue);
+}
+
+// True when expr is valid syntax with X as a variable. A domain problem
+// (sqrt(-1)) is not a syntax error, so it still counts as valid.
+function isValidWithX(expr) {
+    const had = Object.prototype.hasOwnProperty.call(state.variables, 'X');
+    const saved = state.variables.X;
+    if (!had) state.variables.X = 0;
+    try {
+        evaluateSafe(expr);
+        return true;
+    } catch (err) {
+        return !(err && err.message === 'Syntax');
+    } finally {
+        if (had) state.variables.X = saved;
+        else delete state.variables.X;
+    }
 }
 

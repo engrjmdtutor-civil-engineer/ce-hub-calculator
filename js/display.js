@@ -102,7 +102,7 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
     if (!state.statEditor && !state.gridEditor && typeof hideDataScreen === 'function') hideDataScreen();
     displayExpr.classList.remove('menu-head');
     delete displayExpr.dataset.page;
-    displayResult.classList.remove('menu-block');
+    displayResult.classList.remove('menu-block', 'hint');
 
     // OFF blanks the screen until ON is pressed.
     if (state.off) {
@@ -113,6 +113,7 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
 
     let top = '';
     let bottom = '';
+    let hint = false;
 
     if (overrideText === null) {
         top = withCaret(state.expression || '0');
@@ -126,6 +127,12 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
         } else {
             bottom = lines[0];
         }
+    }
+
+    // Show the expected shape of an integral or derivative while it is edited.
+    if (overrideText === null && bottom === '' && state.expression) {
+        const hintText = calculusHint(state.expression);
+        if (hintText) { bottom = hintText; hint = true; }
     }
 
     if (overrideText !== null && bottom && typeof addHistoryEntry === 'function') {
@@ -146,11 +153,20 @@ function updateDisplay(overrideText = null, plain = false, latexBottom = null, m
     displayResult.classList.toggle('matrix', !!latexBottom);
     displayResult.classList.toggle('tall', !!latexBottom && matrixRows > 3);
     if (latexBottom) {
-        displayResult.classList.remove('plain');
+        displayResult.classList.remove('plain', 'hint');
         renderLatex(displayResult, latexBottom);
+    } else if (hint) {
+        displayResult.classList.add('hint');
+        renderLine(displayResult, bottom, true);
     } else {
         renderLine(displayResult, bottom, plain);
     }
+}
+
+function calculusHint(expression) {
+    if (expression.includes('∫')) return '∫(f(X),a,b)';
+    if (/d\/dx/.test(expression)) return 'd/dx(f(X),a)';
+    return '';
 }
 
 // Canon-style menu screen: a heading with a page marker, then numbered rows
@@ -174,7 +190,7 @@ function renderMenuScreen({ title, rows, pageInfo, columns }) {
     else delete displayExpr.dataset.page;
     displayExpr.textContent = title;
 
-    displayResult.classList.remove('matrix', 'tall');
+    displayResult.classList.remove('matrix', 'tall', 'hint');
     displayResult.classList.add('plain', 'menu-block');
     const cols = Math.max(1, columns || 1);
     let html = '<div class="menu-grid cols-' + cols + '">';

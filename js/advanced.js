@@ -469,6 +469,8 @@ function openMatrixMenu() {
         { label: 'MatAns', run: () => insertText('MatAns', true) },
         { label: 'Det(', run: () => insertText('Det(', true) },
         { label: 'Trn(', run: () => insertText('Trn(', true) },
+        { label: 'Ide(', run: () => insertText('Ide(', true) },
+        { label: 'Adj(', run: () => insertText('Adj(', true) },
         { label: 'Inv(', run: () => insertText('Inv(', true) },
     ]);
 }
@@ -498,10 +500,76 @@ function substituteMatrixNames(source) {
     });
 }
 
+function plainMatrix(value) {
+    const data = value && typeof value.toArray === 'function' ? value.toArray() : value;
+    if (!isMatrixData(data) || !data.every((row) => row.length === data[0].length)) {
+        throw new Error('Dimension mismatch');
+    }
+    return data;
+}
+
+function identityMatrix(size, math) {
+    if (!Number.isInteger(size) || size < 1 || size > 4) throw new Error('Dimension mismatch');
+    return math.identity(size).toArray();
+}
+
+function adjugateMatrix(value, math) {
+    const data = plainMatrix(value);
+    const n = data.length;
+    if (data[0].length !== n) throw new Error('Dimension mismatch');
+    if (n === 1) return [[1]];
+    const result = Array.from({ length: n }, () => Array(n).fill(0));
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+            const minor = data
+                .filter((_, r) => r !== i)
+                .map((row) => row.filter((_, c) => c !== j));
+            result[j][i] = ((i + j) % 2 ? -1 : 1) * Number(math.det(minor));
+        }
+    }
+    return result;
+}
+
+function matrixValueFromText(text, math) {
+    const expression = substituteMatrixNames(rewriteMatrixExpression(text));
+    return math.evaluate(resolveMatrixCalls(expression, math));
+}
+
+// Adj( and Ide( are computed here and put back as matrix literals.
+function resolveMatrixCalls(source, math) {
+    let text = String(source);
+    const names = ['Adj(', 'Ide('];
+    for (;;) {
+        let found = null;
+        for (const name of names) {
+            const idx = text.indexOf(name);
+            if (idx !== -1 && (!found || idx < found.idx)) found = { idx, name };
+        }
+        if (!found) return text;
+        const start = found.idx + found.name.length;
+        let depth = 1;
+        let i = start;
+        for (; i < text.length && depth > 0; i++) {
+            if (text[i] === '(') depth++;
+            else if (text[i] === ')') depth--;
+        }
+        if (depth !== 0) return text;
+        const inner = text.slice(start, i - 1);
+        let replacement;
+        if (found.name === 'Adj(') {
+            replacement = JSON.stringify(adjugateMatrix(matrixValueFromText(inner, math), math));
+        } else {
+            const size = inner.trim() === '' ? NaN : Number(matrixValueFromText(inner, math));
+            replacement = JSON.stringify(identityMatrix(size, math));
+        }
+        text = text.slice(0, found.idx) + replacement + text.slice(i);
+    }
+}
+
 function evaluateMatrixExpression(source) {
     return MathEngine.ensureMathJs().then((math) => {
         const expression = substituteMatrixNames(rewriteMatrixExpression(source));
-        let value = math.evaluate(expression);
+        let value = math.evaluate(resolveMatrixCalls(expression, math));
         if (value && typeof value.toArray === 'function') value = value.toArray();
         if (Array.isArray(value)) {
             if (!isMatrixData(value)) throw new Error('Dimension mismatch');

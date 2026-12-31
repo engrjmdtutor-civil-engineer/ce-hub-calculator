@@ -336,46 +336,106 @@ function handleTableEvaluate() {
     openTableEditor();
 }
 
-function handleIntegral() {
-    const match = state.expression.match(/^∫\((.*)\)$/);
-    if (!match) { showError('Syntax'); return; }
-    const args = splitTopLevelCommas(match[1]);
-    if (args.length !== 3) { showError('Syntax'); return; }
-    const f = args[0];
-    const a = evaluateSafe(args[1]);
-    const b = evaluateSafe(args[2]);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) { showError('Math'); return; }
-    const n = 200;
-    const h = (b - a) / n;
-    let sum = evalWithX(f, a) + evalWithX(f, b);
-    for (let i = 1; i < n; i++) {
-        const x = a + i * h;
-        const y = evalWithX(f, x);
-        sum += (i % 2 === 0 ? 2 : 4) * y;
+// Split the text inside the outer brackets of ∫( ... ) or d/dx( ... ).
+// An empty slot returns null here; a stray bracket fails later as a Syntax ERROR.
+function wrappedCalculusArgs(expression, head) {
+    if (!expression.startsWith(head + '(') || !expression.endsWith(')')) return null;
+    const inner = expression.slice(head.length + 1, -1);
+    const parts = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < inner.length; i++) {
+        const ch = inner[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        else if (ch === ',' && depth === 0) {
+            parts.push(inner.slice(start, i).trim());
+            start = i + 1;
+        }
     }
-    const result = (h / 3) * sum;
+    parts.push(inner.slice(start).trim());
+    return parts.every(Boolean) ? parts : null;
+}
+
+function saveCalculusAnswer(result) {
     const text = formatResult(result);
-    state.answer = result; state.answerText = null; state.lastResultText = text;
-    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
+    state.answer = result;
+    state.answerText = null;
+    state.answerComplex = null;
+    state.answerMatrix = null;
+    state.lastResultText = text;
+    state.justEvaluated = true;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
     saveWorkState();
     updateDisplay(`${state.expression}\n= ${text}`);
 }
 
+// Composite Simpson rule with a fixed step count. 1000 steps keep the
+// polynomial and trig answers clean to the 12 digits the display shows.
+function integrateSimpson(f, a, b) {
+    const n = 1000;
+    const h = (b - a) / n;
+    const fa = evalWithX(f, a);
+    const fb = evalWithX(f, b);
+    if (!Number.isFinite(fa) || !Number.isFinite(fb)) return NaN;
+    let sum = fa + fb;
+    for (let i = 1; i < n; i++) {
+        const y = evalWithX(f, a + i * h);
+        if (!Number.isFinite(y)) return NaN;
+        sum += (i % 2 === 0 ? 2 : 4) * y;
+    }
+    return (h / 3) * sum;
+}
+
+function handleIntegral() {
+    const args = wrappedCalculusArgs(state.expression, '∫');
+    if (!args || args.length !== 3) { showError('Syntax'); return; }
+    const [f, lowerText, upperText] = args;
+    if (!isValidWithX(f)) { showError('Syntax'); return; }
+    let a, b;
+    try {
+        a = evaluateSafe(lowerText);
+        b = evaluateSafe(upperText);
+    } catch (_) {
+        showError('Syntax');
+        return;
+    }
+    if (!Number.isFinite(a) || !Number.isFinite(b)) { showError('Math'); return; }
+    const result = integrateSimpson(f, a, b);
+    if (!Number.isFinite(result)) { showError('Math'); return; }
+    saveCalculusAnswer(result);
+}
+
+// Five-point central difference. The step grows with |a| to keep enough digits.
+function derivativeAt(f, a) {
+    const h = 1e-3 * Math.max(1, Math.abs(a));
+    const m2 = evalWithX(f, a - 2 * h);
+    const m1 = evalWithX(f, a - h);
+    const p1 = evalWithX(f, a + h);
+    const p2 = evalWithX(f, a + 2 * h);
+    if (![m2, m1, p1, p2].every(Number.isFinite)) return NaN;
+    return (-p2 + 8 * p1 - 8 * m1 + m2) / (12 * h);
+}
+
 function handleDerivative() {
-    const match = state.expression.match(/^d\/dx\((.*)\)$/);
-    if (!match) { showError('Syntax'); return; }
-    const args = splitTopLevelCommas(match[1]);
-    if (args.length !== 2) { showError('Syntax'); return; }
-    const f = args[0];
-    const a = evaluateSafe(args[1]);
+    const args = wrappedCalculusArgs(state.expression, 'd/dx');
+    if (!args || args.length !== 2) { showError('Syntax'); return; }
+    const [f, pointText] = args;
+    if (!isValidWithX(f)) { showError('Syntax'); return; }
+    let a;
+    try {
+        a = evaluateSafe(pointText);
+    } catch (_) {
+        showError('Syntax');
+        return;
+    }
     if (!Number.isFinite(a)) { showError('Math'); return; }
-    const h = 1e-5;
-    const result = (evalWithX(f, a + h) - evalWithX(f, a - h)) / (2 * h);
-    const text = formatResult(result);
-    state.answer = result; state.answerText = null; state.lastResultText = text;
-    state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
-    saveWorkState();
-    updateDisplay(`${state.expression}\n= ${text}`);
+    let result = derivativeAt(f, a);
+    if (!Number.isFinite(result)) { showError('Math'); return; }
+    // Drop round-off noise around zero (for example cos(90°) * π/180).
+    if (Math.abs(result) <= 1e-12 * Math.max(1, Math.abs(a))) result = 0;
+    saveCalculusAnswer(result);
 }
 
 function handleSummation() {

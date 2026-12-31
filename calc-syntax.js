@@ -107,8 +107,11 @@
 
         // LaTeX only: real function names, real powers
         if (mode === 'latex') {
-            s = s.replace(/(asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|ln|log|abs|mod)\(/g, function (match, name) {
-                var inverse = { asin: '\\sin^{-1}', acos: '\\cos^{-1}', atan: '\\tan^{-1}' }[name];
+            s = s.replace(/(asinh|acosh|atanh|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|ln|log|abs|mod)\(/g, function (match, name) {
+                var inverse = {
+                    asin: '\\sin^{-1}', acos: '\\cos^{-1}', atan: '\\tan^{-1}',
+                    asinh: '\\sinh^{-1}', acosh: '\\cosh^{-1}', atanh: '\\tanh^{-1}',
+                }[name];
                 if (inverse) return inverse + '(';
                 if (name === 'abs') return '\\mathrm{abs}(';
                 if (name === 'mod') return '\\mathrm{mod}(';
@@ -140,7 +143,8 @@
         }
 
         // M is the memory. The display keeps the letter, the parsers use a name.
-        if (mode !== 'latex' && memoryName !== 'M') s = s.replace(/M/g, memoryName);
+        // Keep the M in Max( and Min(; every other M is the memory variable.
+        if (mode !== 'latex' && memoryName !== 'M') s = s.replace(/M(?!ax\b|in\b)/g, memoryName);
 
         // math.js reads "pi2" or "A2" as one unknown name, so split a name from a digit.
         if (mode === 'mathjs') s = s.replace(/(pi|ans|mem|[A-FXY])(?=\d)/g, '$1*');
@@ -152,6 +156,8 @@
                 .replace(/′/g, "'")
                 .replace(/″/g, "''")
                 .replace(/(\d)e([+-]?\d+)\b/g, '$1\\times 10^{$2}');
+
+            s = s.replace(/d\/dx/g, '\\frac{d}{dx}').replace(/∫/g, '\\int ');
 
             s = s.replace(/\(/g, '\\left(').replace(/\)/g, '\\right)');
             s = s.replace(/\u0001/g, '\\color{#1e7a4a}{|}');
