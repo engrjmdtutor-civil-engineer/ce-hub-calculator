@@ -35,6 +35,7 @@ document.getElementById('help-close')?.addEventListener('click', closeHelpPanel)
 document.getElementById('data-back')?.addEventListener('click', () => {
     if (state.statEditor) closeStatEditor();
     else if (state.gridEditor && typeof closeGridEditor === 'function') closeGridEditor(true);
+    else if (state.tableEditor && typeof closeTableEditor === 'function') closeTableEditor();
     else updateDisplay();
 });
 document.getElementById('data-tabs')?.addEventListener('click', (e) => {

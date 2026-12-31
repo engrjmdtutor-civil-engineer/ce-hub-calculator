@@ -138,11 +138,14 @@ const actionHandlers = {
     },
     rcl: () => {
         if (state.shift) {
-            // STO: wait for an Alpha letter to pick the variable.
+            // STO: wait for a memory variable (0-9 or an Alpha letter).
             state.storePending = true;
-            showSetting('STO A B C D E F X Y M');
+            state.recallPending = false;
+            showSetting('STO 0-9 A-F X Y M');
         } else {
-            insertText('M');
+            state.recallPending = true;
+            state.storePending = false;
+            showSetting('RCL 0-9 A-F X Y M');
         }
     },
     eng: () => {
@@ -260,6 +263,12 @@ function handleButton(action, value) {
         return;
     }
 
+    if (state.tableEditor && typeof handleTableEditorButton === 'function') {
+        handleTableEditorButton(action, value);
+        if (action !== 'shift' && action !== 'alpha') resetModifiers();
+        return;
+    }
+
     if (state.menu) {
         const menu = state.menu;
 
@@ -300,6 +309,7 @@ function handleButton(action, value) {
     }
 
     if (action === 'shift') {
+        if (state.recallPending) state.recallPending = false;
         state.shift = !state.shift;
         state.alpha = false;
         updateIndicators();
@@ -307,6 +317,7 @@ function handleButton(action, value) {
     }
 
     if (action === 'alpha') {
+        if (state.recallPending) state.recallPending = false;
         state.alpha = !state.alpha;
         state.shift = false;
         updateIndicators();
@@ -314,9 +325,49 @@ function handleButton(action, value) {
     }
 
     if (state.alpha && alphaLetters[action]) {
+        if (state.recallPending) state.recallPending = false;
         handleAlphaLetter(alphaLetters[action]);
         resetModifiers();
         return;
+    }
+
+    // STO with a digit memory variable.
+    if (state.storePending && value !== undefined && /^[0-9]$/.test(value)) {
+        state.storePending = false;
+        const storedValue = getActiveNumericTarget();
+        if (!Number.isFinite(storedValue)) {
+            showSetting('STO: no value');
+            resetModifiers();
+            return;
+        }
+        pushUndo();
+        setVariable(value, storedValue);
+        showSetting(`STO ${value} = ${formatResult(storedValue)}`);
+        resetModifiers();
+        return;
+    }
+
+    // RCL with a digit or Alpha memory variable.
+    if (state.recallPending) {
+        if (value !== undefined && /^[0-9]$/.test(value)) {
+            state.recallPending = false;
+            insertText(value);
+            resetModifiers();
+            return;
+        }
+        if (state.alpha && alphaLetters[action]) {
+            state.recallPending = false;
+            handleAlphaLetter(alphaLetters[action]);
+            resetModifiers();
+            return;
+        }
+        if (action === 'mplus' && !state.alpha) {
+            state.recallPending = false;
+            insertText('M');
+            resetModifiers();
+            return;
+        }
+        state.recallPending = false;
     }
 
     if (state.storePending && action !== 'alpha' && action !== 'shift') {

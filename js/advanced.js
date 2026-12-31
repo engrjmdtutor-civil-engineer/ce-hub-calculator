@@ -140,7 +140,7 @@ function formatComplexRoot(root) {
 
 function solveEqnGrid(grid) {
     const data = grid.data.map((row) => row.map((value) => (typeof value === 'number' && Number.isFinite(value) ? value : 0)));
-    if (grid.eqnKind === 'quad' || grid.eqnKind === 'cubic') {
+    if (grid.eqnKind === 'quad' || grid.eqnKind === 'cubic' || grid.eqnKind === 'quartic') {
         const coeffs = data[0];
         if (!coeffs.some((value) => Math.abs(value) > 1e-12)) {
             return { error: 'Math ERROR: all coefficients are zero' };
@@ -149,7 +149,7 @@ function solveEqnGrid(grid) {
         if (!roots.length || roots.some((root) => !Number.isFinite(root.re) || !Number.isFinite(root.im))) {
             return { error: 'Math ERROR: could not solve equation' };
         }
-        const title = grid.eqnKind === 'quad' ? 'Quadratic' : 'Cubic';
+        const title = grid.eqnKind === 'quad' ? 'Quadratic' : grid.eqnKind === 'cubic' ? 'Cubic' : 'Quartic';
         const summary = `${title}: ${coeffs.map((value, i) => `a${i}=${formatResult(value)}`).join(', ')}`;
         const text = roots.map((root, i) => `X${i + 1}=${formatComplexRoot(root)}`).join(', ');
         return { summary, text, answer: roots[0].re, answerText: text };
@@ -170,6 +170,7 @@ function openEqnEditor(kind) {
         '4': { rows: 4, cols: 5, columns: ['a', 'b', 'c', 'd', 'e'], title: '4 unknowns', badge: 'E' },
         quad: { rows: 1, cols: 3, columns: ['a', 'b', 'c'], title: 'aX²+bX+c=0', badge: 'E' },
         cubic: { rows: 1, cols: 4, columns: ['a', 'b', 'c', 'd'], title: 'aX³+bX²+cX+d=0', badge: 'E' },
+        quartic: { rows: 1, cols: 5, columns: ['a', 'b', 'c', 'd', 'e'], title: 'aX⁴+bX³+cX²+dX+e=0', badge: 'E' },
     };
     const config = configs[kind];
     if (!config) return;
@@ -191,6 +192,7 @@ function openEqnMenu() {
         { label: '4 unknowns', run: () => openEqnEditor('4') },
         { label: 'Quadratic', run: () => openEqnEditor('quad') },
         { label: 'Cubic', run: () => openEqnEditor('cubic') },
+        { label: 'Quartic', run: () => openEqnEditor('quartic') },
         {
             label: 'Solve f(X)=0',
             run: () => {

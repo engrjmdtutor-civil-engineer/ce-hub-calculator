@@ -73,24 +73,86 @@ function layoutIssues() {
     return issues;
 }
 
-test('layout has no clipped labels, overlaps, or off-screen keys', async (t) => {
-    if (!chromium) {
-        t.skip('Playwright is not installed');
-        return;
+function dataScreenIssues() {
+    const issues = [];
+    const screen = document.querySelector('#data-screen');
+    if (!screen || screen.hidden) {
+        issues.push({ type: 'data-screen-hidden' });
+        return issues;
     }
 
-    let browser = null;
+    const screenRect = screen.getBoundingClientRect();
+    if (screenRect.left < -0.5 || screenRect.right > window.innerWidth + 0.5 ||
+        screenRect.top < -0.5 || screenRect.bottom > window.innerHeight + 0.5) {
+        issues.push({ type: 'data-screen-outside', left: screenRect.left, right: screenRect.right, top: screenRect.top, bottom: screenRect.bottom });
+    }
+
+    const toolbar = document.querySelector('.data-toolbar');
+    if (toolbar) {
+        const toolbarRect = toolbar.getBoundingClientRect();
+        if (toolbarRect.left < -0.5 || toolbarRect.right > window.innerWidth + 0.5 ||
+            toolbarRect.top < -0.5 || toolbarRect.bottom > window.innerHeight + 0.5) {
+            issues.push({ type: 'data-toolbar-outside', left: toolbarRect.left, right: toolbarRect.right, top: toolbarRect.top, bottom: toolbarRect.bottom });
+        }
+    }
+
+    const wrap = document.querySelector('#data-table-wrap');
+    if (wrap) {
+        const wrapRect = wrap.getBoundingClientRect();
+        if (wrapRect.left < -0.5 || wrapRect.right > window.innerWidth + 0.5 ||
+            wrapRect.top < -0.5 || wrapRect.bottom > window.innerHeight + 0.5) {
+            issues.push({ type: 'data-wrap-outside', left: wrapRect.left, right: wrapRect.right, top: wrapRect.top, bottom: wrapRect.bottom });
+        }
+
+        wrap.scrollTop = wrap.scrollHeight;
+        const lastRow = wrap.querySelector('tbody tr:last-child');
+        if (lastRow) {
+            const rowRect = lastRow.getBoundingClientRect();
+            if (rowRect.top < wrapRect.top - 1 || rowRect.bottom > wrapRect.bottom + 1) {
+                issues.push({ type: 'data-last-row-not-visible', top: rowRect.top, bottom: rowRect.bottom, wrapTop: wrapRect.top, wrapBottom: wrapRect.bottom });
+            }
+        }
+    } else {
+        issues.push({ type: 'data-wrap-missing' });
+    }
+
+    const prompt = document.querySelector('#data-prompt');
+    if (!prompt) {
+        issues.push({ type: 'data-prompt-missing' });
+    } else {
+        const promptRect = prompt.getBoundingClientRect();
+        if (promptRect.height < 1) issues.push({ type: 'data-prompt-hidden' });
+    }
+
+    if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+        issues.push({ type: 'horizontal-scroll', width: document.documentElement.scrollWidth });
+    }
+
+    return issues;
+}
+
+async function openBrowser() {
+    if (!chromium) return null;
     try {
-        browser = await chromium.launch({ headless: true });
-    } catch (error) {
-        t.skip('Chromium is not installed: ' + error.message.split('\n')[0]);
+        return await chromium.launch({ headless: true });
+    } catch (_) {
+        return null;
+    }
+}
+
+test('layout has no clipped labels, overlaps, or off-screen keys', async (t) => {
+    const browser = await openBrowser();
+    if (!browser) {
+        t.skip('Chromium is not installed');
         return;
     }
 
     try {
         const sizes = [
             { name: 'desktop', width: 1000, height: 1000 },
-            { name: 'mobile', width: 390, height: 844 },
+            { name: 'mobile-320', width: 320, height: 568 },
+            { name: 'mobile-360', width: 360, height: 640 },
+            { name: 'mobile-390', width: 390, height: 844 },
         ];
 
         for (const size of sizes) {
@@ -104,6 +166,79 @@ test('layout has no clipped labels, overlaps, or off-screen keys', async (t) => 
             await page.close();
         }
     } finally {
-        if (browser) await browser.close().catch(() => {});
+        await browser.close().catch(() => {});
+    }
+});
+
+test('STAT data screen fits and scrolls on narrow screens', async (t) => {
+    const browser = await openBrowser();
+    if (!browser) {
+        t.skip('Chromium is not installed');
+        return;
+    }
+
+    try {
+        for (const width of [320, 360]) {
+            const page = await browser.newPage({ viewport: { width, height: 640 } });
+            await page.goto(URL, { waitUntil: 'load' });
+            await page.waitForTimeout(300);
+
+            await page.evaluate(() => {
+                state.mode = 'STAT';
+                state.statType = '1-VAR';
+                state.statFreq = false;
+                state.statData = Array.from({ length: 8 }, (_, i) => ({ x: i + 1, y: i + 2, f: 1 }));
+                state.statRow = 0;
+                state.statCol = 0;
+                state.statEditing = false;
+                state.statTail = '';
+                state.statEditor = true;
+                renderStatEditor();
+            });
+            await page.waitForSelector('#data-screen:not([hidden])');
+            await page.waitForTimeout(100);
+
+            const issues = await page.evaluate(dataScreenIssues);
+            assert.deepEqual(issues, [], 'STAT at ' + width + 'px: layout issues found');
+            await page.close();
+        }
+    } finally {
+        await browser.close().catch(() => {});
+    }
+});
+
+test('TABLE data screen fits and scrolls on narrow screens', async (t) => {
+    const browser = await openBrowser();
+    if (!browser) {
+        t.skip('Chromium is not installed');
+        return;
+    }
+
+    try {
+        for (const width of [320, 360]) {
+            const page = await browser.newPage({ viewport: { width, height: 640 } });
+            await page.goto(URL, { waitUntil: 'load' });
+            await page.waitForTimeout(300);
+
+            await page.evaluate(() => {
+                state.mode = 'TABLE';
+                state.expression = 'X';
+                state.cursor = 1;
+                openTableEditor();
+                state.tableEditor.fields[1].input = '100';
+                state.tableEditor.fields[2].input = '1';
+                state.tableEditor.fields[3].input = '';
+                state.tableEditor.index = 3;
+                finishTableEditor();
+            });
+            await page.waitForSelector('#data-screen:not([hidden])');
+            await page.waitForTimeout(100);
+
+            const issues = await page.evaluate(dataScreenIssues);
+            assert.deepEqual(issues, [], 'TABLE at ' + width + 'px: layout issues found');
+            await page.close();
+        }
+    } finally {
+        await browser.close().catch(() => {});
     }
 });
