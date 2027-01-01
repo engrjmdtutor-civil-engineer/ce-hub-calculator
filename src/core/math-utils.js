@@ -215,4 +215,45 @@ function formatComplexPolar(value) {
     return `${r}∠${theta}`;
 }
 
-// Keypad text -> text for the built-in parser. Shared with math-engine.js.
+// Read the active number from the display or expression.
+function getActiveNumericTarget() {
+    const raw = (state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression).trim();
+    if (!raw) return NaN;
+    if (/^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(raw)) return Number(raw);
+    try { return evaluateSafe(raw); } catch (_) { return NaN; }
+}
+
+// Solve a linear system from augmented rows.
+function solveLinearSystem(rows) {
+    const n = rows.length;
+    const M = rows.map((row) => row.map((value) => (typeof value === 'number' && Number.isFinite(value) ? value : 0)));
+    for (let col = 0; col < n; col++) {
+        let pivot = col;
+        for (let r = col + 1; r < n; r++) {
+            if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+        }
+        if (Math.abs(M[pivot][col]) < 1e-12) return null;
+        [M[col], M[pivot]] = [M[pivot], M[col]];
+        const pv = M[col][col];
+        for (let j = col; j <= n; j++) M[col][j] /= pv;
+        for (let r = 0; r < n; r++) {
+            if (r === col) continue;
+            const factor = M[r][col];
+            for (let j = col; j <= n; j++) M[r][j] -= factor * M[col][j];
+        }
+    }
+    return M.map((row) => row[n]);
+}
+
+// Normal distribution CDF helpers used by statistics and DIST mode.
+function erfApprox(x) {
+    const sign = x < 0 ? -1 : 1;
+    const z = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * z);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+    return sign * y;
+}
+
+function normalCdf(x, mean, sd) {
+    return 0.5 * (1 + erfApprox((x - mean) / (sd * Math.SQRT2)));
+}

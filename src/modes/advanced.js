@@ -1,5 +1,5 @@
 // Advanced Canon F-789SGA modes: equations, matrices, vectors, distributions,
-// the grid editor, and the CLR reset menu. Loaded after src/modes/stat.js.
+// the grid editor, and the CLR reset menu. Loaded after the other mode files.
 
 const MATRIX_NAMES = ['A', 'B', 'C', 'D'];
 const VECTOR_NAMES = ['A', 'B', 'C', 'D'];
@@ -37,28 +37,24 @@ function modeErrorDetail(error, kind) {
     return 'Math ERROR: check input';
 }
 
-// === EQUATIONS (EQN): 2-4 unknown linear systems, quadratic, cubic ===
-
-function solveLinearSystem(rows) {
-    const n = rows.length;
-    const M = rows.map((row) => row.map((value) => (typeof value === 'number' && Number.isFinite(value) ? value : 0)));
-    for (let col = 0; col < n; col++) {
-        let pivot = col;
-        for (let r = col + 1; r < n; r++) {
-            if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
-        }
-        if (Math.abs(M[pivot][col]) < 1e-12) return null;
-        [M[col], M[pivot]] = [M[pivot], M[col]];
-        const pv = M[col][col];
-        for (let j = col; j <= n; j++) M[col][j] /= pv;
-        for (let r = 0; r < n; r++) {
-            if (r === col) continue;
-            const factor = M[r][col];
-            for (let j = col; j <= n; j++) M[r][j] -= factor * M[col][j];
-        }
-    }
-    return M.map((row) => row[n]);
+// === TABLE RESULT ===
+function renderTableResult(expression, grid) {
+    const columns = Array.isArray(grid) && grid.length ? grid[0] : ['X', 'f(X)'];
+    const rows = (Array.isArray(grid) ? grid.slice(1) : []).map((row, i) => ({
+        number: i + 1,
+        cells: row.map((text) => ({ text: String(text ?? '') })),
+    }));
+    renderDataScreen({
+        columns,
+        rows,
+        rowNumbers: false,
+        tabs: [],
+        title: 'Table',
+        prompt: `<span class="data-prompt-expr">${escapeDisplayText('f(x) = ' + expression)}</span>`,
+    });
 }
+
+// === EQUATIONS (EQN): 2-4 unknown linear systems, quadratic, cubic ===
 
 function complexAdd(a, b) { return { re: a.re + b.re, im: a.im + b.im }; }
 function complexSub(a, b) { return { re: a.re - b.re, im: a.im - b.im }; }
@@ -756,18 +752,6 @@ function handleVectorEvaluate() {
 }
 
 // === DISTRIBUTION MODE (DIST) ===
-
-function erfApprox(x) {
-    const sign = x < 0 ? -1 : 1;
-    const z = Math.abs(x);
-    const t = 1 / (1 + 0.3275911 * z);
-    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
-    return sign * y;
-}
-
-function normalCdf(x, mean, sd) {
-    return 0.5 * (1 + erfApprox((x - mean) / (sd * Math.SQRT2)));
-}
 
 function logGamma(z) {
     const cof = [
