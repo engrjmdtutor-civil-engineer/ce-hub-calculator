@@ -24,8 +24,12 @@
     }
 
     function balanceParens(text) {
-        var open = (text.match(/\(/g) || []).length;
-        var close = (text.match(/\)/g) || []).length;
+        var open = 0;
+        var close = 0;
+        for (var i = 0; i < text.length; i++) {
+            if (text[i] === '(') open++;
+            else if (text[i] === ')') close++;
+        }
         return open > close ? text + ')'.repeat(open - close) : text;
     }
 

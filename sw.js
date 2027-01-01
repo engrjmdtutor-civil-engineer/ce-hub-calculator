@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ce-hub-v11';
+const CACHE_NAME = 'ce-hub-v12';
 
 const ASSETS = [
     './',
@@ -28,7 +28,13 @@ const ASSETS = [
     'src/modes/stat.js',
     'src/modes/base-n.js',
     'src/modes/mode-menu.js',
-    'src/modes/advanced.js',
+    'src/modes/advanced-shared.js',
+    'src/modes/grid-editor.js',
+    'src/modes/table.js',
+    'src/modes/eqn.js',
+    'src/modes/matx.js',
+    'src/modes/vctr.js',
+    'src/modes/dist.js',
     'src/ui/actions.js',
     'src/main.js',
     'assets/fonts/fonts.css',

@@ -24,8 +24,14 @@ function initializeAccessibility() {
 
 initializeAccessibility();
 
-document.querySelectorAll('.btn, .dpad-btn').forEach((btn) => {
-    btn.addEventListener('click', () => handleButton(btn.dataset.action, btn.dataset.value));
+// Use one delegated listener instead of binding every keypad key on startup.
+// Clicks on labels inside a button still resolve to that button.
+document.addEventListener('click', (event) => {
+    const target = event.target;
+    const button = target && typeof target.closest === 'function'
+        ? target.closest('.btn, .dpad-btn')
+        : null;
+    if (button) handleButton(button.dataset.action, button.dataset.value);
 });
 
 document.getElementById('history-toggle')?.addEventListener('click', toggleHistoryPanel);
@@ -64,11 +70,18 @@ const letterKeyMap = {
     e: 'exp', f: 'fraction', d: 'dms', h: 'hyp',
 };
 
+const GRID_ARROW_ACTIONS = {
+    ArrowUp: 'replay-up', ArrowDown: 'replay-down',
+    ArrowLeft: 'replay-left', ArrowRight: 'replay-right',
+};
+const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, [contenteditable="true"]';
+const EDITABLE_SELECTOR = 'input, textarea, [contenteditable="true"]';
+
 document.addEventListener('keydown', (e) => {
     const { key } = e;
     const target = e.target;
     const interactive = target && typeof target.closest === 'function'
-        ? target.closest('button, a, input, select, textarea, [contenteditable="true"]')
+        ? target.closest(INTERACTIVE_SELECTOR)
         : null;
     // Let the browser handle Enter and Space on focused controls.
     if (interactive && (key === 'Enter' || key === ' ')) return;
@@ -90,10 +103,9 @@ document.addEventListener('keydown', (e) => {
     if (isPanelOpen()) return;
     if (state.gridEditor || state.distPending) {
         if (e.ctrlKey || e.metaKey) return;
-        const gridKeys = { ArrowUp: 'replay-up', ArrowDown: 'replay-down', ArrowLeft: 'replay-left', ArrowRight: 'replay-right' };
-        if (key in gridKeys) {
+        if (key in GRID_ARROW_ACTIONS) {
             e.preventDefault();
-            handleButton(gridKeys[key]);
+            handleButton(GRID_ARROW_ACTIONS[key]);
             return;
         }
         if (key === 'Home' || key === 'End') {
@@ -127,13 +139,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 function isEditableTarget(target) {
-    return !!(target && typeof target.closest === 'function' &&
-        target.closest('input, textarea, [contenteditable="true"]'));
+    return !!(target && typeof target.closest === 'function' && target.closest(EDITABLE_SELECTOR));
 }
 
 function currentResultText() {
-    const node = document.getElementById('display-result');
-    const shown = node ? node.textContent.trim() : '';
+    const shown = displayResult ? displayResult.textContent.trim() : '';
     if (shown && !/ERROR/i.test(shown)) return shown;
     if (state.justEvaluated && state.lastResultText && state.lastResultText !== 'Error') return state.lastResultText;
     return '';
@@ -208,6 +218,9 @@ if ('serviceWorker' in navigator && window.location && /^https?:/.test(window.lo
 // On phone screens, scale the calculator so the whole keypad stays on screen.
 const FIT_KEY = 'calculator-fit-view';
 const FIT_MIN_SCALE = 0.6;
+const FIT_MARGIN = 16;
+const fitMain = typeof document.querySelector === 'function' ? document.querySelector('main') : null;
+const fitToggle = document.getElementById('fit-toggle');
 
 function fitViewEnabled() {
     try { return localStorage.getItem(FIT_KEY) !== 'off'; } catch (_) { return true; }
@@ -216,8 +229,8 @@ function fitViewEnabled() {
 function updateFitView() {
     const root = document.documentElement;
     const body = document.body;
-    const main = typeof document.querySelector === 'function' ? document.querySelector('main') : null;
-    const toggle = document.getElementById('fit-toggle');
+    const main = fitMain;
+    const toggle = fitToggle;
     if (!main || !body || typeof main.getBoundingClientRect !== 'function') return;
     const enabled = fitViewEnabled();
     if (toggle) {
@@ -233,7 +246,7 @@ function updateFitView() {
 
     const rect = main.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const scale = Math.min(1, (window.innerHeight - 16) / rect.height, (window.innerWidth - 16) / rect.width);
+    const scale = Math.min(1, (window.innerHeight - FIT_MARGIN) / rect.height, (window.innerWidth - FIT_MARGIN) / rect.width);
     if (scale < FIT_MIN_SCALE) return;
 
     main.style.setProperty('--fit-scale', String(scale));
@@ -241,7 +254,7 @@ function updateFitView() {
     body.classList.add('fit-view');
 }
 
-document.getElementById('fit-toggle')?.addEventListener('click', () => {
+fitToggle?.addEventListener('click', () => {
     try { localStorage.setItem(FIT_KEY, fitViewEnabled() ? 'off' : 'on'); } catch (_) {}
     updateFitView();
 });

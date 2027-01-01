@@ -1,3 +1,10 @@
+// Panel elements stay mounted for the whole session. Cache them so keyboard and
+// panel checks do not search the document on every key press.
+const historyPanelEl = el('history-panel');
+const historyListEl = el('history-list');
+const historyToggleEl = el('history-toggle');
+const helpPanelEl = el('help-panel');
+
 function snapshotState() {
     return {
         expression: state.expression,
@@ -227,8 +234,9 @@ function writeClipboard(text) {
 
 let historyHintTimer = null;
 function flashHistoryHint(text) {
-    const panel = document.getElementById('history-panel');
-    const hint = panel && typeof panel.querySelector === 'function' ? panel.querySelector('.panel-hint') : null;
+    const hint = historyPanelEl && typeof historyPanelEl.querySelector === 'function'
+        ? historyPanelEl.querySelector('.panel-hint')
+        : null;
     if (!hint) return;
     if (!hint.dataset.original) hint.dataset.original = hint.textContent;
     hint.textContent = text;
@@ -239,7 +247,7 @@ function flashHistoryHint(text) {
 }
 
 function renderHistoryPanel() {
-    const list = document.getElementById('history-list');
+    const list = historyListEl;
     if (!list || typeof list.appendChild !== 'function') return;
     list.textContent = '';
 
@@ -300,61 +308,51 @@ function renderHistoryPanel() {
 }
 
 function openHistoryPanel() {
-    const panel = document.getElementById('history-panel');
-    if (!panel) return;
+    if (!historyPanelEl) return;
     closeHelpPanel();
     renderHistoryPanel();
-    panel.hidden = false;
-    document.getElementById('history-toggle')?.setAttribute('aria-expanded', 'true');
+    historyPanelEl.hidden = false;
+    historyToggleEl?.setAttribute('aria-expanded', 'true');
 }
 
 function closeHistoryPanel() {
-    const panel = document.getElementById('history-panel');
-    if (!panel) return;
-    panel.hidden = true;
-    document.getElementById('history-toggle')?.setAttribute('aria-expanded', 'false');
+    if (!historyPanelEl) return;
+    historyPanelEl.hidden = true;
+    historyToggleEl?.setAttribute('aria-expanded', 'false');
 }
 
 function toggleHistoryPanel() {
-    const panel = document.getElementById('history-panel');
-    if (!panel) return;
-    if (panel.hidden === false) closeHistoryPanel();
+    if (!historyPanelEl) return;
+    if (historyPanelEl.hidden === false) closeHistoryPanel();
     else openHistoryPanel();
 }
 
 function openHelpPanel() {
-    const panel = document.getElementById('help-panel');
-    if (!panel) return;
+    if (!helpPanelEl) return;
     closeHistoryPanel();
-    panel.hidden = false;
+    helpPanelEl.hidden = false;
 }
 
 function closeHelpPanel() {
-    const panel = document.getElementById('help-panel');
-    if (panel) panel.hidden = true;
+    if (helpPanelEl) helpPanelEl.hidden = true;
 }
 
 function toggleHelpPanel() {
-    const panel = document.getElementById('help-panel');
-    if (!panel) return;
-    if (panel.hidden === false) closeHelpPanel();
+    if (!helpPanelEl) return;
+    if (helpPanelEl.hidden === false) closeHelpPanel();
     else openHelpPanel();
 }
 
 function closeOpenPanel() {
-    const history = document.getElementById('history-panel');
-    const help = document.getElementById('help-panel');
     let closed = false;
-    if (history && history.hidden === false) { closeHistoryPanel(); closed = true; }
-    if (help && help.hidden === false) { closeHelpPanel(); closed = true; }
+    if (historyPanelEl && historyPanelEl.hidden === false) { closeHistoryPanel(); closed = true; }
+    if (helpPanelEl && helpPanelEl.hidden === false) { closeHelpPanel(); closed = true; }
     return closed;
 }
 
 function isPanelOpen() {
-    return ['history-panel', 'help-panel'].some((id) => {
-        const panel = document.getElementById(id);
-        return panel && panel.hidden === false;
-    });
+    return !!((historyPanelEl && historyPanelEl.hidden === false) ||
+        (helpPanelEl && helpPanelEl.hidden === false));
 }
 
 function clearHistory() {

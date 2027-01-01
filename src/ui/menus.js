@@ -431,3 +431,25 @@ function openSetupMenu() {
     openPagedMenuPages(title, [items.slice(0, 3), items.slice(3, 6), items.slice(6)]);
 }
 
+// === CLR RESET MENU (SHIFT + 9) ===
+
+function clearSetupState() {
+    state.angle = 'DEG';
+    state.numberFormat = 'NORM';
+    state.normMode = 1;
+    state.fixDigits = 2;
+    state.sciDigits = 2;
+    state.insertMode = false;
+    state.complexFormat = 'rect';
+    saveWorkState();
+    updateIndicators();
+    showSetting('CLR Setup');
+}
+
+function openClrMenu() {
+    openPagedMenu('CLR', [
+        { label: 'Setup', run: clearSetupState },
+        { label: 'Memory', run: () => { clearAll(); } },
+        { label: 'All', run: () => { resetWorkState(); } },
+    ]);
+}

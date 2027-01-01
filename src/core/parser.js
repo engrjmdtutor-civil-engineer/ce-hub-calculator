@@ -2,6 +2,18 @@ function normalizeExpression(expr) {
     return CalcSyntax.convert(expr, 'eval');
 }
 
+function isAsciiDigit(ch) {
+    return ch >= '0' && ch <= '9';
+}
+
+function isIdentifierStart(ch) {
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '√' || ch === '∛';
+}
+
+function isIdentifierPart(ch) {
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '_';
+}
+
 function tokenize(input) {
     const tokens = [];
     const str = input.replace(/\s+/g, '');
@@ -10,24 +22,25 @@ function tokenize(input) {
     while (i < str.length) {
         const ch = str[i];
 
-        if ((ch >= '0' && ch <= '9') || ch === '.') {
-            let num = ch;
-            i++;
-
-            while (i < str.length && ((str[i] >= '0' && str[i] <= '9') || str[i] === '.')) {
+        if (isAsciiDigit(ch) || ch === '.') {
+            let num = '';
+            let dotCount = 0;
+            while (i < str.length && (isAsciiDigit(str[i]) || str[i] === '.')) {
+                if (str[i] === '.') {
+                    dotCount++;
+                    if (dotCount > 1) throw new Error('Syntax');
+                }
                 num += str[i++];
             }
-
-            if ((num.match(/\./g) || []).length > 1) throw new Error('Syntax');
 
             // Support scientific notation: 1e3, 1.2e+3, 1.2E-3
             if (i < str.length && (str[i] === 'e' || str[i] === 'E')) {
                 let j = i + 1;
                 if (j < str.length && (str[j] === '+' || str[j] === '-')) j++;
-                if (j < str.length && str[j] >= '0' && str[j] <= '9') {
+                if (j < str.length && isAsciiDigit(str[j])) {
                     let expPart = str[i++];
                     if (i < str.length && (str[i] === '+' || str[i] === '-')) expPart += str[i++];
-                    while (i < str.length && str[i] >= '0' && str[i] <= '9') expPart += str[i++];
+                    while (i < str.length && isAsciiDigit(str[i])) expPart += str[i++];
                     num += expPart;
                 }
             }
@@ -35,10 +48,10 @@ function tokenize(input) {
             const numericValue = Number(num);
             if (!Number.isFinite(numericValue)) throw new Error('Syntax');
             tokens.push({ type: 'num', value: numericValue });
-        } else if (/[a-zA-Z√∛]/.test(ch)) {
+        } else if (isIdentifierStart(ch)) {
             let ident = ch;
             i++;
-            while (i < str.length && /[a-zA-Z_]/.test(str[i])) ident += str[i++];
+            while (i < str.length && isIdentifierPart(str[i])) ident += str[i++];
             for (const part of splitJoinedName(ident)) tokens.push({ type: 'ident', value: part });
         } else if ('+-*/^(),!'.includes(ch)) {
             tokens.push({ type: 'op', value: ch });
@@ -125,6 +138,94 @@ function normalizeSpecialNames(expr) {
     return String(expr).replace(/Q(?:\.\.\.|…|\.\.)r\s*\(/gi, 'Qr(');
 }
 
+// Read a constant or variable by name. Values are checked here so the parser
+// does not build a lookup object for every identifier in an expression.
+function resolveConstant(name) {
+    if (name === 'pi') return Math.PI;
+    if (name === 'e') return Math.E;
+    if (name === 'ans') return state.answer;
+    if (name === 'mem' || name === 'M') return state.memory;
+    if (Object.prototype.hasOwnProperty.call(state.variables, name)) return state.variables[name];
+    throw new Error('Syntax');
+}
+
+function trigValue(fn, value, inverse) {
+    return inverse ? toDegrees(fn(value)) : fn(toRadians(value));
+}
+
+// One shared switch handles every built-in function call. This avoids building
+// a closure table for each function while evaluating or differentiating.
+function evaluateBuiltInFunction(name, args) {
+    const [a, b] = args;
+
+    switch (name) {
+        case 'sqrt': return Math.sqrt(a);
+        case 'cbrt': return Math.cbrt(a);
+        case '√': return Math.sqrt(a);
+        case '∛': return Math.cbrt(a);
+        case 'abs': return Math.abs(a);
+        case 'log': return Math.log10(a);
+        case 'logb':
+            if (args.length !== 2 || !(a > 0) || a === 1 || !(b > 0)) return NaN;
+            return Math.log(b) / Math.log(a);
+        case 'ln': return Math.log(a);
+        case 'sin': return trigValue(Math.sin, a, false);
+        case 'cos': return trigValue(Math.cos, a, false);
+        case 'tan': return trigValue(Math.tan, a, false);
+        case 'asin': return trigValue(Math.asin, a, true);
+        case 'acos': return trigValue(Math.acos, a, true);
+        case 'atan': return trigValue(Math.atan, a, true);
+        case 'sinh': return Math.sinh(a);
+        case 'cosh': return Math.cosh(a);
+        case 'tanh': return Math.tanh(a);
+        case 'asinh': return Math.asinh(a);
+        case 'acosh': return Math.acosh(a);
+        case 'atanh': return Math.atanh(a);
+        case 'Abs': return Math.abs(a);
+        case 'Arg':
+            return args.length === 1 && Number.isFinite(a) && a !== 0
+                ? toDegrees(a < 0 ? Math.PI : 0)
+                : NaN;
+        case 'Conjg': return args.length === 1 && Number.isFinite(a) ? a : NaN;
+        case 'Real': return args.length === 1 && Number.isFinite(a) ? a : NaN;
+        case 'Imag': return args.length === 1 && Number.isFinite(a) ? 0 : NaN;
+        case 'Qr': {
+            if (args.length !== 2 || !Number.isInteger(a) || !Number.isInteger(b) || b === 0) return NaN;
+            const q = Math.trunc(a / b);
+            const r = a - q * b;
+            state.variables.C = q;
+            state.variables.D = r;
+            return q;
+        }
+        case 'P':
+            return args.length === 1 ? standardNormalCdf(a) : args.length === 2 ? permutations(a, b) : NaN;
+        case 'C': return combinations(a, b);
+        case 'Q': return args.length === 1 && Number.isFinite(a) ? standardNormalCdf(a) - 0.5 : NaN;
+        case 'R': return args.length === 1 && Number.isFinite(a) ? 1 - standardNormalCdf(a) : NaN;
+        case 't': return args.length === 1 ? normalizedVariate(a) : NaN;
+        case 'ROUND':
+        case 'round':
+            return roundFunction(args);
+        case 'Pol': return args.length === 2 && Number.isFinite(a) && Number.isFinite(b) ? Pol(a, b) : NaN;
+        case 'Rec': return args.length === 2 && Number.isFinite(a) && Number.isFinite(b) ? Rec(a, b) : NaN;
+        case 'lcm': return lcm(...args);
+        case 'iRand': {
+            if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+            const lo = Math.ceil(Math.min(a, b));
+            const hi = Math.floor(Math.max(a, b));
+            if (lo > hi) return NaN;
+            return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+        }
+        case 'gcd': return gcd(...args);
+        case 'mod':
+            if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b) || b === 0) return NaN;
+            return a - b * Math.floor(a / b);
+        case 'Max': return args.length >= 2 && args.every(Number.isFinite) ? Math.max(...args) : NaN;
+        case 'Min': return args.length >= 2 && args.every(Number.isFinite) ? Math.min(...args) : NaN;
+        default: throw new Error('Syntax');
+    }
+}
+
 function evaluateSafe(rawExpr) {
     const tokens = tokenize(normalizeSpecialNames(normalizeExpression(rawExpr)));
     let pos = 0;
@@ -193,16 +294,10 @@ function evaluateSafe(rawExpr) {
         if (tok.type === 'ident') {
             const name = consume().value;
             const isCall = peek()?.type === 'op' && peek().value === '(';
-            const constants = {
-                pi: Math.PI, e: Math.E, ans: state.answer, mem: state.memory, M: state.memory, ...state.variables,
-            };
 
             // A name with "(" after it is a function call, even when a variable
             // has the same letter (C(5,2) is combinations, not the variable C).
-            if (!isCall) {
-                if (name in constants) return constants[name];
-                throw new Error('Syntax');
-            }
+            if (!isCall) return resolveConstant(name);
 
             consume();
 
@@ -218,75 +313,7 @@ function evaluateSafe(rawExpr) {
             if (peek()?.type !== 'op' || peek().value !== ')') throw new Error('Syntax');
             consume();
 
-            const [a, b] = args;
-            const trig = (fn, inv = false) =>
-                inv ? toDegrees(fn(a)) : fn(toRadians(a));
-
-            const fns = {
-                sqrt: () => Math.sqrt(a),
-                cbrt: () => Math.cbrt(a),
-                '√': () => Math.sqrt(a),
-                '∛': () => Math.cbrt(a),
-                abs: () => Math.abs(a),
-                log: () => Math.log10(a),
-                logb: () => {
-                    if (args.length !== 2 || !(a > 0) || a === 1 || !(b > 0)) return NaN;
-                    return Math.log(b) / Math.log(a);
-                },
-                ln: () => Math.log(a),
-                sin: () => trig(Math.sin),
-                cos: () => trig(Math.cos),
-                tan: () => trig(Math.tan),
-                asin: () => trig(Math.asin, true),
-                acos: () => trig(Math.acos, true),
-                atan: () => trig(Math.atan, true),
-                sinh: () => Math.sinh(a),
-                cosh: () => Math.cosh(a),
-                tanh: () => Math.tanh(a),
-                asinh: () => Math.asinh(a),
-                acosh: () => Math.acosh(a),
-                atanh: () => Math.atanh(a),
-                Abs: () => Math.abs(a),
-                Arg: () => (args.length === 1 && Number.isFinite(a) && a !== 0 ? toDegrees(a < 0 ? Math.PI : 0) : NaN),
-                Conjg: () => (args.length === 1 && Number.isFinite(a) ? a : NaN),
-                Real: () => (args.length === 1 && Number.isFinite(a) ? a : NaN),
-                Imag: () => (args.length === 1 && Number.isFinite(a) ? 0 : NaN),
-                Qr: () => {
-                    if (args.length !== 2 || !Number.isInteger(a) || !Number.isInteger(b) || b === 0) return NaN;
-                    const q = Math.trunc(a / b);
-                    const r = a - q * b;
-                    state.variables.C = q;
-                    state.variables.D = r;
-                    return q;
-                },
-                P: () => (args.length === 1 ? standardNormalCdf(a) : args.length === 2 ? permutations(a, b) : NaN),
-                C: () => combinations(a, b),
-                Q: () => (args.length === 1 && Number.isFinite(a) ? standardNormalCdf(a) - 0.5 : NaN),
-                R: () => (args.length === 1 && Number.isFinite(a) ? 1 - standardNormalCdf(a) : NaN),
-                t: () => (args.length === 1 ? normalizedVariate(a) : NaN),
-                ROUND: () => roundFunction(args),
-                round: () => roundFunction(args),
-                Pol: () => (args.length === 2 && Number.isFinite(a) && Number.isFinite(b) ? Pol(a, b) : NaN),
-                Rec: () => (args.length === 2 && Number.isFinite(a) && Number.isFinite(b) ? Rec(a, b) : NaN),
-                lcm: () => lcm(...args),
-                iRand: () => {
-                    if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b)) return NaN;
-                    const lo = Math.ceil(Math.min(a, b));
-                    const hi = Math.floor(Math.max(a, b));
-                    if (lo > hi) return NaN;
-                    return Math.floor(Math.random() * (hi - lo + 1)) + lo;
-                },
-                gcd: () => gcd(...args),
-                mod: () => {
-                    if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b) || b === 0) return NaN;
-                    return a - b * Math.floor(a / b);
-                },
-                Max: () => (args.length >= 2 && args.every(Number.isFinite) ? Math.max(...args) : NaN),
-                Min: () => (args.length >= 2 && args.every(Number.isFinite) ? Math.min(...args) : NaN),
-            };
-
-            if (!(name in fns)) throw new Error('Syntax');
-            return fns[name]();
+            return evaluateBuiltInFunction(name, args);
         }
 
         throw new Error('Syntax');

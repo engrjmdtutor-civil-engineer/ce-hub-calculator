@@ -5,7 +5,15 @@ const el = (id) => document.getElementById(id);
 const displayExpr = el('display-expr');
 const displayResult = el('display-result');
 const casioText = el('casiotext');
+const dataScreenEl = el('data-screen');
 const themeToggle = el('theme-toggle');
+
+// The shift and alpha keys change on almost every key press. Keep their
+// elements once instead of searching the keypad on every indicator update.
+const modifierButtons = Array.from(document.querySelectorAll('.button3'));
+const shiftButton = modifierButtons.find((btn) => btn.dataset.action === 'shift') || null;
+const alphaButton = modifierButtons.find((btn) => btn.dataset.action === 'alpha') || null;
+const DEDICATED_MODE_INDICATORS = new Set(['CPLX', 'STAT', 'BASE', 'EQN', 'TABLE', 'MATX', 'VCTR', 'DIST']);
 
 const indicators = {
     shift: el('shift-indicator'),
@@ -102,8 +110,7 @@ initTheme();
 if (casioText) {
     setTimeout(() => {
         casioText.classList.add('hidden');
-        const dataScreen = document.getElementById('data-screen');
-        const dataVisible = dataScreen && !dataScreen.hidden;
+        const dataVisible = dataScreenEl && !dataScreenEl.hidden;
         if (!state.statEditor && !state.gridEditor && !dataVisible) updateDisplay();
     }, 2500);
 }
@@ -117,7 +124,7 @@ function updateIndicators() {
     indicators.gra?.classList.toggle('active', state.angle === 'GRA');
     indicators.mem?.classList.toggle('active', state.memory !== 0);
     if (indicators.mode) {
-        const dedicated = ['CPLX', 'STAT', 'BASE', 'EQN', 'TABLE', 'MATX', 'VCTR', 'DIST'].includes(state.mode);
+        const dedicated = DEDICATED_MODE_INDICATORS.has(state.mode);
         indicators.mode.hidden = dedicated;
         indicators.mode.textContent = dedicated ? '' : state.mode;
     }
@@ -134,12 +141,14 @@ function updateIndicators() {
         indicators.base.classList.toggle('active', state.mode === 'BASE');
     }
 
-    document.querySelectorAll('.button3').forEach((btn) => {
-        btn.classList.toggle('active-shift', state.shift && btn.dataset.action === 'shift');
-        btn.classList.toggle('active-alpha', state.alpha && btn.dataset.action === 'alpha');
-        if (btn.dataset.action === 'shift') btn.setAttribute('aria-pressed', String(state.shift));
-        if (btn.dataset.action === 'alpha') btn.setAttribute('aria-pressed', String(state.alpha));
-    });
+    if (shiftButton) {
+        shiftButton.classList.toggle('active-shift', state.shift);
+        shiftButton.setAttribute('aria-pressed', String(state.shift));
+    }
+    if (alphaButton) {
+        alphaButton.classList.toggle('active-alpha', state.alpha);
+        alphaButton.setAttribute('aria-pressed', String(state.alpha));
+    }
 }
 
 function resetModifiers(keepIndicators = false) {

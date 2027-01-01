@@ -73,7 +73,9 @@ function createShimContext() {
         'src/core/math-utils.js', 'src/core/parser.js', 'src/core/evaluators.js',
         'src/ui/history.js', 'src/core/persistence.js', 'src/ui/menus.js',
         'src/modes/comp.js', 'src/modes/stat.js', 'src/modes/base-n.js',
-        'src/modes/mode-menu.js', 'src/modes/advanced.js', 'src/ui/actions.js', 'src/main.js',
+        'src/modes/advanced-shared.js', 'src/modes/grid-editor.js', 'src/modes/table.js',
+        'src/modes/eqn.js', 'src/modes/matx.js', 'src/modes/vctr.js', 'src/modes/dist.js',
+        'src/modes/mode-menu.js', 'src/ui/actions.js', 'src/main.js',
     ];
     for (const file of scriptFiles) {
         vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });
