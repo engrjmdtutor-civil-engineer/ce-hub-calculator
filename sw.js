@@ -1,8 +1,9 @@
-const CACHE_NAME = 'ce-hub-v10';
+const CACHE_NAME = 'ce-hub-v11';
 
 const ASSETS = [
     './',
     'index.html',
+    'civil-tools.html',
     'manifest.json',
     'src/styles/themes.css',
     'src/styles/layout.css',
@@ -18,6 +19,7 @@ const ASSETS = [
     'src/core/parser.js',
     'src/core/evaluators.js',
     'src/ui/history.js',
+    'src/civil/civil-tools.css',
     'src/civil/tools.js',
     'src/civil/panel.js',
     'src/core/persistence.js',

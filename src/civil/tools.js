@@ -1,7 +1,7 @@
 // Civil engineering formula tools.
 // To add or change a tool, edit civilGroups below. Each tool needs:
 // id, name, formula, unit, fields [{ key, label, value }], and compute(values).
-// The Use button puts the formatted result on the calculator display.
+// The Use button puts the formatted result in the page result bar.
 const civilGroups = [
     {
         name: 'Concrete',

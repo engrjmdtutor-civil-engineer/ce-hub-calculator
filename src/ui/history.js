@@ -303,7 +303,6 @@ function openHistoryPanel() {
     const panel = document.getElementById('history-panel');
     if (!panel) return;
     closeHelpPanel();
-    if (typeof closeCivilPanel === 'function') closeCivilPanel();
     renderHistoryPanel();
     panel.hidden = false;
     document.getElementById('history-toggle')?.setAttribute('aria-expanded', 'true');
@@ -327,7 +326,6 @@ function openHelpPanel() {
     const panel = document.getElementById('help-panel');
     if (!panel) return;
     closeHistoryPanel();
-    if (typeof closeCivilPanel === 'function') closeCivilPanel();
     panel.hidden = false;
 }
 
@@ -346,16 +344,14 @@ function toggleHelpPanel() {
 function closeOpenPanel() {
     const history = document.getElementById('history-panel');
     const help = document.getElementById('help-panel');
-    const civil = document.getElementById('civil-panel');
     let closed = false;
     if (history && history.hidden === false) { closeHistoryPanel(); closed = true; }
     if (help && help.hidden === false) { closeHelpPanel(); closed = true; }
-    if (civil && civil.hidden === false) { closeCivilPanel(); closed = true; }
     return closed;
 }
 
 function isPanelOpen() {
-    return ['history-panel', 'help-panel', 'civil-panel'].some((id) => {
+    return ['history-panel', 'help-panel'].some((id) => {
         const panel = document.getElementById(id);
         return panel && panel.hidden === false;
     });
