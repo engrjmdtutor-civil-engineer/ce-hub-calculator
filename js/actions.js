@@ -74,6 +74,11 @@ const actionHandlers = {
     div: () => insertText(state.shift ? 'C(' : '÷', !state.shift),
     ans: () => {
         if (state.shift) {
+            const value = getActiveNumericTarget();
+            if (Number.isFinite(value) && (state.mode === 'COMP' || state.mode === 'CPLX')) {
+                openDrgMenu(value);
+                return;
+            }
             const next = angleNames[(angleNames.indexOf(state.angle) + 1) % angleNames.length];
             setAngle(next);
         } else if (state.answerText) {

@@ -19,6 +19,14 @@ function wait(ms = 30) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function expectMathError(expression, setup) {
+    calc.resetWorkState();
+    if (setup) setup();
+    evaluateExpression(expression);
+    await wait(50);
+    assert.match(displayResult(), /^Math ERROR/, expression);
+}
+
 function closeTo(actual, expected, tolerance = 1e-9) {
     assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} != ${expected}`);
 }
@@ -163,4 +171,152 @@ test('MATX Apps lists Ide and Adj, and bad dimensions show Dimension ERROR', asy
     await wait();
     assert.equal(calc.state.lastResultText, 'Error');
     assert.match(displayResult(), /^Dimension ERROR/);
+});
+
+test('STAT distribution P, Q, R and t evaluate and open from the STAT Distr menu', () => {
+    const data = [{ x: 20 }, { x: 43 }, { x: 26 }, { x: 46 }, { x: 20 }, { x: 43 }];
+    const cases = [
+        { expression: 'P(0.5)', expected: 0.6914624627239938 },
+        { expression: 'Q(0.5)', expected: 0.1914624627239938 },
+        { expression: 'R(0.5)', expected: 0.3085375372760062 },
+        { expression: 't(26)', expected: -0.6236095644623235, data },
+        { expression: 'P(t(26))', expected: 0.266441958222643, data },
+    ];
+    for (const item of cases) {
+        calc.resetWorkState();
+        if (item.data) calc.state.statData = item.data;
+        evaluateExpression(item.expression);
+        closeTo(calc.state.answer, item.expected, 1e-12);
+    }
+
+    const menuLabels = ['P(', 'Q(', 'R(', 't('];
+    for (let i = 0; i < menuLabels.length; i++) {
+        calc.resetWorkState();
+        calc.state.mode = 'STAT';
+        calc.openAppsMenu();
+        const statPage = calc.state.menu.pages[calc.state.menu.page];
+        assert.equal(statPage.map((item) => item.label).join('|'), 'Type|Data|Edit|Sum|Var|MinMax|Distr|Reg');
+
+        calc.handleButton(undefined, '7');
+        assert.equal(calc.state.menu.title, 'DISTR');
+        assert.equal(calc.state.menu.pages.flat().map((item) => item.label).join('|'), 'P(|Q(|R(|t(');
+
+        calc.handleButton(undefined, String(i + 1));
+        assert.equal(calc.state.expression, menuLabels[i]);
+    }
+});
+
+test('STAT distribution functions show Math ERROR for invalid input', async () => {
+    await expectMathError('P()');
+    await expectMathError('P(5,2,3)');
+    await expectMathError('Q()');
+    await expectMathError('Q(1,2)');
+    await expectMathError('R()');
+    await expectMathError('R(1,2)');
+    await expectMathError('t()');
+    await expectMathError('t(26)');
+    await expectMathError('t(26)', () => { calc.state.statData = [{ x: 5 }, { x: 5 }, { x: 5 }]; });
+});
+
+test('Pol and Rec store X and Y coordinates and reject invalid input', async () => {
+    calc.state.angle = 'DEG';
+    closeTo(calc.evaluateSafe('Pol(3,4)'), 5, 1e-12);
+    closeTo(calc.state.variables.X, 5, 1e-12);
+    closeTo(calc.state.variables.Y, 53.13010235415598, 1e-9);
+
+    calc.state.angle = 'DEG';
+    const x = calc.evaluateSafe('Rec(2,90)');
+    closeTo(x, 0, 1e-12);
+    closeTo(calc.state.variables.X, x, 1e-12);
+    closeTo(calc.state.variables.Y, 2, 1e-12);
+
+    await expectMathError('Pol(3)');
+    await expectMathError('Pol(3,4,5)');
+    await expectMathError('Rec(2)');
+    await expectMathError('Rec(2,90,1)');
+});
+
+test('LCM and GCD accept two or three positive integers and reject invalid input', async () => {
+    assert.equal(calc.evaluateSafe('lcm(4,6)'), 12);
+    assert.equal(calc.evaluateSafe('lcm(15,27,39)'), 1755);
+    assert.equal(calc.evaluateSafe('gcd(12,24,60)'), 12);
+    assert.equal(calc.evaluateSafe('gcd(77,121)'), 11);
+
+    evaluateExpression('lcm(15,27,39)');
+    assert.equal(calc.state.answer, 1755);
+    assert.equal(displayResult(), '= 1755');
+
+    for (const bad of [
+        'lcm(4)', 'lcm(4,6,8,10)', 'lcm(-4,6)', 'lcm(4.5,6)', 'lcm(0,6)',
+        'gcd()', 'gcd(2,3,4,5)', 'gcd(-4,6)', 'gcd(0,5)',
+    ]) {
+        await expectMathError(bad);
+    }
+});
+
+test('ROUND rounds expressions to a chosen number of digits and rejects invalid input', async () => {
+    assert.equal(calc.evaluateSafe('ROUND(12.3456,2)'), 12.35);
+    assert.equal(calc.evaluateSafe('round(2.5,0)'), 3);
+    closeTo(calc.evaluateSafe('ROUND(1/3)'), 0.333333333333, 1e-12);
+
+    calc.state.numberFormat = 'FIX';
+    calc.state.fixDigits = 2;
+    assert.equal(calc.evaluateSafe('ROUND(12.3456)'), 12.35);
+    calc.state.numberFormat = 'NORM';
+
+    evaluateExpression('ROUND(12.3456,2)');
+    closeTo(calc.state.answer, 12.35, 1e-12);
+
+    for (const bad of ['ROUND()', 'ROUND(1,10)', 'ROUND(1,-1)', 'ROUND(1,1.5)', 'ROUND(1,2,3)']) {
+        await expectMathError(bad);
+    }
+});
+
+test('Shift+Ans opens the DRG conversion menu and converts the displayed value', () => {
+    calc.state.expression = '180';
+    calc.state.cursor = 3;
+    calc.state.justEvaluated = false;
+    calc.handleButton('shift');
+    calc.handleButton('ans');
+    assert.equal(calc.state.menu.title, 'DRG►');
+    assert.equal(calc.state.menu.pages[0].map((item) => item.label).join('|'), 'DEG|RAD|GRA');
+    assert.equal(calc.state.menu.pages[0].filter((item) => item.active).map((item) => item.label).join(','), 'DEG');
+
+    calc.handleButton(undefined, '2');
+    assert.equal(calc.state.angle, 'RAD');
+    closeTo(calc.state.answer, Math.PI, 1e-12);
+    assert.equal(calc.state.expression, '3.14159265359');
+    assert.equal(calc.state.lastResultText, '3.14159265359');
+    assert.equal(displayResult(), '= 3.14159265359');
+
+    calc.resetWorkState();
+    calc.state.angle = 'RAD';
+    calc.state.expression = 'pi';
+    calc.state.cursor = 2;
+    calc.state.justEvaluated = false;
+    calc.handleButton('shift');
+    calc.handleButton('ans');
+    assert.equal(calc.state.menu.title, 'DRG►');
+    assert.equal(calc.state.menu.pages[0].filter((item) => item.active).map((item) => item.label).join(','), 'RAD');
+    calc.handleButton(undefined, '1');
+    assert.equal(calc.state.angle, 'DEG');
+    closeTo(calc.state.answer, 180, 1e-12);
+    assert.equal(calc.state.expression, '180');
+
+    calc.resetWorkState();
+    calc.state.expression = '180';
+    calc.state.cursor = 3;
+    calc.state.justEvaluated = false;
+    calc.handleButton('shift');
+    calc.handleButton('ans');
+    calc.handleButton(undefined, '3');
+    assert.equal(calc.state.angle, 'GRA');
+    closeTo(calc.state.answer, 200, 1e-12);
+    assert.equal(calc.state.expression, '200');
+
+    calc.resetWorkState();
+    calc.handleButton('shift');
+    calc.handleButton('ans');
+    assert.equal(calc.state.menu, null);
+    assert.equal(calc.state.angle, 'RAD');
 });

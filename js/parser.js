@@ -59,6 +59,7 @@ const functionNames = new Set([
     'asinh', 'acosh', 'atanh',
     'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
     'Pol', 'Rec', 'lcm', 'gcd', 'iRand', 'logb', 'mod', 'Max', 'Min',
+    'Q', 'R', 't', 'ROUND', 'round',
 ]);
 
 // "Xsin(X)" or "XY" is typed without a × key. Split a letter run into the
@@ -241,11 +242,16 @@ function evaluateSafe(rawExpr) {
                 asinh: () => Math.asinh(a),
                 acosh: () => Math.acosh(a),
                 atanh: () => Math.atanh(a),
-                P: () => permutations(a, b),
+                P: () => (args.length === 1 ? standardNormalCdf(a) : args.length === 2 ? permutations(a, b) : NaN),
                 C: () => combinations(a, b),
-                Pol: () => Pol(a, b),
-                Rec: () => Rec(a, b),
-                lcm: () => lcm(a, b),
+                Q: () => (args.length === 1 && Number.isFinite(a) ? standardNormalCdf(a) - 0.5 : NaN),
+                R: () => (args.length === 1 && Number.isFinite(a) ? 1 - standardNormalCdf(a) : NaN),
+                t: () => (args.length === 1 ? normalizedVariate(a) : NaN),
+                ROUND: () => roundFunction(args),
+                round: () => roundFunction(args),
+                Pol: () => (args.length === 2 && Number.isFinite(a) && Number.isFinite(b) ? Pol(a, b) : NaN),
+                Rec: () => (args.length === 2 && Number.isFinite(a) && Number.isFinite(b) ? Rec(a, b) : NaN),
+                lcm: () => lcm(...args),
                 iRand: () => {
                     if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b)) return NaN;
                     const lo = Math.ceil(Math.min(a, b));
@@ -253,7 +259,7 @@ function evaluateSafe(rawExpr) {
                     if (lo > hi) return NaN;
                     return Math.floor(Math.random() * (hi - lo + 1)) + lo;
                 },
-                gcd: () => gcd(a, b),
+                gcd: () => gcd(...args),
                 mod: () => {
                     if (args.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b) || b === 0) return NaN;
                     return a - b * Math.floor(a / b);

@@ -68,6 +68,14 @@
             return math.atanh(x);
         };
 
+        // Canon ROUND( function in the math.js engine.
+        base.ROUND = function (value, digits) {
+            if (typeof value !== 'number' || !Number.isFinite(value)) return NaN;
+            if (digits === undefined) return Number(value.toPrecision(12));
+            if (!Number.isInteger(digits) || digits < 0 || digits > 9) return NaN;
+            return Number(value.toFixed(digits));
+        };
+
         // Complex helpers used by the CPLX Apps menu.
         base.Conj = function (z) { return math.conj(z); };
         base.ReP = function (z) { return math.re(z); };

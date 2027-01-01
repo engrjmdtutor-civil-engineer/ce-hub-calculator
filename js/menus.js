@@ -177,6 +177,41 @@ function openConstantMenu() {
     openPagedMenu('C-VALUE', items);
 }
 
+// Canon DRG conversion: convert the displayed angle to DEG, RAD or GRA.
+function convertAngleValue(value, from, to) {
+    if (from === to) return value;
+    const degrees = from === 'DEG' ? value : from === 'RAD' ? (value * 180) / Math.PI : value * 0.9;
+    if (to === 'DEG') return degrees;
+    if (to === 'RAD') return (degrees * Math.PI) / 180;
+    return degrees / 0.9;
+}
+
+function openDrgMenu(value) {
+    const from = state.angle;
+    const items = angleNames.map((unit) => ({
+        label: unit,
+        active: unit === from,
+        run: () => {
+            const result = convertAngleValue(value, from, unit);
+            state.angle = unit;
+            const text = formatResult(result);
+            state.expression = text;
+            state.lastResultText = text;
+            state.answer = result;
+            state.answerText = null;
+            state.answerComplex = null;
+            state.answerMatrix = null;
+            state.justEvaluated = true;
+            state.cursor = text.length;
+            state.engExponent = null;
+            saveWorkState();
+            updateIndicators();
+            updateDisplay(`${from}→${unit}  ${formatResult(value)}\n= ${text}`);
+        },
+    }));
+    openPagedMenu('DRG►', items);
+}
+
 function openHypMenu() {
     const insert = (text) => () => insertText(text, true);
     openPagedMenu('HYP', [
@@ -203,6 +238,7 @@ function openAppsMenu() {
                 { label: 'Sum', run: () => openStatSumMenu() },
                 { label: 'Var', run: () => openStatVarMenu() },
                 { label: 'MinMax', run: () => openStatMinMaxMenu() },
+                { label: 'Distr', run: () => openStatDistrMenu() },
                 { label: 'Reg', run: () => openStatRegMenu() },
             ];
             openPagedMenu('STAT', items);
