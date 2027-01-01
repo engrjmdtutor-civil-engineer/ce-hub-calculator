@@ -66,10 +66,10 @@ The layout tests need Chromium. If it is missing, run `npx playwright install --
 - `index.html`: the app entry point. It loads the styles and scripts in order.
 - `src/styles/`: `themes.css` (color and theme variables), `layout.css` (layout, display, keypad, panels), and `responsive.css` (phone and reduced-motion rules).
 - `src/core/`: `calc-syntax.js`, `math-engine.js`, `state.js`, `math-utils.js`, `parser.js`, `evaluators.js`, and `persistence.js` (calculation logic and saved work).
-- `src/modes/`: `stat.js` (STAT plus shared COMP/BASE-N helpers) and `advanced.js` (EQN, TABLE, MATX, VCTR, DIST).
+- `src/modes/`: `comp.js` (COMP/CPLX shared operations), `stat.js` (STAT), `base-n.js` (BASE-N), `mode-menu.js` (MODE menu), and `advanced.js` (EQN, TABLE, MATX, VCTR, DIST).
 - `src/ui/`: `display.js`, `menus.js`, `history.js`, and `actions.js` (rendering, menus, panels, and key actions).
 - `src/civil/`: `tools.js` (formulas and inputs) and `panel.js` (civil panel UI).
-- `src/data/mode-config.js`: mode order, mode names, and STAT type names.
+- `src/data/`: `mode-config.js` (mode order, mode names, and STAT types), `units.js` (unit conversion table), and `constants.js` (79 scientific constants).
 - `src/main.js`: startup, keyboard, accessibility, fit view, and service worker updates.
 - `assets/`: fonts, KaTeX, math.js, background, and app icons.
 - `sw.js`, `manifest.json`: offline cache and install support.

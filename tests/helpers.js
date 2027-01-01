@@ -68,10 +68,12 @@ function createShimContext() {
 
     // Calculator modules (built-in parser and state).
     const scriptFiles = [
-        'src/data/mode-config.js', 'src/core/state.js', 'src/ui/display.js',
+        'src/data/mode-config.js', 'src/data/units.js', 'src/data/constants.js',
+        'src/core/state.js', 'src/ui/display.js',
         'src/core/math-utils.js', 'src/core/parser.js', 'src/core/evaluators.js',
         'src/ui/history.js', 'src/core/persistence.js', 'src/ui/menus.js',
-        'src/modes/stat.js', 'src/modes/advanced.js', 'src/ui/actions.js', 'src/main.js',
+        'src/modes/comp.js', 'src/modes/stat.js', 'src/modes/base-n.js',
+        'src/modes/mode-menu.js', 'src/modes/advanced.js', 'src/ui/actions.js', 'src/main.js',
     ];
     for (const file of scriptFiles) {
         vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });

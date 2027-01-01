@@ -1,14 +1,14 @@
 // ========== CE HUB - OPTIONAL math.js ENGINE (preliminary) ==========
-// Purpose: a second, optional number engine that script.js can call later for
-// work its own parser cannot do: complex numbers, matrices, units, big
-// numbers. Normal arithmetic must stay in script.js, so the two engines never
-// fight over the same expression.
+// Purpose: a second, optional number engine that the parser calls for work its
+// own parser cannot do: complex numbers, matrices, units, big numbers. Normal
+// arithmetic stays in the built-in parser, so the two engines never fight over
+// the same expression.
 //
 // math.js is NOT loaded when the page opens. ensureMathJs() adds the local
 // file assets/mathjs/math.min.js the first time a caller needs it, so the
 // calculator keeps its small start-up weight and works offline.
 //
-// Nothing calls this file yet. It is a bridge, not a replacement.
+// It is a bridge for advanced expressions, not a replacement for the parser.
 
 (function (global) {
     'use strict';
@@ -48,7 +48,7 @@
     }
 
     // Turn calculator keypad text into math.js text. The rules live in
-    // calc-syntax.js and are shared with script.js, so both cannot drift apart.
+    // calc-syntax.js and are shared with the parser, so both cannot drift apart.
     function toMathSyntax(source, options) {
         var opts = options || {};
         return global.CalcSyntax.convert(source, 'mathjs', {

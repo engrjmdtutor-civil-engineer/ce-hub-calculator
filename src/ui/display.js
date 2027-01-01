@@ -1,9 +1,9 @@
 const CARET_MARK = '\u0001';
 
-// Keypad text -> KaTeX. The rules live in calc-syntax.js and are shared with
-// math-engine.js, so the display and math.js cannot drift apart.
+// Keypad text -> KaTeX. The rules live in src/core/calc-syntax.js and are
+// shared with src/core/math-engine.js, so the display and math.js cannot drift apart.
 // Run the built-in parser at another angle unit, then put the old one back.
-// math-engine.js uses this so compare() checks both engines at the same unit.
+// src/core/math-engine.js uses this so compare() checks both engines at the same unit.
 function evaluateWithAngle(source, angle) {
     const saved = state.angle;
     state.angle = angle || saved;
@@ -289,4 +289,8 @@ function showError(kind, expression) {
     updateDisplay(text, true);
 }
 
-// === MATH HELPERS ===
+// === SETTINGS MESSAGE ===
+// Show a short status message with the current expression.
+function showSetting(text) {
+    updateDisplay(state.expression ? `${state.expression}\n${text}` : text, true);
+}

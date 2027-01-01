@@ -7,10 +7,10 @@ CE Hub (Cess-01) is a browser-based scientific calculator. It has no build step.
 - `index.html`: markup for the display, keypad, buttons, history/help panels, and ordered style/script imports.
 - `src/styles/`: `themes.css`, `layout.css`, and `responsive.css`.
 - `src/core/`: state, syntax, math engine, parser, evaluators, math helpers, and persistence.
-- `src/modes/`: STAT and shared mode helpers in `stat.js`; EQN/TABLE/MATX/VCTR/DIST in `advanced.js`.
+- `src/modes/`: `comp.js` (COMP/CPLX shared operations), `stat.js` (STAT), `base-n.js` (BASE-N), `mode-menu.js` (MODE menu), and `advanced.js` (EQN/TABLE/MATX/VCTR/DIST).
 - `src/ui/`: display, menus, history/panels, and key actions.
 - `src/civil/`: civil formulas in `tools.js` and panel UI in `panel.js`.
-- `src/data/`: `mode-config.js` (mode order, names, and STAT types).
+- `src/data/`: `mode-config.js` (mode order, names, and STAT types), `units.js` (unit conversion table), and `constants.js` (scientific constants).
 - `src/main.js`: startup, keyboard, accessibility, fit view, and service worker updates.
 - `manifest.json`, `sw.js`: offline install support and service worker cache.
 - `tests/layout.test.js`: browser layout checks for clipped or overlapping keys.

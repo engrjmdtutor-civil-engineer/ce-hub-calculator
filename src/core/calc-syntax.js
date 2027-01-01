@@ -1,12 +1,12 @@
 // ========== CE HUB - SHARED SYNTAX CONVERTER ==========
 // One place for the calculator's own keypad rules: fractions (1⁄2, mixed 3⁄1⁄2),
 // roots (√, ∛), degrees-minutes-seconds (12°34′56″), and the key symbols
-// (× ÷ − ² ³ π Ans M). script.js uses it for the evaluator and the KaTeX
-// display; math-engine.js uses it for math.js. Change a rule here once and
-// every target follows.
+// (× ÷ − ² ³ π Ans M). parser.js and display.js use it for the built-in
+// evaluator and KaTeX; math-engine.js uses it for math.js. Change a rule here
+// once and every target follows.
 //
 // Targets:
-//   'eval'   -> text for the built-in parser in script.js   (sqrt(9), (1/2), ...)
+//   'eval'   -> text for the built-in parser in parser.js   (sqrt(9), (1/2), ...)
 //   'mathjs' -> text for math.js                            (same shape, own memory name)
 //   'latex'  -> text for KaTeX                              (\sqrt{9}, \frac{1}{2}, ...)
 
