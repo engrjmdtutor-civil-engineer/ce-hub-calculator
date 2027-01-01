@@ -359,7 +359,9 @@ test('every key has an accessible name and focus styles are present', async (t) 
   for (const key of document.querySelectorAll('.btn')) {
     assert.ok(key.getAttribute('aria-label'), 'missing aria-label: ' + (key.dataset.action || key.dataset.value));
   }
-  const css = fs.readFileSync(path.join(process.cwd(), 'style.css'), 'utf8');
+  const css = ['themes.css', 'layout.css', 'responsive.css']
+    .map((file) => fs.readFileSync(path.join(process.cwd(), 'src/styles', file), 'utf8'))
+    .join('\n');
   assert.match(css, /:focus-visible/);
 });
 

@@ -76,16 +76,21 @@
             return Number(value.toFixed(digits));
         };
 
-        // Complex helpers used by the CPLX Apps menu.
+        // Complex helpers used by the CPLX Apps menu and Canon names.
         base.Conj = function (z) { return math.conj(z); };
+        base.Conjg = base.Conj;
         base.ReP = function (z) { return math.re(z); };
+        base.Real = base.ReP;
         base.ImP = function (z) { return math.im(z); };
+        base.Imag = base.ImP;
+        base.Abs = function (z) { return math.abs(z); };
         base.arg = function (z) {
             const radians = math.arg(z);
             if (!angle || angle === 'RAD') return radians;
             const degrees = angle === 'GRA' ? 9 / 10 : 1;
             return (radians * 180) / (Math.PI * degrees);
         };
+        base.Arg = base.arg;
 
         if (!angle || angle === 'RAD') return base;
 

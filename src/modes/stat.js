@@ -1,7 +1,3 @@
-const modeNames = ['COMP', 'CPLX', 'STAT', 'BASE', 'EQN', 'TABLE', 'MATX', 'VCTR', 'DIST'];
-
-const statTypeNames = ['1-VAR', 'A+BX', '_+CX²', 'ln X', 'e^X', 'A·B^X', 'A·X^B', '1/X'];
-
 function isStatPaired() {
     return state.statType !== '1-VAR';
 }
@@ -581,8 +577,6 @@ function openStatRegMenu() {
     openPagedMenu('REG', items);
 }
 
-const modeDisplayNames = { BASE: 'BASE-N' };
-
 function modeDisplayName(name) {
     return modeDisplayNames[name] || name;
 }
@@ -672,6 +666,53 @@ function convertBase(base) {
     state.cursor = text.length;
     updateDisplay(`${formatResult(value)}\n= ${text}`);
     showSetting(`Base ${base}`);
+}
+
+function toggleDisplayExchange() {
+    const target = (state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression).trim();
+    if (!target) return;
+
+    if (/[π√]/.test(target) || target.includes('/')) {
+        let value = getActiveNumericTarget();
+        if (!Number.isFinite(value) && Number.isFinite(state.answer)) value = state.answer;
+        if (!Number.isFinite(value)) return;
+        const text = formatResult(value);
+        state.expression = text;
+        state.lastResultText = text;
+        state.answer = value;
+        state.answerText = null;
+        state.justEvaluated = true;
+        state.cursor = text.length;
+        state.engExponent = null;
+        updateDisplay(text);
+        return;
+    }
+
+    const value = getActiveNumericTarget();
+    if (!Number.isFinite(value)) return;
+    const frac = decimalToFraction(value);
+    if (frac && frac.den > 1) {
+        const text = `${frac.num}/${frac.den}`;
+        state.expression = text;
+        state.lastResultText = text;
+        state.answer = value;
+        state.answerText = null;
+        state.justEvaluated = true;
+        state.cursor = text.length;
+        updateDisplay(text);
+        return;
+    }
+    const exact = exactDisplayText(value);
+    if (!exact) return;
+    state.expression = exact;
+    state.lastResultText = exact;
+    state.answer = value;
+    state.answerText = null;
+    state.justEvaluated = true;
+    state.cursor = exact.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${formatResult(value)}\n= ${exact}`);
 }
 
 function mixedFraction() {

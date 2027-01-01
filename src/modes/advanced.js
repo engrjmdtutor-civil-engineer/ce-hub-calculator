@@ -1,5 +1,5 @@
 // Advanced Canon F-789SGA modes: equations, matrices, vectors, distributions,
-// the grid editor, and the CLR reset menu. Loaded after js/stat.js.
+// the grid editor, and the CLR reset menu. Loaded after src/modes/stat.js.
 
 const MATRIX_NAMES = ['A', 'B', 'C', 'D'];
 const VECTOR_NAMES = ['A', 'B', 'C', 'D'];

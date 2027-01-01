@@ -52,6 +52,8 @@ Open the Civil tools panel with the ruler button in the header. Enter the values
 
 Open `index.html` in a browser, or serve the folder with any static web server.
 
+To add a mode, add its name in `src/data/mode-config.js` and put its logic in `src/modes/`. To add or edit a civil formula, edit `src/civil/tools.js`.
+
 ```bash
 npm install
 npm test
@@ -61,9 +63,14 @@ The layout tests need Chromium. If it is missing, run `npx playwright install --
 
 ## Project files
 
-- `index.html`: markup for the display, keypad, header buttons, and panels.
-- `style.css`: layout, key styles, themes, panels, and phone fit view.
-- `js/`: calculator logic (state, display, parser, evaluators, menus, statistics, advanced modes, history, civil tools, persistence, main).
-- `calc-syntax.js`, `math-engine.js`: expression syntax and math helpers.
+- `index.html`: the app entry point. It loads the styles and scripts in order.
+- `src/styles/`: `themes.css` (color and theme variables), `layout.css` (layout, display, keypad, panels), and `responsive.css` (phone and reduced-motion rules).
+- `src/core/`: `calc-syntax.js`, `math-engine.js`, `state.js`, `math-utils.js`, `parser.js`, `evaluators.js`, and `persistence.js` (calculation logic and saved work).
+- `src/modes/`: `stat.js` (STAT plus shared COMP/BASE-N helpers) and `advanced.js` (EQN, TABLE, MATX, VCTR, DIST).
+- `src/ui/`: `display.js`, `menus.js`, `history.js`, and `actions.js` (rendering, menus, panels, and key actions).
+- `src/civil/`: `tools.js` (formulas and inputs) and `panel.js` (civil panel UI).
+- `src/data/mode-config.js`: mode order, mode names, and STAT type names.
+- `src/main.js`: startup, keyboard, accessibility, fit view, and service worker updates.
+- `assets/`: fonts, KaTeX, math.js, background, and app icons.
 - `sw.js`, `manifest.json`: offline cache and install support.
 - `tests/`: Node tests for calculator behavior, UI labels, and layout.

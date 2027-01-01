@@ -105,6 +105,50 @@ function decimalToFraction(decimal, tolerance = 1e-9) {
     return null;
 }
 
+function exactPiText(value) {
+    if (!Number.isFinite(value) || value === 0) return null;
+    const frac = decimalToFraction(value / Math.PI, 1e-10);
+    if (!frac || Math.abs(frac.den) > 100 || Math.abs(frac.num) > 100) return null;
+    if (Math.abs(value - (frac.num * Math.PI) / frac.den) > 1e-9 * Math.max(1, Math.abs(value))) return null;
+    const sign = frac.num < 0 ? '-' : '';
+    const num = Math.abs(frac.num);
+    const den = frac.den;
+    if (num === 1 && den === 1) return sign + 'π';
+    if (num === 1) return `${sign}π/${den}`;
+    if (den === 1) return `${sign}${num}π`;
+    return `${sign}${num}π/${den}`;
+}
+
+function exactSqrtText(value) {
+    if (!Number.isFinite(value) || value === 0) return null;
+    const sign = value < 0 ? '-' : '';
+    const abs = Math.abs(value);
+    const sq = decimalToFraction(abs * abs, 1e-9);
+    if (!sq) return null;
+    let p = Math.abs(sq.num);
+    let q = sq.den;
+    if (p <= 0 || q <= 0 || p > 10000 || q > 10000) return null;
+    let rad = p * q;
+    let den = q;
+    let outside = 1;
+    for (let f = 2; f * f <= rad; f++) {
+        while (rad % (f * f) === 0) { rad /= f * f; outside *= f; }
+    }
+    if (rad === 1) return null;
+    const g = gcdPair(outside, den);
+    outside /= g;
+    den /= g;
+    if (Math.abs(abs - (outside * Math.sqrt(rad)) / den) > 1e-9 * Math.max(1, abs)) return null;
+    const radText = `√${rad}`;
+    const numText = outside === 1 ? radText : `${outside}${radText}`;
+    const text = den === 1 ? numText : `${numText}/${den}`;
+    return sign + text;
+}
+
+function exactDisplayText(value) {
+    return exactPiText(value) || exactSqrtText(value);
+}
+
 function decimalToDms(value) {
     if (!Number.isFinite(value)) return 'Error';
     const sign = value < 0 ? '-' : '';

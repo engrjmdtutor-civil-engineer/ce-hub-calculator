@@ -1,6 +1,6 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { calc, context, CalcSyntax } = require('./helpers');
+const { calc, context, CalcSyntax, MathEngine } = require('./helpers');
 
 beforeEach(() => calc.resetWorkState());
 
@@ -319,4 +319,147 @@ test('Shift+Ans opens the DRG conversion menu and converts the displayed value',
     calc.handleButton('ans');
     assert.equal(calc.state.menu, null);
     assert.equal(calc.state.angle, 'RAD');
+});
+
+test('percentage postfix binds to the value before it and works from the keypad', () => {
+    assert.equal(calc.evaluateSafe('820*25%'), 205);
+    closeTo(calc.evaluateSafe('750/1250%'), 60, 1e-12);
+    assert.equal(calc.evaluateSafe('25%'), 0.25);
+    closeTo(calc.evaluateSafe('(10+20)%'), 0.3, 1e-12);
+    assert.equal(calc.evaluateSafe('9√(9)'), 27);
+    closeTo(calc.evaluateSafe('√2'), Math.SQRT2, 1e-12);
+
+    evaluateExpression('820*25%');
+    assert.equal(calc.state.answer, 205);
+    assert.equal(displayResult(), '= 205');
+
+    calc.resetWorkState();
+    for (const key of ['7', '5', '0']) calc.handleButton(undefined, key);
+    calc.handleButton('div');
+    for (const key of ['1', '2', '5', '0']) calc.handleButton(undefined, key);
+    calc.handleButton('shift');
+    calc.handleButton('lparen');
+    assert.equal(calc.state.expression, '750÷1250%');
+    calc.handleButton('equals');
+    closeTo(calc.state.answer, 60, 1e-12);
+
+    calc.resetWorkState();
+    calc.handleButton('shift');
+    calc.handleButton('lparen');
+    assert.equal(calc.state.expression, '/100');
+
+    calc.resetWorkState();
+    evaluateExpression('%');
+    assert.match(displayResult(), /^Syntax ERROR/);
+});
+
+test('Q...r function returns quotient and remainder and stores C and D', async () => {
+    evaluateExpression('Q...r(35,10)');
+    assert.equal(calc.state.answer, 3);
+    assert.equal(calc.state.lastResultText, 'Q=3, r=5');
+    assert.equal(displayResult(), '= Q=3, r=5');
+    assert.equal(calc.state.variables.C, 3);
+    assert.equal(calc.state.variables.D, 5);
+
+    calc.resetWorkState();
+    assert.equal(calc.evaluateSafe('1+Q…r(35,10)'), 4);
+    assert.equal(calc.state.variables.C, 3);
+    assert.equal(calc.state.variables.D, 5);
+
+    calc.resetWorkState();
+    evaluateExpression('35÷R10');
+    assert.equal(calc.state.lastResultText, 'Q=3, r=5');
+    assert.equal(calc.state.variables.C, 3);
+    assert.equal(calc.state.variables.D, 5);
+
+    calc.resetWorkState();
+    calc.openAppsMenu();
+    const page = calc.state.menu.pages.flat();
+    assert.ok(page.some((item) => item.label === 'Q...r'));
+    calc.handleButton(undefined, '8');
+    assert.equal(calc.state.expression, 'Q...r(');
+
+    await expectMathError('Q...r(35,0)');
+    await expectMathError('Q...r(35.5,10)');
+
+    calc.resetWorkState();
+    evaluateExpression('Q...r(35)');
+    assert.match(displayResult(), /^Syntax ERROR/);
+    calc.resetWorkState();
+    evaluateExpression('Q...r(35,10,2)');
+    assert.match(displayResult(), /^Syntax ERROR/);
+});
+
+test('Canon complex function names work in the math engine', async () => {
+    const conj = await MathEngine.evaluate('Conjg(3+4i)');
+    assert.equal(conj.text, '3 - 4i');
+    const real = await MathEngine.evaluate('Real(3+4i)');
+    assert.equal(real.text, '3');
+    const imag = await MathEngine.evaluate('Imag(3+4i)');
+    assert.equal(imag.text, '4');
+    const arg = await MathEngine.evaluate('Arg(1+1i)', { angle: 'DEG' });
+    assert.equal(arg.text, '45');
+    const abs = await MathEngine.evaluate('Abs(3+4i)');
+    assert.equal(abs.text, '5');
+
+    assert.equal(calc.evaluateSafe('Abs(-3)'), 3);
+    assert.equal(calc.evaluateSafe('Arg(-1)'), 180);
+    assert.equal(calc.evaluateSafe('Real(7)'), 7);
+    assert.equal(calc.evaluateSafe('Imag(7)'), 0);
+    assert.equal(calc.evaluateSafe('Conjg(7)'), 7);
+
+    const oldConj = await MathEngine.evaluate('Conj(3+4i)');
+    assert.equal(oldConj.text, '3 - 4i');
+});
+
+test('C-VALUE menu contains the full 79 Canon constants', () => {
+    calc.handleButton('shift');
+    calc.handleButton('convt');
+    const menu = calc.state.menu;
+    assert.equal(menu.title, 'C-VALUE');
+    const items = menu.pages.flat();
+    assert.equal(items.length, 79);
+    const labels = items.map((item) => item.label);
+    assert.ok(labels.some((label) => label.startsWith('mp=')));
+    assert.ok(labels.some((label) => label.startsWith('μ0=')));
+    assert.ok(labels.some((label) => label.startsWith('eV=')));
+    assert.ok(labels.some((label) => label.startsWith('mτ=')));
+
+    calc.handleButton(undefined, '1');
+    assert.equal(calc.state.expression, '1.672621777e-27');
+});
+
+test('F↔D exchanges decimals with exact fraction, pi and square root forms', () => {
+    evaluateExpression('√(2)');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, '√2');
+    assert.equal(calc.state.lastResultText, '√2');
+    calc.handleButton('sd');
+    assert.match(calc.state.expression, /^1\.4142135623/);
+    evaluateExpression('√2');
+    closeTo(calc.state.answer, Math.SQRT2, 1e-12);
+
+    calc.resetWorkState();
+    evaluateExpression('pi/2');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, 'π/2');
+    calc.handleButton('equals');
+    closeTo(calc.state.answer, Math.PI / 2, 1e-12);
+
+    calc.resetWorkState();
+    evaluateExpression('√(3)/2');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, '√3/2');
+
+    calc.resetWorkState();
+    evaluateExpression('2*√(3)');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, '2√3');
+
+    calc.resetWorkState();
+    evaluateExpression('0.5');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, '1/2');
+    calc.handleButton('sd');
+    assert.equal(calc.state.expression, '0.5');
 });

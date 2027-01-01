@@ -10,7 +10,9 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F172A'/%3E%3Crect x='13' y='10' width='38' height='44' rx='6' fill='%231E293B' stroke='%23FACC15' stroke-width='2.5'/%3E%3Crect x='18' y='15' width='28' height='10' rx='2' fill='%23FFFFFF'/%3E%3Crect x='18' y='30' width='6' height='6' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='29' y='30' width='6' height='6' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='40' y='30' width='6' height='6' rx='1.5' fill='%23FACC15'/%3E%3Crect x='18' y='40' width='6' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='29' y='40' width='6' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='40' y='40' width='6' height='8' rx='1.5' fill='%23FACC15'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/katex/katex.min.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="src/styles/themes.css">
+    <link rel="stylesheet" href="src/styles/layout.css">
+    <link rel="stylesheet" href="src/styles/responsive.css">
 </head>
 
 <body>
@@ -386,21 +388,23 @@
     </div>
 
     <script src="assets/katex/katex.min.js"></script>
-    <script src="calc-syntax.js"></script>
-    <script src="math-engine.js"></script>
-    <script src="js/state.js"></script>
-    <script src="js/display.js"></script>
-    <script src="js/math-utils.js"></script>
-    <script src="js/parser.js"></script>
-    <script src="js/evaluators.js"></script>
-    <script src="js/history.js"></script>
-    <script src="js/civil.js"></script>
-    <script src="js/persistence.js"></script>
-    <script src="js/menus.js"></script>
-    <script src="js/stat.js"></script>
-    <script src="js/advanced.js"></script>
-    <script src="js/actions.js"></script>
-    <script src="js/main.js"></script>
+    <script src="src/data/mode-config.js"></script>
+    <script src="src/core/calc-syntax.js"></script>
+    <script src="src/core/math-engine.js"></script>
+    <script src="src/core/state.js"></script>
+    <script src="src/ui/display.js"></script>
+    <script src="src/core/math-utils.js"></script>
+    <script src="src/core/parser.js"></script>
+    <script src="src/core/evaluators.js"></script>
+    <script src="src/ui/history.js"></script>
+    <script src="src/civil/tools.js"></script>
+    <script src="src/civil/panel.js"></script>
+    <script src="src/core/persistence.js"></script>
+    <script src="src/ui/menus.js"></script>
+    <script src="src/modes/stat.js"></script>
+    <script src="src/modes/advanced.js"></script>
+    <script src="src/ui/actions.js"></script>
+    <script src="src/main.js"></script>
 </body>
 
 </html>

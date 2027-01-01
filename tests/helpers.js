@@ -61,16 +61,17 @@ function createShimContext() {
     ctx.math = require(path.join(root, 'assets/mathjs/math.min.js'));
 
     // calc-syntax.js (sets ctx.CalcSyntax)
-    vm.runInContext(fs.readFileSync(path.join(root, 'calc-syntax.js'), 'utf8'), ctx, { filename: 'calc-syntax.js' });
+    vm.runInContext(fs.readFileSync(path.join(root, 'src/core/calc-syntax.js'), 'utf8'), ctx, { filename: 'src/core/calc-syntax.js' });
 
     // math-engine.js (sets ctx.MathEngine)
-    vm.runInContext(fs.readFileSync(path.join(root, 'math-engine.js'), 'utf8'), ctx, { filename: 'math-engine.js' });
+    vm.runInContext(fs.readFileSync(path.join(root, 'src/core/math-engine.js'), 'utf8'), ctx, { filename: 'src/core/math-engine.js' });
 
     // Calculator modules (built-in parser and state).
     const scriptFiles = [
-        'js/state.js', 'js/display.js', 'js/math-utils.js', 'js/parser.js',
-        'js/evaluators.js', 'js/history.js', 'js/persistence.js', 'js/menus.js',
-        'js/stat.js', 'js/advanced.js', 'js/actions.js', 'js/main.js',
+        'src/data/mode-config.js', 'src/core/state.js', 'src/ui/display.js',
+        'src/core/math-utils.js', 'src/core/parser.js', 'src/core/evaluators.js',
+        'src/ui/history.js', 'src/core/persistence.js', 'src/ui/menus.js',
+        'src/modes/stat.js', 'src/modes/advanced.js', 'src/ui/actions.js', 'src/main.js',
     ];
     for (const file of scriptFiles) {
         vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });
@@ -89,11 +90,11 @@ const ctx = createShimContext();
 
 // Main-realm math.js and MathEngine (used by the existing math-engine tests).
 const math = require(path.join(root, 'assets/mathjs/math.min.js'));
-const calcSyntaxModule = require(path.join(root, 'calc-syntax.js'));
+const calcSyntaxModule = require(path.join(root, 'src/core/calc-syntax.js'));
 const CalcSyntax = calcSyntaxModule.CalcSyntax || calcSyntaxModule;
 globalThis.math = math;
 globalThis.CalcSyntax = CalcSyntax;
-const mathEngineModule = require(path.join(root, 'math-engine.js'));
+const mathEngineModule = require(path.join(root, 'src/core/math-engine.js'));
 // math-engine.js runs with `this` as its module object in Node, so the globals
 // it expects (math, CalcSyntax) are set there.
 mathEngineModule.math = math;

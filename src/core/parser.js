@@ -59,7 +59,7 @@ const functionNames = new Set([
     'asinh', 'acosh', 'atanh',
     'ln', 'log', 'abs', 'sqrt', 'cbrt', '√', '∛', 'P', 'C',
     'Pol', 'Rec', 'lcm', 'gcd', 'iRand', 'logb', 'mod', 'Max', 'Min',
-    'Q', 'R', 't', 'ROUND', 'round',
+    'Q', 'R', 't', 'ROUND', 'round', 'Qr', 'Abs', 'Arg', 'Conjg', 'Real', 'Imag',
 ]);
 
 // "Xsin(X)" or "XY" is typed without a × key. Split a letter run into the
@@ -121,8 +121,12 @@ function insertImplicitMultiplication(tokens) {
     return out;
 }
 
+function normalizeSpecialNames(expr) {
+    return String(expr).replace(/Q(?:\.\.\.|…|\.\.)r\s*\(/gi, 'Qr(');
+}
+
 function evaluateSafe(rawExpr) {
-    const tokens = tokenize(normalizeExpression(rawExpr));
+    const tokens = tokenize(normalizeSpecialNames(normalizeExpression(rawExpr)));
     let pos = 0;
     const peek = () => tokens[pos];
     const consume = () => tokens[pos++];
@@ -242,6 +246,19 @@ function evaluateSafe(rawExpr) {
                 asinh: () => Math.asinh(a),
                 acosh: () => Math.acosh(a),
                 atanh: () => Math.atanh(a),
+                Abs: () => Math.abs(a),
+                Arg: () => (args.length === 1 && Number.isFinite(a) && a !== 0 ? toDegrees(a < 0 ? Math.PI : 0) : NaN),
+                Conjg: () => (args.length === 1 && Number.isFinite(a) ? a : NaN),
+                Real: () => (args.length === 1 && Number.isFinite(a) ? a : NaN),
+                Imag: () => (args.length === 1 && Number.isFinite(a) ? 0 : NaN),
+                Qr: () => {
+                    if (args.length !== 2 || !Number.isInteger(a) || !Number.isInteger(b) || b === 0) return NaN;
+                    const q = Math.trunc(a / b);
+                    const r = a - q * b;
+                    state.variables.C = q;
+                    state.variables.D = r;
+                    return q;
+                },
                 P: () => (args.length === 1 ? standardNormalCdf(a) : args.length === 2 ? permutations(a, b) : NaN),
                 C: () => combinations(a, b),
                 Q: () => (args.length === 1 && Number.isFinite(a) ? standardNormalCdf(a) - 0.5 : NaN),
