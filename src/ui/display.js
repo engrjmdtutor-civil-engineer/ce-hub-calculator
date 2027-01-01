@@ -1,5 +1,13 @@
 const CARET_MARK = '\u0001';
 
+// Data screen elements are reused by the STAT, TABLE, matrix, and vector editors.
+const dataAngleEl = el('data-angle');
+const dataBadgeEl = el('data-badge');
+const dataTitleEl = el('data-title');
+const dataTabsEl = el('data-tabs');
+const dataTableWrapEl = el('data-table-wrap');
+const dataPromptEl = el('data-prompt');
+
 // Keypad text -> KaTeX. The rules live in src/core/calc-syntax.js and are
 // shared with src/core/math-engine.js, so the display and math.js cannot drift apart.
 // Run the built-in parser at another angle unit, then put the old one back.
@@ -207,40 +215,32 @@ function renderMenuScreen({ title, rows, pageInfo, columns }) {
     }
     html += '</div>';
     displayResult.innerHTML = html;
-    const startupText = document.getElementById('casiotext');
-    if (startupText) startupText.classList.add('hidden');
+    casioText?.classList.add('hidden');
 }
 
 function hideDataScreen() {
-    const screen = el('data-screen');
-    if (screen) screen.hidden = true;
+    if (dataScreenEl && !dataScreenEl.hidden) dataScreenEl.hidden = true;
 }
 
 function renderDataScreen(options) {
-    const screen = el('data-screen');
-    if (!screen) return false;
+    if (!dataScreenEl) return false;
 
-    const angle = el('data-angle');
-    if (angle) angle.textContent = state.angle || 'DEG';
-    const badge = el('data-badge');
-    if (badge) {
-        badge.textContent = options.badge || '';
-        badge.hidden = !options.badge;
+    if (dataAngleEl) dataAngleEl.textContent = state.angle || 'DEG';
+    if (dataBadgeEl) {
+        dataBadgeEl.textContent = options.badge || '';
+        dataBadgeEl.hidden = !options.badge;
     }
-    const title = el('data-title');
-    if (title) title.textContent = options.title || 'Stat';
+    if (dataTitleEl) dataTitleEl.textContent = options.title || 'Stat';
 
-    const tabs = el('data-tabs');
-    if (tabs) {
+    if (dataTabsEl) {
         const items = Array.isArray(options.tabs) ? options.tabs : [];
-        tabs.hidden = items.length === 0;
-        tabs.innerHTML = items.map((tab) =>
+        dataTabsEl.hidden = items.length === 0;
+        dataTabsEl.innerHTML = items.map((tab) =>
             `<button type="button" class="data-tab${tab.active ? ' active' : ''}" data-stat-tab="${escapeDisplayText(tab.type)}" aria-pressed="${tab.active ? 'true' : 'false'}">${escapeDisplayText(tab.label)}</button>`
         ).join('');
     }
 
-    const wrap = el('data-table-wrap');
-    if (wrap) {
+    if (dataTableWrapEl) {
         const columns = Array.isArray(options.columns) ? options.columns : [];
         const rowNumbers = options.rowNumbers !== false;
         const colgroup = (rowNumbers ? '<col class="data-col-row">' : '') + columns.map(() => '<col>').join('');
@@ -257,12 +257,11 @@ function renderDataScreen(options) {
             html += '</tr>';
         }
         html += '</tbody></table>';
-        wrap.innerHTML = html;
+        dataTableWrapEl.innerHTML = html;
     }
 
-    const prompt = el('data-prompt');
-    if (prompt) prompt.innerHTML = options.prompt || '';
-    screen.hidden = false;
+    if (dataPromptEl) dataPromptEl.innerHTML = options.prompt || '';
+    dataScreenEl.hidden = false;
     return true;
 }
 

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CE Hub — Civil Tools</title>
+    <meta name="theme-color" content="#0e1011">
+    <link rel="stylesheet" href="src/civil/civil-tools.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <div>
+            <p class="eyebrow">CE Hub · Cess-01</p>
+            <h1>Civil tools</h1>
+        </div>
+        <a class="back-link" href="index.html">Calculator</a>
+    </header>
+
+    <main class="civil-page">
+        <section class="result-bar" aria-label="Current result">
+            <label class="result-bar-label" for="civil-output">Current result</label>
+            <input id="civil-output" class="result-bar-value" type="text" readonly placeholder="Press Use on a tool">
+        </section>
+        <div id="civil-list" class="civil-list"></div>
+    </main>
+
+    <script src="src/civil/tools.js"></script>
+    <script src="src/civil/panel.js"></script>
+</body>
+
+</html>

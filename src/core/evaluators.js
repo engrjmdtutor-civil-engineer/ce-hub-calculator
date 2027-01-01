@@ -1,35 +1,60 @@
+const INT32_MIN = -2147483648;
+const INT32_MAX = 2147483647;
+
+const BASE_VALUES = { HEX: 16, BIN: 2, OCT: 8, DEC: 10 };
+const BASE_PREFIX_INFO = {
+    d: { base: 10, valid: /^[0-9]+$/ },
+    h: { base: 16, valid: /^[0-9A-Fa-f]+$/ },
+    b: { base: 2, valid: /^[01]+$/ },
+    o: { base: 8, valid: /^[0-7]+$/ },
+};
+const BASE_DIGIT_PATTERNS = {
+    HEX: /\b[0-9A-F]+\b/gi,
+    BIN: /\b[01]+\b/gi,
+    OCT: /\b[0-7]+\b/gi,
+    DEC: /\b[0-9]+\b/gi,
+};
+
+// Repeated base conversions compile the same small expression. Cache a limited
+// set so history recalls and repeated keypad work do not rebuild the function.
+const BASE_FUNCTION_CACHE = new Map();
+const BASE_FUNCTION_CACHE_LIMIT = 50;
+
+function compileBaseExpression(expr) {
+    const cached = BASE_FUNCTION_CACHE.get(expr);
+    if (cached) return cached;
+    const compiled = Function('neg', 'xnor', 'Not', 'Neg', '"use strict"; return (' + expr + ');');
+    if (BASE_FUNCTION_CACHE.size >= BASE_FUNCTION_CACHE_LIMIT) BASE_FUNCTION_CACHE.clear();
+    BASE_FUNCTION_CACHE.set(expr, compiled);
+    return compiled;
+}
+
 function handleBaseEvaluate() {
     if (!state.expression.trim()) return;
     let expr = state.expression;
 
-    const base = { HEX: 16, BIN: 2, OCT: 8 }[state.base] || 10;
-    const prefixInfo = {
-        d: { base: 10, valid: /^[0-9]+$/ },
-        h: { base: 16, valid: /^[0-9A-Fa-f]+$/ },
-        b: { base: 2, valid: /^[01]+$/ },
-        o: { base: 8, valid: /^[0-7]+$/ },
-    };
+    const base = BASE_VALUES[state.base] || 10;
 
     // A base prefix must use only digits valid for that base.
     for (const match of expr.matchAll(/\b([dhbo])([0-9A-Za-z]+)\b/g)) {
-        const info = prefixInfo[match[1]];
+        const info = BASE_PREFIX_INFO[match[1]];
         if (!info || !info.valid.test(match[2])) {
             showError('Syntax');
             return;
         }
     }
 
-    const baseDigits = base === 16 ? '0-9A-F' : base === 8 ? '0-7' : base === 2 ? '01' : '0-9';
-
     // Convert current-base literals to decimal first.
-    expr = expr.replace(new RegExp('\\b[' + baseDigits + ']+\\b', 'gi'), (m) => {
+    const digitPattern = BASE_DIGIT_PATTERNS[state.base] || BASE_DIGIT_PATTERNS.DEC;
+    digitPattern.lastIndex = 0;
+    expr = expr.replace(digitPattern, (m) => {
         const val = parseInt(m, base);
         return Number.isFinite(val) ? String(val) : '0';
     });
 
     // Base prefixes override the current base for a single literal.
     expr = expr.replace(/\b([dhbo])([0-9A-Za-z]+)\b/g, (m, prefix, digits) => {
-        const info = prefixInfo[prefix];
+        const info = BASE_PREFIX_INFO[prefix];
         return String(parseInt(digits, info.base));
     });
 
@@ -49,7 +74,7 @@ function handleBaseEvaluate() {
 
     let result;
     try {
-        result = Function('neg', 'xnor', 'Not', 'Neg', '"use strict"; return (' + expr + ');')(neg, xnor, Not, Neg);
+        result = compileBaseExpression(expr)(neg, xnor, Not, Neg);
     } catch (_) {
         result = NaN;
     }
@@ -60,7 +85,7 @@ function handleBaseEvaluate() {
     }
 
     // An integer result must fit in the signed 32-bit range.
-    if (result < -2147483648 || result > 2147483647) {
+    if (result < INT32_MIN || result > INT32_MAX) {
         showError('Math');
         return;
     }

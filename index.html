@@ -28,9 +28,9 @@
                     <button id="fit-toggle" type="button" class="theme-btn fit-btn" title="Fit view on" aria-label="Fit calculator to screen" aria-pressed="true">
                         <span class="fit-label" aria-hidden="true">FIT</span>
                     </button>
-                    <button id="civil-toggle" type="button" class="theme-btn" title="Civil tools" aria-label="Open civil engineering tools" aria-expanded="false" aria-controls="civil-panel">
+                    <a id="civil-link" class="theme-btn" href="civil-tools.html" title="Civil tools" aria-label="Open civil engineering tools">
                         <span aria-hidden="true">📐</span>
-                    </button>
+                    </a>
                     <button id="history-toggle" type="button" class="theme-btn" title="History" aria-label="Show history" aria-expanded="false" aria-controls="history-panel">
                         <span aria-hidden="true">↺</span>
                     </button>
@@ -365,21 +365,11 @@
                 <p><strong>Keyboard:</strong> digits and operators work directly. Enter = equals, Backspace = delete, arrows = move, Shift+Arrows = select, Ctrl+C/X/V = copy/cut/paste (with no selection, Ctrl+C copies the result), Ctrl+Z/Y = undo/redo, and ? = help.</p>
                 <p><strong>Science keys:</strong> Q = Shift, A = Alpha, R = √, L = log, N = ln, S/C/T = sin/cos/tan, E = EXP, F = fraction, D = ° ′ ″, H = hyp.</p>
                 <p><strong>Keys:</strong> Shift or Alpha changes the next key. MODE opens modes. Shift+MODE opens SET-UP. Apps opens tools for the current mode.</p>
-                <p><strong>Civil tools:</strong> The ruler button in the header opens common formulas for concrete, steel, survey, flow, and soil. Press Use to put a result on the display.</p>
+                <p><strong>Civil tools:</strong> The ruler button in the header opens the standalone civil tools page with common formulas for concrete, steel, survey, flow, and soil. Press Use to put a result in the page result bar.</p>
                 <p><strong>Fit view:</strong> On a phone, the FIT header button scales the calculator to fit the screen. Press FIT again to turn fit view off.</p>
             </div>
         </div>
 
-        <div id="civil-panel" class="overlay-panel" hidden aria-label="Civil engineering tools">
-            <div class="panel-head">
-                <h2>Civil tools</h2>
-                <button id="civil-close" class="panel-close" type="button" aria-label="Close civil tools">×</button>
-            </div>
-            <div id="civil-list" class="civil-list"></div>
-            <div class="panel-foot">
-                <span class="panel-hint">Enter values to get a result. Use puts it on the display.</span>
-            </div>
-        </div>
     </main>
 
     <div id="update-toast" class="update-toast" hidden role="status" aria-live="polite">
@@ -399,15 +389,19 @@
     <script src="src/core/parser.js"></script>
     <script src="src/core/evaluators.js"></script>
     <script src="src/ui/history.js"></script>
-    <script src="src/civil/tools.js"></script>
-    <script src="src/civil/panel.js"></script>
     <script src="src/core/persistence.js"></script>
     <script src="src/ui/menus.js"></script>
     <script src="src/modes/comp.js"></script>
     <script src="src/modes/stat.js"></script>
     <script src="src/modes/base-n.js"></script>
+    <script src="src/modes/advanced-shared.js"></script>
+    <script src="src/modes/grid-editor.js"></script>
+    <script src="src/modes/table.js"></script>
+    <script src="src/modes/eqn.js"></script>
+    <script src="src/modes/matx.js"></script>
+    <script src="src/modes/vctr.js"></script>
+    <script src="src/modes/dist.js"></script>
     <script src="src/modes/mode-menu.js"></script>
-    <script src="src/modes/advanced.js"></script>
     <script src="src/ui/actions.js"></script>
     <script src="src/main.js"></script>
 </body>

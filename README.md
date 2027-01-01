@@ -40,7 +40,7 @@ Letter shortcuts are off in BASE mode and when a panel or menu is open.
 
 ## Civil tools
 
-Open the Civil tools panel with the ruler button in the header. Enter the values for a formula, then press **Use** to put the result on the display.
+Open `civil-tools.html` directly, or press the ruler button in the calculator header. Enter the values for a formula, then press **Use** to put the result in the page result bar. The civil page has its own CSS and JS files in `src/civil/`.
 
 - **Concrete:** rectangular volume, cylinder volume, concrete weight (24 kN/m³).
 - **Steel:** rebar weight per metre (d² ÷ 162), rebar total weight, steel plate weight (7850 kg/m³).
@@ -50,7 +50,7 @@ Open the Civil tools panel with the ruler button in the header. Enter the values
 
 ## Run and test
 
-Open `index.html` in a browser, or serve the folder with any static web server.
+Open `index.html` or `civil-tools.html` in a browser, or serve the folder with any static web server.
 
 To add a mode, add its name in `src/data/mode-config.js` and put its logic in `src/modes/`. To add or edit a civil formula, edit `src/civil/tools.js`.
 
@@ -63,12 +63,13 @@ The layout tests need Chromium. If it is missing, run `npx playwright install --
 
 ## Project files
 
-- `index.html`: the app entry point. It loads the styles and scripts in order.
+- `index.html`: the calculator entry point. It loads the styles and scripts in order.
+- `civil-tools.html`: the standalone civil tools entry point.
 - `src/styles/`: `themes.css` (color and theme variables), `layout.css` (layout, display, keypad, panels), and `responsive.css` (phone and reduced-motion rules).
 - `src/core/`: `calc-syntax.js`, `math-engine.js`, `state.js`, `math-utils.js`, `parser.js`, `evaluators.js`, and `persistence.js` (calculation logic and saved work).
-- `src/modes/`: `comp.js` (COMP/CPLX shared operations), `stat.js` (STAT), `base-n.js` (BASE-N), `mode-menu.js` (MODE menu), and `advanced.js` (EQN, TABLE, MATX, VCTR, DIST).
+- `src/modes/`: `comp.js` (COMP/CPLX shared operations), `stat.js` (STAT), `base-n.js` (BASE-N), `mode-menu.js` (MODE menu), `eqn.js` (EQN), `table.js` (TABLE), `matx.js` (MATX), `vctr.js` (VCTR), `dist.js` (DIST), `grid-editor.js` (shared grid editor), and `advanced-shared.js` (shared result helpers).
 - `src/ui/`: `display.js`, `menus.js`, `history.js`, and `actions.js` (rendering, menus, panels, and key actions).
-- `src/civil/`: `tools.js` (formulas and inputs) and `panel.js` (civil panel UI).
+- `src/civil/`: `civil-tools.css` (standalone page styles), `tools.js` (formulas and inputs), and `panel.js` (standalone page UI).
 - `src/data/`: `mode-config.js` (mode order, mode names, and STAT types), `units.js` (unit conversion table), and `constants.js` (79 scientific constants).
 - `src/main.js`: startup, keyboard, accessibility, fit view, and service worker updates.
 - `assets/`: fonts, KaTeX, math.js, background, and app icons.

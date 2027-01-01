@@ -1,16 +1,9 @@
-// Civil tools panel UI. Formula definitions live in tools.js.
+// Standalone civil tools UI. Formula definitions live in tools.js.
 
-function useCivilResult(text) {
+function useCivilResult(text, unit) {
     if (!text) return;
-    pushUndo();
-    state.menu = null;
-    state.engExponent = null;
-    state.justEvaluated = false;
-    state.selectionAnchor = null;
-    state.expression = text;
-    state.cursor = text.length;
-    closeCivilPanel();
-    updateDisplay();
+    const output = document.getElementById('civil-output');
+    if (output) output.value = unit ? `${text} ${unit}` : text;
 }
 
 function renderCivilPanel() {
@@ -99,7 +92,7 @@ function renderCivilPanel() {
                 });
             });
 
-            use.addEventListener('click', () => useCivilResult(currentText));
+            use.addEventListener('click', () => useCivilResult(currentText, tool.unit));
 
             refresh();
             section.appendChild(card);
@@ -109,32 +102,4 @@ function renderCivilPanel() {
     });
 }
 
-function openCivilPanel() {
-    const panel = document.getElementById('civil-panel');
-    if (!panel) return;
-    if (typeof closeHistoryPanel === 'function') closeHistoryPanel();
-    if (typeof closeHelpPanel === 'function') closeHelpPanel();
-    if (!panel.dataset.rendered) {
-        renderCivilPanel();
-        panel.dataset.rendered = 'true';
-    }
-    panel.hidden = false;
-    document.getElementById('civil-toggle')?.setAttribute('aria-expanded', 'true');
-}
-
-function closeCivilPanel() {
-    const panel = document.getElementById('civil-panel');
-    if (!panel) return;
-    panel.hidden = true;
-    document.getElementById('civil-toggle')?.setAttribute('aria-expanded', 'false');
-}
-
-function toggleCivilPanel() {
-    const panel = document.getElementById('civil-panel');
-    if (!panel) return;
-    if (panel.hidden === false) closeCivilPanel();
-    else openCivilPanel();
-}
-
-document.getElementById('civil-toggle')?.addEventListener('click', toggleCivilPanel);
-document.getElementById('civil-close')?.addEventListener('click', closeCivilPanel);
+renderCivilPanel();
