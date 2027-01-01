@@ -1,0 +1,105 @@
+/* Mobile: use the real screen width, larger touch targets, and scroll if needed */
+@media (max-width: 640px) {
+    html, body {
+        height: auto;
+        min-height: 100%;
+        overflow: auto;
+    }
+
+    body {
+        position: relative;
+        inset: auto;
+        min-height: 100dvh;
+        align-items: flex-start;
+        padding: 8px;
+    }
+
+    .fit-btn { display: flex; }
+
+    /* Fit view: scale the whole calculator down so it stays on one screen. */
+    html.fit-view, body.fit-view {
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    body.fit-view { align-items: center; }
+
+    body.fit-view main {
+        transform: scale(var(--fit-scale, 1));
+        transform-origin: center center;
+    }
+
+    main {
+        width: 100%;
+        max-width: 440px;
+        height: auto;
+        padding: 12px 12px 16px;
+        transform: none;
+    }
+
+    .heading { margin-bottom: 8px; }
+    .displayarea { margin-bottom: 8px; }
+    .buttonarea1 { gap: 10px; margin-bottom: 12px; }
+    .top-utility-row { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.35fr); gap: 6px; }
+    .side-pair-row { gap: 6px; }
+    .sci-grid-6 { gap: 8px 6px; }
+    .buttonarea2 { gap: 10px 6px; }
+    .btn { min-height: 46px; }
+    .button1, .button2, .button3 { height: auto; min-height: 46px; }
+    .apps-frame .btn { height: 32px; min-height: 32px; }
+    .btn .main-label { font-size: 1rem; }
+    .button3 .main-label { font-size: 0.86rem; }
+    .sys-group { gap: 4px; }
+    .sys-group .button3 .main-label { font-size: 0.78rem; }
+    .button2 .main-label { font-size: 1.2rem; }
+    .mod-label { font-size: 10px; }
+    .sys-group .mod-label { font-size: 8px; }
+    [data-action="sqrt"] .mod-label,
+    [data-action="power"] .mod-label,
+    [data-action="log"] .mod-label,
+    [data-value="."] .mod-label { font-size: 7px; }
+    .sys-group .shift-label { left: 1px; }
+    .display-line.expression { font-size: 1rem; }
+    .display-line.result { font-size: 1.2rem; }
+}
+
+@media (max-width: 400px) {
+    [data-action="fraction"] .mod-label { font-size: 9px; }
+    [data-action="fraction"] .shift-label,
+    [data-value="."] .shift-label { left: 2px; }
+    [data-action="fraction"] .base-label,
+    [data-value="."] .alpha-label { right: 2px; }
+}
+
+@media (max-width: 360px) {
+    .top-utility-row { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px; }
+    .mod-group, .sys-group { gap: 4px; }
+    #replay.dpad { grid-template-columns: 28px 28px 28px; grid-template-rows: 28px 28px 28px; gap: 2px; }
+    .dpad-btn { width: 28px; height: 28px; font-size: 0.68rem; }
+    .button3 .main-label { font-size: 0.76rem; }
+    .sys-group .button3 .main-label { font-size: 0.68rem; }
+    .side-pair-row { gap: 4px; }
+    .sci-grid-6 { gap: 8px 4px; }
+    .buttonarea2 { gap: 10px 4px; }
+    .mod-label { font-size: 9px; }
+}
+
+@media (max-width: 340px) {
+    [data-action="fraction"] .mod-label { font-size: 8px; }
+    [data-action="fraction"] .shift-label,
+    [data-value="."] .shift-label { left: 1px; }
+    [data-action="fraction"] .base-label,
+    [data-value="."] .alpha-label { right: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    #casiotext { display: none; }
+    .btn:active, .dpad-btn:active { transform: none; }
+}

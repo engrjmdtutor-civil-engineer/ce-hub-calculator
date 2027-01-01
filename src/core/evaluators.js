@@ -475,14 +475,34 @@ function handleProduct() {
 }
 
 function handleQuotRem() {
-    if (!state.expression.includes('÷R')) { return false; }
-    const parts = state.expression.split('÷R');
-    if (parts.length !== 2) return false;
-    const a = evaluateSafe(parts[0]);
-    const b = evaluateSafe(parts[1]);
-    if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0) { showError('Math'); return true; }
+    const source = state.expression.trim();
+    const canonical = source.match(/^Q(?:\.\.\.|…|\.\.)r\s*\(([\s\S]*)\)$/);
+    if (!canonical && !state.expression.includes('÷R')) return false;
+
+    let a, b;
+    if (canonical) {
+        const args = splitTopLevelCommas(canonical[1]);
+        if (args.length !== 2) { showError('Syntax'); return true; }
+        try {
+            a = evaluateSafe(args[0]);
+            b = evaluateSafe(args[1]);
+        } catch (_) {
+            showError('Syntax');
+            return true;
+        }
+        if (!Number.isFinite(a) || !Number.isFinite(b)) { showError('Math'); return true; }
+        if (!Number.isInteger(a) || !Number.isInteger(b) || b === 0) { showError('Math'); return true; }
+    } else {
+        const parts = state.expression.split('÷R');
+        if (parts.length !== 2) return false;
+        a = evaluateSafe(parts[0]);
+        b = evaluateSafe(parts[1]);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0) { showError('Math'); return true; }
+    }
     const q = Math.trunc(a / b);
     const r = a - q * b;
+    state.variables.C = q;
+    state.variables.D = r;
     const text = `Q=${q}, r=${formatResult(r)}`;
     state.answer = q; state.answerText = text; state.lastResultText = text;
     state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
@@ -768,7 +788,9 @@ function evaluate() {
     if (/d\/dx/.test(state.expression)) { handleDerivative(); return; }
     if (/Σ/.test(state.expression)) { handleSummation(); return; }
     if (/∏/.test(state.expression)) { handleProduct(); return; }
-    if (state.expression.includes('÷R')) { if (handleQuotRem()) return; }
+    if (/Q(?:\.\.\.|…|\.\.)r\s*\(/.test(state.expression) || state.expression.includes('÷R')) {
+        if (handleQuotRem()) return;
+    }
 
     state.complexOutputOverride = /▶r∠θ/.test(state.expression)
         ? 'polar'

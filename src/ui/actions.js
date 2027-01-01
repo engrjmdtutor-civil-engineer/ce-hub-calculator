@@ -100,7 +100,12 @@ const actionHandlers = {
         }
         insertText('(-');
     },
-    lparen: () => insertText(state.shift ? '/100' : '(', state.shift),
+    lparen: () => {
+        if (!state.shift) { insertText('(', false); return; }
+        const current = state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression;
+        const before = state.justEvaluated ? current.trim() : current.slice(0, state.cursor).trim();
+        insertText(before ? '%' : '/100', true);
+    },
     rparen: () => insertText(state.alpha ? 'X' : state.shift ? ',' : ')'),
     square: () => insertText(state.shift ? '³' : '²', true),
     power: () => insertText(state.shift ? '^(1/4)' : '^(', true),
@@ -114,25 +119,7 @@ const actionHandlers = {
     sin: () => insertText(trigAction('sin')),
     cos: () => insertText(trigAction('cos')),
     tan: () => insertText(trigAction('tan')),
-    sd: () => {
-        const target = (state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression).trim();
-        if (!target) return;
-
-        if (target.includes('/')) {
-            try {
-                const text = formatResult(evaluateSafe(target));
-                state.expression = state.lastResultText = text;
-                updateDisplay(text);
-            } catch (_) {}
-        } else {
-            const frac = decimalToFraction(getActiveNumericTarget());
-            if (frac && frac.den > 1) {
-                const text = `${frac.num}/${frac.den}`;
-                state.expression = state.lastResultText = text;
-                updateDisplay(text);
-            }
-        }
-    },
+    sd: () => toggleDisplayExchange(),
     mplus: () => {
         const value = getActiveNumericTarget();
         if (Number.isFinite(value)) {

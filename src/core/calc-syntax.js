@@ -29,7 +29,7 @@
         return open > close ? text + ')'.repeat(open - close) : text;
     }
 
-    // √(...) and ∛(...) become a named call or a radical sign, matched bracket by bracket.
+    // √(...), √2 and ∛(...) become a named call or a radical sign.
     function convertRoots(text, target) {
         var names = ROOT_NAMES[target];
         var out = '';
@@ -51,11 +51,56 @@
                     ? names[ch] + '{' + inner + '}'
                     : names[ch] + '(' + inner + ')';
                 i = j;
+            } else if (isRoot) {
+                var operand = text.slice(i + 1).match(/^(\d+(?:\.\d*)?|\.\d+|[A-Za-z]+|π)/);
+                if (operand) {
+                    var bareInner = convertRoots(operand[1], target);
+                    out += target === 'latex'
+                        ? names[ch] + '{' + bareInner + '}'
+                        : names[ch] + '(' + bareInner + ')';
+                    i += operand[1].length;
+                } else {
+                    out += ch;
+                }
             } else {
                 out += ch;
             }
         }
 
+        return out;
+    }
+
+    // Postfix percent: 25% becomes (25/100), with the percent bound to the
+    // value just before it so 750/1250% is 750/(1250/100).
+    function convertPercent(text, target) {
+        var out = '';
+        for (var i = 0; i < text.length; i++) {
+            var ch = text[i];
+            if (ch !== '%') { out += ch; continue; }
+            var trimmed = out.replace(/\s+$/, '');
+            var atomStart = -1;
+            if (trimmed.slice(-1) === ')') {
+                var depth = 0;
+                var j = trimmed.length - 1;
+                for (; j >= 0; j--) {
+                    if (trimmed[j] === ')') depth++;
+                    else if (trimmed[j] === '(') { depth--; if (depth === 0) break; }
+                }
+                if (j >= 0) {
+                    atomStart = j;
+                    while (atomStart > 0 && /[A-Za-z√∛]/.test(trimmed[atomStart - 1])) atomStart--;
+                }
+            } else {
+                var match = trimmed.match(/((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_][A-Za-z0-9_]*|π|Ans)$/);
+                if (match) atomStart = trimmed.length - match[0].length;
+            }
+            if (atomStart < 0) { out += ch; continue; }
+            var atom = trimmed.slice(atomStart);
+            var prefix = trimmed.slice(0, atomStart);
+            out = prefix + (target === 'latex'
+                ? '\\frac{' + atom + '}{100}'
+                : '(' + atom + '/100)');
+        }
         return out;
     }
 
@@ -68,6 +113,9 @@
         // A half-typed expression is closed for display and for math.js; the
         // built-in parser keeps its own error for an open bracket.
         if (opts.balance) s = balanceParens(s);
+
+        // postfix percent
+        s = convertPercent(s, mode);
 
         // degrees, minutes, seconds
         s = s.replace(

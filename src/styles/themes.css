@@ -1,0 +1,79 @@
+/* === THEME VARIABLES (PRIORITY: PASTED KEYPAD PALETTE) === */
+:root {
+    --body-bg: #171a1c;
+    --key-dark: #3d4446;
+    --key-dark-edge: #24282a;
+    --key-light: #a7a39e;
+    --key-light-edge: #77736e;
+    --amber: #d49653;
+    --blue: #4da3ff;
+    --green: #48c76b;
+    --accent: #1e7a4a;
+    --text-white: #f4f5f6;
+
+    --bg-body: #0e1011;
+    --bg-backdrop-overlay: linear-gradient(rgba(14, 16, 17, 0.72), rgba(14, 16, 17, 0.72));
+    /* clear transparent casing: the page background shows through */
+    --casing-edge: rgba(238, 246, 250, 0.42);
+    --calc-body-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.30) 0%, rgba(170, 190, 200, 0.14) 34%, rgba(26, 32, 38, 0.34) 72%, rgba(255, 255, 255, 0.10) 100%);
+    --calc-shadow: 0 24px 55px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -10px 24px rgba(0, 0, 0, 0.24);
+    --calc-highlight: inset 0 0 0 1px rgba(255, 255, 255, 0.30);
+
+    --display-bg: linear-gradient(180deg, #bcc3b1 0%, #a5ad99 100%);
+    --display-text: #161914;
+
+    --btn-top-bg: var(--key-dark);
+    --btn-top-edge: var(--key-dark-edge);
+    --btn-top-text: var(--text-white);
+    --btn-func-bg: var(--key-dark);
+    --btn-func-edge: var(--key-dark-edge);
+    --btn-func-text: var(--text-white);
+    --btn-num-bg: var(--key-light);
+    --btn-num-edge: var(--key-light-edge);
+    --btn-num-text: var(--text-white);
+    --btn-accent-bg: linear-gradient(180deg, #df6d5b 0%, #b84938 100%);
+    --btn-accent-edge: #7c2d21;
+    --btn-exe-bg: var(--key-light);
+    --btn-exe-edge: var(--key-light-edge);
+
+    --shift-color: var(--amber);
+    --alpha-color: var(--blue);
+    --base-color: var(--green);
+    --brand-color: var(--text-white);
+    --subtext-color: #c2c9d0;
+    --casing-subtext: var(--subtext-color);
+    --casing-btn-bg: rgba(255, 255, 255, 0.18);
+    --casing-btn-border: rgba(255, 255, 255, 0.34);
+
+    --calc-base-w: 440px;
+    --calc-base-h: 880px;
+}
+
+[data-theme="classic"] {
+    --bg-body: #536878;
+    --bg-backdrop-overlay: linear-gradient(rgba(83, 104, 120, 0.72), rgba(83, 104, 120, 0.72));
+    --casing-edge: rgba(240, 248, 252, 0.45);
+    --casing-subtext: #f0f5f9;
+    --casing-btn-bg: rgba(18, 30, 42, 0.34);
+    --casing-btn-border: rgba(255, 255, 255, 0.55);
+    --calc-body-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(130, 152, 170, 0.16) 34%, rgba(30, 42, 54, 0.46) 76%, rgba(255, 255, 255, 0.10) 100%);
+    --calc-shadow: 0 20px 46px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -10px 22px rgba(0, 0, 0, 0.20);
+    --calc-highlight: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+
+    --display-bg: linear-gradient(180deg, #c8d8c0 0%, #a0b898 100%);
+    --display-text: #1a2a1f;
+
+    --btn-top-bg: #3d4446;
+    --btn-top-edge: #24282a;
+    --btn-top-text: #ffffff;
+    --btn-func-bg: #3d4446;
+    --btn-func-edge: #24282a;
+    --btn-func-text: #f0f3f5;
+    --btn-num-bg: #a7a39e;
+    --btn-num-edge: #77736e;
+    --btn-num-text: #16181a;
+    --btn-accent-bg: linear-gradient(180deg, #f08040 0%, #d06020 100%);
+    --btn-accent-edge: #8a3c10;
+    --btn-exe-bg: #a7a39e;
+    --btn-exe-edge: #77736e;
+}
