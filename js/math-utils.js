@@ -19,25 +19,71 @@ const combinations = (n, r) =>
         ? NaN
         : permutations(n, r) / factorial(r);
 
-const Pol = (x, y) => Math.hypot(x, y);
-
-const Rec = (r, theta) => {
-    const degrees = state.angle === 'GRA' ? 9 / 10 : 1;
-    const rad = state.angle === 'RAD' ? theta : (theta * degrees * Math.PI) / 180;
-    return r * Math.cos(rad);
+// Canon coordinate conversion: Pol stores X=r, Y=theta; Rec stores X=x, Y=y.
+const Pol = (x, y) => {
+    const r = Math.hypot(x, y);
+    const theta = toDegrees(Math.atan2(y, x));
+    state.variables.X = r;
+    state.variables.Y = theta;
+    return r;
 };
 
-const gcd = (a, b) => {
-    a = Math.abs(Math.trunc(a)); b = Math.abs(Math.trunc(b));
+const Rec = (r, theta) => {
+    const rad = toRadians(theta);
+    const x = r * Math.cos(rad);
+    const y = r * Math.sin(rad);
+    state.variables.X = x;
+    state.variables.Y = y;
+    return x;
+};
+
+const gcdPair = (a, b) => {
     while (b) { const t = b; b = a % b; a = t; }
     return a;
 };
 
-const lcm = (a, b) => {
-    const g = gcd(a, b);
-    if (!g) return 0;
-    return Math.abs(Math.trunc(a) * Math.trunc(b)) / g;
+// Canon LCM/GCD accept two or three positive integers.
+const gcd = (...values) => {
+    if (values.length < 2 || values.length > 3) return NaN;
+    if (!values.every((v) => Number.isInteger(v) && v > 0)) return NaN;
+    return values.reduce((a, b) => gcdPair(a, b));
 };
+
+const lcm = (...values) => {
+    if (values.length < 2 || values.length > 3) return NaN;
+    if (!values.every((v) => Number.isInteger(v) && v > 0)) return NaN;
+    return values.reduce((a, b) => (a / gcdPair(a, b)) * b);
+};
+
+// ROUND(x) uses the display precision; ROUND(x, n) uses n decimal places.
+function roundFunction(args) {
+    if (!Array.isArray(args) || args.length < 1 || args.length > 2) return NaN;
+    const [value, digits] = args;
+    if (!Number.isFinite(value)) return NaN;
+    if (digits === undefined) {
+        if (state.numberFormat === 'FIX') return Number(value.toFixed(Math.max(0, Math.min(9, state.fixDigits))));
+        if (state.numberFormat === 'SCI') return Number(value.toPrecision(Math.max(1, Math.min(10, state.sciDigits + 1))));
+        return Number(value.toPrecision(12));
+    }
+    if (!Number.isInteger(digits) || digits < 0 || digits > 9) return NaN;
+    return Number(value.toFixed(digits));
+}
+
+// STAT distribution helpers: population standard deviation from the data editor.
+function standardNormalCdf(z) {
+    if (!Number.isFinite(z)) return NaN;
+    return normalCdf(z, 0, 1);
+}
+
+function normalizedVariate(x) {
+    if (!Number.isFinite(x)) return NaN;
+    const s = statNumbers();
+    if (!s || !s.n) return NaN;
+    const mean = s.sx / s.n;
+    const variance = s.sx2 / s.n - mean * mean;
+    if (!(variance > 0)) return NaN;
+    return (x - mean) / Math.sqrt(variance);
+}
 
 function decimalToFraction(decimal, tolerance = 1e-9) {
     if (!Number.isFinite(decimal)) return null;

@@ -549,6 +549,16 @@ function statPredictX() {
     updateDisplay(`${formatResult(input)}\n= ${text}`);
 }
 
+function openStatDistrMenu() {
+    const insert = (text) => () => insertText(text, true);
+    openPagedMenu('DISTR', [
+        { label: 'P(', run: insert('P(') },
+        { label: 'Q(', run: insert('Q(') },
+        { label: 'R(', run: insert('R(') },
+        { label: 't(', run: insert('t(') },
+    ]);
+}
+
 function openStatRegMenu() {
     if (!isStatPaired()) { showSetting('Reg: paired only'); return; }
     const reg = statRegressionCoefficients();
