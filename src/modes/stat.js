@@ -318,60 +318,45 @@ function statRegressionCoefficients() {
     const s = statNumbers();
     if (s.n === 0) return null;
     const type = state.statType;
+    const linearFit = (xs, ys) => {
+        let sx = 0, sy = 0, sx2 = 0, sxy = 0;
+        for (let i = 0; i < xs.length; i++) {
+            const x = xs[i], y = ys[i];
+            sx += x; sy += y; sx2 += x * x; sxy += x * y;
+        }
+        const denom = s.n * sx2 - sx * sx;
+        if (Math.abs(denom) < 1e-12) return null;
+        const slope = (s.n * sxy - sx * sy) / denom;
+        return { A: (sy - slope * sx) / s.n, B: slope };
+    };
+
     let A = 0, B = 0, C = 0;
-    let ok = true;
-    if (type === 'A+BX' || type === '1/X') {
-        let xs = s.xs;
-        if (type === '1/X') xs = s.xs.map((x) => 1 / x);
-        let sx = 0, sx2 = 0, sxy = 0;
-        for (let i = 0; i < xs.length; i++) { sx += xs[i]; sx2 += xs[i] * xs[i]; sxy += xs[i] * s.ys[i]; }
-        const denom = s.n * sx2 - sx * sx;
-        if (Math.abs(denom) < 1e-12) ok = false;
-        else { B = (s.n * sxy - sx * s.sy) / denom; A = (s.sy - B * sx) / s.n; }
+    let fit = null;
+    if (type === 'A+BX') {
+        fit = linearFit(s.xs, s.ys);
+    } else if (type === '1/X') {
+        fit = linearFit(s.xs.map((x) => 1 / x), s.ys);
     } else if (type === 'ln X') {
-        const xs = s.xs.map((x) => Math.log(x));
-        let sx = 0, sx2 = 0, sxy = 0;
-        for (let i = 0; i < xs.length; i++) { sx += xs[i]; sx2 += xs[i] * xs[i]; sxy += xs[i] * s.ys[i]; }
-        const denom = s.n * sx2 - sx * sx;
-        if (Math.abs(denom) < 1e-12) ok = false;
-        else { B = (s.n * sxy - sx * s.sy) / denom; A = (s.sy - B * sx) / s.n; }
+        fit = linearFit(s.xs.map((x) => Math.log(x)), s.ys);
     } else if (type === 'e^X') {
-        const ys = s.ys.map((y) => Math.log(y));
-        const sy = ys.reduce((a, b) => a + b, 0);
-        const sxy = s.xs.reduce((acc, x, i) => acc + x * ys[i], 0);
-        const sx2 = s.sx2;
-        const denom = s.n * sx2 - s.sx * s.sx;
-        if (Math.abs(denom) < 1e-12) ok = false;
-        else { B = (s.n * sxy - s.sx * sy) / denom; A = Math.exp((sy - B * s.sx) / s.n); }
+        fit = linearFit(s.xs, s.ys.map((y) => Math.log(y)));
+        if (fit) fit.A = Math.exp(fit.A);
     } else if (type === 'A·B^X') {
-        const ys = s.ys.map((y) => Math.log(y));
-        const sy = ys.reduce((a, b) => a + b, 0);
-        const sxy = s.xs.reduce((acc, x, i) => acc + x * ys[i], 0);
-        const sx2 = s.sx2;
-        const denom = s.n * sx2 - s.sx * s.sx;
-        if (Math.abs(denom) < 1e-12) ok = false;
-        else { B = (s.n * sxy - s.sx * sy) / denom; A = Math.exp((sy - B * s.sx) / s.n); B = Math.exp(B); }
+        fit = linearFit(s.xs, s.ys.map((y) => Math.log(y)));
+        if (fit) { fit.A = Math.exp(fit.A); fit.B = Math.exp(fit.B); }
     } else if (type === 'A·X^B') {
-        const xs = s.xs.map((x) => Math.log(x));
-        const ys = s.ys.map((y) => Math.log(y));
-        const sx = xs.reduce((a, b) => a + b, 0);
-        const sy = ys.reduce((a, b) => a + b, 0);
-        const sxy = xs.reduce((acc, x, i) => acc + x * ys[i], 0);
-        const sx2 = xs.reduce((acc, x) => acc + x * x, 0);
-        const denom = s.n * sx2 - sx * sx;
-        if (Math.abs(denom) < 1e-12) ok = false;
-        else { B = (s.n * sxy - sx * sy) / denom; A = Math.exp((sy - B * sx) / s.n); }
+        fit = linearFit(s.xs.map((x) => Math.log(x)), s.ys.map((y) => Math.log(y)));
+        if (fit) fit.A = Math.exp(fit.A);
     } else if (type === '_+CX²') {
         const A3 = solveLinearSystem([
             [s.n, s.sx, s.sx2, s.sy],
             [s.sx, s.sx2, s.sx3, s.sxy],
             [s.sx2, s.sx3, s.sx4, s.sx2y],
         ]);
-        if (!A3) ok = false; else { A = A3[0]; B = A3[1]; C = A3[2]; }
-    } else {
-        ok = false;
+        if (A3) fit = { A: A3[0], B: A3[1], C: A3[2] };
     }
-    if (!ok || !Number.isFinite(A) || !Number.isFinite(B)) return null;
+    if (!fit || !Number.isFinite(fit.A) || !Number.isFinite(fit.B)) return null;
+    A = fit.A; B = fit.B; C = fit.C || 0;
     return { type, s, A, B, C };
 }
 

@@ -334,12 +334,6 @@ function setAngle(unit) {
     showSetting(`Angle: ${unit}`);
 }
 
-function currentFormatLabel() {
-    if (state.numberFormat === 'FIX') return `Fix${state.fixDigits}`;
-    if (state.numberFormat === 'SCI') return `Sci${state.sciDigits}`;
-    return `Norm${state.normMode}`;
-}
-
 function openSetupMenu() {
     const title = 'SET-UP';
     const fmt = state.numberFormat;

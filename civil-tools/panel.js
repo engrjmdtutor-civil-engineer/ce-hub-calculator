@@ -83,13 +83,26 @@ function getAvailableCivilCourses() {
 function renderCourseFilter() {
     const container = document.getElementById('civil-course-filter');
     if (!container || typeof container.appendChild !== 'function') return;
-    container.textContent = '';
 
     const courses = getAvailableCivilCourses();
     if (!courses.includes(activeCivilCourse)) {
         activeCivilCourse = 'All';
     }
 
+    const existing = container.children ? Array.from(container.children) : [];
+    const matches = existing.length === courses.length &&
+        courses.every((name, i) => existing[i].dataset && existing[i].dataset.course === name);
+
+    if (matches) {
+        existing.forEach((button) => {
+            const isActive = button.dataset.course === activeCivilCourse;
+            button.classList.toggle('is-active', isActive);
+            button.setAttribute('aria-pressed', String(isActive));
+        });
+        return;
+    }
+
+    container.textContent = '';
     courses.forEach((courseName) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -171,13 +184,6 @@ function renderCivilPanel() {
             head.appendChild(name);
             head.appendChild(formula);
             card.appendChild(head);
-
-            if (Array.isArray(tool.courses) && tool.courses.length > 1) {
-                const meta = document.createElement('p');
-                meta.className = 'civil-course-meta';
-                meta.textContent = tool.courses.join(' · ');
-                card.appendChild(meta);
-            }
 
             const fields = document.createElement('div');
             fields.className = 'civil-fields';

@@ -218,13 +218,6 @@ h1 {
 .civil-name { font-size: 0.86rem; font-weight: 700; }
 .civil-formula { color: var(--subtext-color); font-size: 0.76rem; }
 
-.civil-course-meta {
-    color: var(--subtext-color);
-    font-size: 0.7rem;
-    letter-spacing: 0.2px;
-    opacity: 0.85;
-}
-
 .civil-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
