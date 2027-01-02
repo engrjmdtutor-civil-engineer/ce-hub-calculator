@@ -107,7 +107,107 @@ window.CIVIL_SOLVER = {
     },
 };
     </script>
-    <script src="../../civil-tools-shared.js"></script>
+    <script>
+// ============================================================================
+// Self-contained result helpers for this solver page.
+// civilValue, formatCivilResult, formatCivilNumber, validateCivilInputs, getCivilSteps
+// ============================================================================
+function civilValue(tool, values) {
+    if (!tool || !Array.isArray(tool.fields) || typeof tool.compute !== 'function') return null;
+    if (!values || typeof values !== 'object') return null;
+    const nums = {};
+    for (const field of tool.fields) {
+        if (!field || typeof field.key !== 'string') return null;
+        const raw = values[field.key];
+        if (raw === '' || raw === null || raw === undefined) return null;
+        if (typeof raw === 'string' && raw.trim() === '') return null;
+        const num = Number(raw);
+        if (!Number.isFinite(num)) return null;
+        nums[field.key] = num;
+    }
+    try {
+        const result = tool.compute(nums);
+        return typeof result === 'number' && Number.isFinite(result) ? result : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+function formatCivilResult(value) {
+    return String(Number(value.toPrecision(12)));
+}
+
+function formatCivilNumber(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+    return String(Number(value.toPrecision(6)));
+}
+
+function validateCivilInputs(tool, values) {
+    const errors = [];
+    const fieldErrors = {};
+    if (!tool || !Array.isArray(tool.fields)) {
+        return { valid: false, nums: null, message: 'Tool configuration is unavailable.', fieldErrors };
+    }
+    if (!values || typeof values !== 'object') {
+        return { valid: false, nums: null, message: 'Enter valid numbers for all fields.', fieldErrors };
+    }
+    const nums = {};
+    for (const field of tool.fields) {
+        if (!field || typeof field.key !== 'string') {
+            return { valid: false, nums: null, message: 'Invalid field configuration.', fieldErrors };
+        }
+        const label = field.label || field.key;
+        const raw = values[field.key];
+        if (raw === '' || raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) {
+            const msg = `Enter a value for ${label}.`;
+            errors.push(msg);
+            fieldErrors[field.key] = msg;
+            continue;
+        }
+        const num = Number(raw);
+        if (!Number.isFinite(num)) {
+            const msg = `Enter a valid number for ${label}.`;
+            errors.push(msg);
+            fieldErrors[field.key] = msg;
+            continue;
+        }
+        nums[field.key] = num;
+    }
+    if (errors.length > 0) {
+        return { valid: false, nums: null, message: errors[0], fieldErrors };
+    }
+    if (typeof tool.validate === 'function') {
+        const custom = tool.validate(nums);
+        if (custom) {
+            if (typeof custom === 'string') {
+                return { valid: false, nums, message: custom, fieldErrors };
+            }
+            if (typeof custom === 'object' && custom.message) {
+                if (custom.field) fieldErrors[custom.field] = custom.message;
+                return { valid: false, nums, message: custom.message, fieldErrors };
+            }
+        }
+    }
+    return { valid: true, nums, message: '', fieldErrors };
+}
+
+function getCivilSteps(tool, nums, resultText) {
+    if (!tool || !nums) return [];
+    if (typeof tool.steps === 'function') {
+        try {
+            const list = tool.steps(nums, resultText, formatCivilNumber);
+            if (Array.isArray(list) && list.length > 0) return list;
+        } catch (_) {}
+    }
+    const substituted = (Array.isArray(tool.fields) ? tool.fields : [])
+        .map((f) => `${f.label || f.key} = ${formatCivilNumber(nums[f.key])}`)
+        .join(', ');
+    const lines = [tool.formula || tool.name];
+    if (substituted) lines.push(`Given: ${substituted}`);
+    if (resultText) lines.push(`= ${resultText}${tool.unit ? ' ' + tool.unit : ''}`);
+    return lines;
+}
+    </script>
     <script src="../../civil-tools-ui.js"></script>
 </body>
 
