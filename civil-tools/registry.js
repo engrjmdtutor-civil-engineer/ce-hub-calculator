@@ -1,14 +1,17 @@
 // Civil Tools solver registry.
 // This is the only file to edit when you add a course or a solver.
+// Each solver is a standalone HTML file you write yourself. See civil-tools/README.md
+// for the required page markup and scripts.
 //
 // Add a solver:
-//   1. Put its HTML file in civil-tools/solvers/<course-slug>/<solver-id>.html
+//   1. Write your standalone HTML file at civil-tools/solvers/<course-slug>/<solver-id>.html
 //   2. Add one entry to that course's solvers list below.
+//   3. Add the HTML file path to ASSETS in sw.js.
 //
 // Add a course:
 //   1. Make a folder named <course-slug> inside civil-tools/solvers/.
 //   2. Add a course block below with the same slug.
-//   3. Put solver HTML files in that folder and list them under solvers.
+//   3. Put your standalone solver HTML files in that folder and list them under solvers.
 //
 // `file` is the path to the solver HTML file, relative to civil-tools/index.html.
 
