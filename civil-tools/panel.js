@@ -1,21 +1,38 @@
 // Standalone civil tools UI. Formula definitions live in courses/<slug>/tools.js via tools.js.
 
-let activeCivilCourse = 'All';
+let activeCivilCourse = '';
 const civilToolValues = new Map();
 
 let civilCopyTimer = null;
+let activeCivilNumericValue = '';
 
-function syncCivilCopyButton() {
+function syncCivilActionButtons() {
     const output = document.getElementById('civil-output');
     const copyBtn = document.getElementById('civil-copy');
-    if (copyBtn) copyBtn.disabled = !(output && output.value.trim());
+    const sendBtn = document.getElementById('civil-send');
+    const hasOutput = !!(output && output.value.trim());
+    if (copyBtn) copyBtn.disabled = !hasOutput;
+    if (sendBtn) sendBtn.disabled = !activeCivilNumericValue;
+}
+
+function syncCivilCopyButton() {
+    syncCivilActionButtons();
 }
 
 function useCivilResult(text, unit) {
     if (!text) return;
+    activeCivilNumericValue = text;
     const output = document.getElementById('civil-output');
     if (output) output.value = unit ? `${text} ${unit}` : text;
-    syncCivilCopyButton();
+    syncCivilActionButtons();
+}
+
+function sendCivilResultToCalculator() {
+    if (!activeCivilNumericValue) return;
+    const target = `../index.html?ans=${encodeURIComponent(activeCivilNumericValue)}`;
+    if (typeof window !== 'undefined' && window.location) {
+        window.location.href = target;
+    }
 }
 
 function flashCivilCopyLabel(label) {
@@ -55,7 +72,7 @@ function copyCivilResult() {
 
 function getAvailableCivilCourses() {
     if (typeof civilCourses !== 'undefined' && Array.isArray(civilCourses) && civilCourses.length > 0) {
-        return ['All', ...civilCourses];
+        return [...civilCourses];
     }
     const seen = new Set();
     const names = [];
@@ -77,7 +94,7 @@ function getAvailableCivilCourses() {
             }
         }
     }
-    return ['All', ...names];
+    return names;
 }
 
 function renderCourseFilter() {
@@ -86,7 +103,7 @@ function renderCourseFilter() {
 
     const courses = getAvailableCivilCourses();
     if (!courses.includes(activeCivilCourse)) {
-        activeCivilCourse = 'All';
+        activeCivilCourse = courses[0] || '';
     }
 
     const existing = container.children ? Array.from(container.children) : [];
@@ -122,13 +139,13 @@ function renderCourseFilter() {
 }
 
 function getVisibleCivilGroups() {
+    if (!activeCivilCourse) {
+        return [];
+    }
     if (typeof getFilteredCivilGroups === 'function') {
         return getFilteredCivilGroups(activeCivilCourse);
     }
     const groups = typeof civilGroups !== 'undefined' && Array.isArray(civilGroups) ? civilGroups : [];
-    if (activeCivilCourse === 'All') {
-        return groups.filter((group) => Array.isArray(group.tools) && group.tools.length > 0);
-    }
     return groups
         .map((group) => ({
             ...group,
@@ -151,9 +168,9 @@ function renderCivilPanel() {
     if (!visibleGroups.length) {
         const empty = document.createElement('p');
         empty.className = 'civil-empty';
-        empty.textContent = activeCivilCourse === 'All'
-            ? 'No civil tools are available yet.'
-            : `No tools registered under ${activeCivilCourse} yet.`;
+        empty.textContent = activeCivilCourse
+            ? `No tools registered under ${activeCivilCourse} yet.`
+            : 'No civil tools are available yet.';
         list.appendChild(empty);
         return;
     }
@@ -215,6 +232,12 @@ function renderCivilPanel() {
             });
             card.appendChild(fields);
 
+            const errorHint = document.createElement('p');
+            errorHint.className = 'civil-error';
+            errorHint.setAttribute('role', 'alert');
+            errorHint.hidden = true;
+            card.appendChild(errorHint);
+
             const foot = document.createElement('div');
             foot.className = 'civil-foot';
             const resultLine = document.createElement('span');
@@ -228,22 +251,93 @@ function renderCivilPanel() {
             foot.appendChild(use);
             card.appendChild(foot);
 
+            const extras = document.createElement('div');
+            extras.className = 'civil-extras';
+
+            const stepsDetails = document.createElement('details');
+            stepsDetails.className = 'civil-steps';
+            const stepsSummary = document.createElement('summary');
+            stepsSummary.textContent = 'Steps';
+            const stepsBody = document.createElement('div');
+            stepsBody.className = 'civil-steps-body';
+            stepsDetails.appendChild(stepsSummary);
+            stepsDetails.appendChild(stepsBody);
+            extras.appendChild(stepsDetails);
+
+            const diagramDetails = document.createElement('details');
+            diagramDetails.className = 'civil-diagram';
+            const diagramSummary = document.createElement('summary');
+            diagramSummary.textContent = 'Diagram';
+            const diagramBody = document.createElement('div');
+            diagramBody.className = 'civil-diagram-body';
+            diagramDetails.appendChild(diagramSummary);
+            diagramDetails.appendChild(diagramBody);
+            diagramDetails.hidden = true;
+            extras.appendChild(diagramDetails);
+
+            card.appendChild(extras);
+
             let currentText = '';
 
             function refresh() {
+                const validation = typeof validateCivilInputs === 'function'
+                    ? validateCivilInputs(tool, values)
+                    : { valid: true, nums: null, message: '', fieldErrors: {} };
+
+                inputs.forEach(({ field, input }) => {
+                    const hasFieldErr = !!(validation.fieldErrors && validation.fieldErrors[field.key]);
+                    input.setAttribute('aria-invalid', String(hasFieldErr));
+                });
+
                 const canCompute = typeof civilValue === 'function' && typeof formatCivilResult === 'function';
-                const result = canCompute ? civilValue(tool, values) : null;
-                if (result === null) {
+                const result = validation.valid && canCompute ? civilValue(tool, values) : null;
+
+                if (!validation.valid || result === null) {
                     currentText = '';
                     resultLine.textContent = 'Result: —';
                     use.disabled = true;
+                    const errMsg = validation.message || 'Check inputs — result is undefined.';
+                    errorHint.textContent = errMsg;
+                    errorHint.hidden = false;
+                    stepsBody.textContent = '';
+                    stepsDetails.hidden = true;
+                    diagramBody.innerHTML = '';
+                    diagramDetails.hidden = true;
                     return;
                 }
+
+                errorHint.textContent = '';
+                errorHint.hidden = true;
                 currentText = formatCivilResult(result);
-                resultLine.textContent = tool.unit
-                    ? 'Result: ' + currentText + ' ' + tool.unit
-                    : 'Result: ' + currentText;
+                const fullText = tool.unit ? currentText + ' ' + tool.unit : currentText;
+                resultLine.textContent = 'Result: ' + fullText;
                 use.disabled = false;
+
+                stepsBody.textContent = '';
+                const stepLines = typeof getCivilSteps === 'function'
+                    ? getCivilSteps(tool, validation.nums, currentText)
+                    : [];
+                if (stepLines.length > 0) {
+                    stepLines.forEach((lineText) => {
+                        const line = document.createElement('p');
+                        line.textContent = lineText;
+                        stepsBody.appendChild(line);
+                    });
+                    stepsDetails.hidden = false;
+                } else {
+                    stepsDetails.hidden = true;
+                }
+
+                const svg = typeof getCivilDiagramSvg === 'function'
+                    ? getCivilDiagramSvg(tool, validation.nums, fullText)
+                    : '';
+                if (svg) {
+                    diagramBody.innerHTML = svg;
+                    diagramDetails.hidden = false;
+                } else {
+                    diagramBody.innerHTML = '';
+                    diagramDetails.hidden = true;
+                }
             }
 
             inputs.forEach(({ field, input }) => {
@@ -263,7 +357,7 @@ function renderCivilPanel() {
         list.appendChild(section);
     });
 
-    syncCivilCopyButton();
+    syncCivilActionButtons();
 }
 
 function bindCivilCopyButton() {
@@ -272,7 +366,12 @@ function bindCivilCopyButton() {
         copyBtn.dataset.bound = 'true';
         copyBtn.addEventListener('click', copyCivilResult);
     }
-    syncCivilCopyButton();
+    const sendBtn = document.getElementById('civil-send');
+    if (sendBtn && !sendBtn.dataset.bound) {
+        sendBtn.dataset.bound = 'true';
+        sendBtn.addEventListener('click', sendCivilResultToCalculator);
+    }
+    syncCivilActionButtons();
 }
 
 function initCivilToolsPage() {

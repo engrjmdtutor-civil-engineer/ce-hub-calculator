@@ -333,10 +333,88 @@ h1 {
     text-align: center;
 }
 
+.civil-send {
+    background: var(--color-accent);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.civil-send:hover:not(:disabled) {
+    background: var(--color-primary);
+    color: var(--color-surface);
+    border-color: var(--color-primary);
+}
+
+.civil-field input[aria-invalid="true"] {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+.civil-error {
+    padding: 5px 8px;
+    border-left: 3px solid var(--color-accent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
+    color: var(--color-primary);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.civil-extras {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.civil-steps summary,
+.civil-diagram summary {
+    cursor: pointer;
+    color: color-mix(in srgb, var(--color-text) 78%, var(--color-surface));
+    font-size: 0.73rem;
+    font-weight: 600;
+    user-select: none;
+}
+
+.civil-steps summary:hover,
+.civil-diagram summary:hover {
+    color: var(--color-primary);
+}
+
+.civil-steps-body {
+    margin-top: 4px;
+    padding: 6px 8px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-accent);
+    border-radius: 6px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.civil-diagram-body {
+    margin-top: 4px;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-bg);
+}
+
+.civil-diagram-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 132px;
+}
+
 @media (max-width: 640px) {
     body { padding: 14px; }
     .site-header { padding: 14px; }
     .result-bar { flex-direction: column; align-items: stretch; gap: 6px; }
+    .result-bar-controls { flex-wrap: wrap; }
     .course-filter { gap: 6px; padding: 9px 10px; }
     .course-filter-btn { padding: 6px 9px; font-size: 0.74rem; }
     .civil-cards { grid-template-columns: 1fr; }

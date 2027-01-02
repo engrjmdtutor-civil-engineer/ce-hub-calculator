@@ -303,7 +303,39 @@ if (typeof window.addEventListener === 'function') {
     window.addEventListener('orientationchange', updateFitView);
 }
 
+function importCivilToolAnswer() {
+    if (typeof window === 'undefined' || !window.location || typeof URLSearchParams !== 'function') return;
+    const params = new URLSearchParams(window.location.search || '');
+    const raw = params.get('ans');
+    if (raw === null || raw.trim() === '') return;
+    const num = Number(raw);
+    if (!Number.isFinite(num)) return;
+    const formatted = String(Number(num.toPrecision(12)));
+    if (typeof commitPreAnswer === 'function') commitPreAnswer();
+    state.answer = num;
+    state.answerText = null;
+    state.answerComplex = null;
+    state.answerMatrix = null;
+    state.expression = formatted;
+    state.lastResultText = formatted;
+    state.cursor = formatted.length;
+    state.selectionAnchor = null;
+    state.justEvaluated = true;
+    state.menu = null;
+    state.statEditor = false;
+    state.gridEditor = null;
+    state.tableEditor = null;
+    if (typeof saveWorkState === 'function') saveWorkState();
+    try {
+        params.delete('ans');
+        const query = params.toString();
+        const nextUrl = window.location.pathname + (query ? `?${query}` : '') + (window.location.hash || '');
+        window.history?.replaceState?.(null, '', nextUrl);
+    } catch (_) {}
+}
+
 loadWorkState();
+importCivilToolAnswer();
 updateIndicators();
 updateDisplay();
 renderHistoryPanel();

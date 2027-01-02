@@ -38,7 +38,7 @@ after(() => {
     if (dom && dom.window) dom.window.close();
 });
 
-test('civil tools page renders every tool and updates results', (t) => {
+test('civil tools page uses per-course filter, updates results, steps, diagrams, validation, and actions', (t) => {
     if (skipAll) {
         t.skip('JSDOM unavailable');
         return;
@@ -58,6 +58,10 @@ test('civil tools page renders every tool and updates results', (t) => {
             'Rebar weight per metre',
             'Rebar total weight',
             'Steel plate weight',
+            'Rebar cross-sectional area',
+            'Required bar spacing',
+            'Axial stress',
+            'Euler buckling load',
         ]],
         ['Hydraulics', [
             'Flow rate',
@@ -83,10 +87,13 @@ test('civil tools page renders every tool and updates results', (t) => {
         ]],
         ['Surveying', [
             'Slope',
+            'Slope distance',
             'Reduced level',
             'Height of instrument',
             'Traverse latitude',
             'Traverse departure',
+            'Simple curve tangent',
+            'Simple curve length',
             'Earthwork (end area)',
             'Grid cut/fill volume',
         ]],
@@ -95,52 +102,96 @@ test('civil tools page renders every tool and updates results', (t) => {
     const filterButtons = [...document.querySelectorAll('#civil-course-filter .course-filter-btn')];
     assert.deepEqual(
         filterButtons.map((btn) => btn.textContent.trim()),
-        ['All', ...expected.map(([name]) => name)]
-    );
-
-    const groups = [...document.querySelectorAll('.civil-group')];
-    assert.deepEqual(
-        groups.map((group) => group.querySelector('h3').textContent.trim()),
         expected.map(([name]) => name)
     );
-
-    const cards = groups.flatMap((group) => [...group.querySelectorAll('.civil-card')]);
-    assert.deepEqual(
-        cards.map((card) => card.querySelector('.civil-name').textContent.trim()),
-        expected.flatMap(([, tools]) => tools)
-    );
+    assert.equal(filterButtons[0].classList.contains('is-active'), true, 'first course is active by default');
+    assert.equal(filterButtons[0].getAttribute('aria-pressed'), 'true');
 
     const output = document.getElementById('civil-output');
     const copyBtn = document.getElementById('civil-copy');
+    const sendBtn = document.getElementById('civil-send');
     assert.ok(copyBtn, 'copy button exists');
+    assert.ok(sendBtn, 'send to calculator button exists');
     assert.equal(copyBtn.disabled, true, 'copy button starts disabled');
+    assert.equal(sendBtn.disabled, true, 'send button starts disabled');
+
     const resultText = (card) => card.querySelector('.civil-result').textContent.trim().replace(/^Result: /, '');
 
-    cards.forEach((card, index) => {
-        const inputs = card.querySelectorAll('.civil-field input');
-        const use = card.querySelector('.civil-use');
-        assert.ok(inputs.length > 0, 'tool has input fields');
-        assert.match(resultText(card), /\S/);
-        assert.equal(use.disabled, false);
+    let globalIndex = 0;
+    let diagramCount = 0;
 
-        use.click();
-        assert.equal(output.value, resultText(card));
-        assert.equal(copyBtn.disabled, false);
+    expected.forEach(([courseName, expectedTools], courseIndex) => {
+        filterButtons[courseIndex].click();
 
-        const input = inputs[0];
-        const before = resultText(card);
-        input.value = String(Number(input.value) + 1);
-        input.dispatchEvent(new window.Event('input', { bubbles: true }));
+        const groups = [...document.querySelectorAll('.civil-group')];
+        assert.deepEqual(
+            groups.map((group) => group.querySelector('h3').textContent.trim()),
+            [courseName]
+        );
 
-        const after = resultText(card);
-        assert.notEqual(after, before);
-        if (index === 0) {
-            assert.equal(before, '0.45 m³');
-            assert.equal(after, '0.6 m³');
-        }
-        use.click();
-        assert.equal(output.value, after);
+        const cards = [...document.querySelectorAll('.civil-card')];
+        assert.deepEqual(
+            cards.map((card) => card.querySelector('.civil-name').textContent.trim()),
+            expectedTools
+        );
+
+        cards.forEach((card) => {
+            const inputs = card.querySelectorAll('.civil-field input');
+            const use = card.querySelector('.civil-use');
+            const stepsDetails = card.querySelector('.civil-steps');
+            const stepsBody = card.querySelector('.civil-steps-body');
+            const diagramDetails = card.querySelector('.civil-diagram');
+            const errorHint = card.querySelector('.civil-error');
+
+            assert.ok(inputs.length > 0, 'tool has input fields');
+            assert.match(resultText(card), /\S/);
+            assert.equal(use.disabled, false);
+            assert.equal(errorHint.hidden, true, 'valid default shows no error');
+            assert.equal(stepsDetails.hidden, false, 'steps panel is available');
+            assert.ok(stepsBody.textContent.trim().length > 0, 'steps show substitution text');
+
+            if (!diagramDetails.hidden) {
+                assert.ok(diagramDetails.querySelector('svg.civil-diagram-svg'), 'diagram renders SVG');
+                diagramCount += 1;
+            }
+
+            use.click();
+            assert.equal(output.value, resultText(card));
+            assert.equal(copyBtn.disabled, false);
+            assert.equal(sendBtn.disabled, false);
+
+            const input = inputs[0];
+            const beforeVal = resultText(card);
+            input.value = String(Number(input.value) + 1);
+            input.dispatchEvent(new window.Event('input', { bubbles: true }));
+
+            const afterVal = resultText(card);
+            assert.notEqual(afterVal, beforeVal);
+            if (globalIndex === 0) {
+                assert.equal(beforeVal, '0.45 m³');
+                assert.equal(afterVal, '0.6 m³');
+            }
+            use.click();
+            assert.equal(output.value, afterVal);
+            globalIndex += 1;
+        });
     });
+
+    assert.ok(diagramCount >= 15, 'key solvers include live SVG diagrams');
+
+    // Validation check: Surveying Slope with run = 0 displays a clear hint and disables Use
+    filterButtons[5].click();
+    const slopeCard = [...document.querySelectorAll('.civil-card')]
+        .find((c) => c.querySelector('.civil-name').textContent.trim() === 'Slope');
+    const runInput = slopeCard.querySelectorAll('.civil-field input')[1];
+    runInput.value = '0';
+    runInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.equal(slopeCard.querySelector('.civil-use').disabled, true);
+    assert.equal(slopeCard.querySelector('.civil-error').hidden, false);
+    assert.match(slopeCard.querySelector('.civil-error').textContent, /Run \(m\) cannot be 0/);
+    assert.equal(runInput.getAttribute('aria-invalid'), 'true');
+    assert.equal(slopeCard.querySelector('.civil-steps').hidden, true);
+    assert.equal(slopeCard.querySelector('.civil-diagram').hidden, true);
 
     assert.deepEqual(errors, []);
 });

@@ -67,9 +67,9 @@ const civilGroups = buildCivilGroups(civilGlobal.CIVIL_COURSE_REGISTRY);
 const civilCourses = buildCivilCourseList(civilGlobal.CIVIL_COURSE_MANIFEST, civilGroups);
 
 function getFilteredCivilGroups(courseName) {
-    const selected = typeof courseName === 'string' && courseName.trim() ? courseName.trim() : 'All';
-    if (selected === 'All') {
-        return civilGroups.filter((group) => group.tools.length > 0);
+    const selected = typeof courseName === 'string' ? courseName.trim() : '';
+    if (!selected) {
+        return [];
     }
     return civilGroups
         .map((group) => ({
@@ -103,3 +103,75 @@ function civilValue(tool, values) {
 function formatCivilResult(value) {
     return String(Number(value.toPrecision(12)));
 }
+
+function formatCivilNumber(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+    return String(Number(value.toPrecision(6)));
+}
+
+function validateCivilInputs(tool, values) {
+    const errors = [];
+    const fieldErrors = {};
+    if (!tool || !Array.isArray(tool.fields)) {
+        return { valid: false, nums: null, message: 'Tool configuration is unavailable.', fieldErrors };
+    }
+    if (!values || typeof values !== 'object') {
+        return { valid: false, nums: null, message: 'Enter valid numbers for all fields.', fieldErrors };
+    }
+    const nums = {};
+    for (const field of tool.fields) {
+        if (!field || typeof field.key !== 'string') {
+            return { valid: false, nums: null, message: 'Invalid field configuration.', fieldErrors };
+        }
+        const label = field.label || field.key;
+        const raw = values[field.key];
+        if (raw === '' || raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) {
+            const msg = `Enter a value for ${label}.`;
+            errors.push(msg);
+            fieldErrors[field.key] = msg;
+            continue;
+        }
+        const num = Number(raw);
+        if (!Number.isFinite(num)) {
+            const msg = `Enter a valid number for ${label}.`;
+            errors.push(msg);
+            fieldErrors[field.key] = msg;
+            continue;
+        }
+        nums[field.key] = num;
+    }
+    if (errors.length > 0) {
+        return { valid: false, nums: null, message: errors[0], fieldErrors };
+    }
+    if (typeof tool.validate === 'function') {
+        const custom = tool.validate(nums);
+        if (custom) {
+            if (typeof custom === 'string') {
+                return { valid: false, nums, message: custom, fieldErrors };
+            }
+            if (typeof custom === 'object' && custom.message) {
+                if (custom.field) fieldErrors[custom.field] = custom.message;
+                return { valid: false, nums, message: custom.message, fieldErrors };
+            }
+        }
+    }
+    return { valid: true, nums, message: '', fieldErrors };
+}
+
+function getCivilSteps(tool, nums, resultText) {
+    if (!tool || !nums) return [];
+    if (typeof tool.steps === 'function') {
+        try {
+            const list = tool.steps(nums, resultText, formatCivilNumber);
+            if (Array.isArray(list) && list.length > 0) return list;
+        } catch (_) {}
+    }
+    const substituted = (Array.isArray(tool.fields) ? tool.fields : [])
+        .map((f) => `${f.label || f.key} = ${formatCivilNumber(nums[f.key])}`)
+        .join(', ');
+    const lines = [tool.formula || tool.name];
+    if (substituted) lines.push(`Given: ${substituted}`);
+    if (resultText) lines.push(`= ${resultText}${tool.unit ? ' ' + tool.unit : ''}`);
+    return lines;
+}
+
