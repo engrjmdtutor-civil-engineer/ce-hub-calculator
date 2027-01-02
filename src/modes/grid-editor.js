@@ -7,11 +7,8 @@ function gridNumberText(value) {
 function renderGridEditor() {
     const g = state.gridEditor;
     if (!g) return;
-    const maxRows = 5;
-    const total = Math.max(maxRows, g.rows);
-    const start = Math.max(0, Math.min(g.row - 2, total - maxRows));
     const rows = [];
-    for (let i = start; i < start + maxRows; i++) {
+    for (let i = 0; i < g.rows; i++) {
         const cells = g.columns.map((_, c) => {
             const selected = g.row === i && g.col === c;
             let text = '';
