@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ce-hub-v16';
+const CACHE_NAME = 'ce-hub-v17';
 
 const ASSETS = [
     './',
@@ -21,10 +21,8 @@ const ASSETS = [
     'src/ui/history.js',
     'civil-tools/civil-tools.css',
     'civil-tools/solvers-index.js',
-    'civil-tools/tools.js',
-    'civil-tools/diagrams.js',
-    'civil-tools/solver-page.js',
-    'civil-tools/panel.js',
+    'civil-tools/civil-tools-shared.js',
+    'civil-tools/civil-tools-ui.js',
     // BEGIN_GENERATED_SOLVERS
     'civil-tools/solvers/concrete/rect-volume.html',
     'civil-tools/solvers/concrete/cyl-volume.html',

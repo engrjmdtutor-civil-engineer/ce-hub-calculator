@@ -110,9 +110,9 @@ function buildSolverHtml(course, tool) {
     <script>
 window.CIVIL_SOLVER = ${solverBlock};
     </script>
-    <script src="../../tools.js"></script>
-    <script src="../../diagrams.js"></script>
-    <script src="../../solver-page.js"></script>
+    <script src="../../civil-tools-shared.js"></script>
+    
+    <script src="../../civil-tools-ui.js"></script>
 </body>
 
 </html>
