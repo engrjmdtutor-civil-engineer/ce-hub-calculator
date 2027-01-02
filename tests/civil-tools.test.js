@@ -19,7 +19,7 @@ let skipAll = false;
 
 before(async () => {
     if (!JSDOM) { skipAll = true; return; }
-    const file = path.join(process.cwd(), 'civil-tools.html');
+    const file = path.join(process.cwd(), 'civil-tools', 'index.html');
     const virtualConsole = new VirtualConsole();
     virtualConsole.on('jsdomError', (error) => errors.push(String(error.message || error)));
     virtualConsole.on('error', (error) => errors.push(String(error)));
