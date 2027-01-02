@@ -131,10 +131,10 @@ document.addEventListener('keydown', (e) => {
     }
     if ((key >= '0' && key <= '9') || key === '.') return handleButton(undefined, key);
     if (key === '[' || key === ']' || key === ',') return insertText(key);
-    if (key === 'ArrowUp') { handleButton('replay-up'); return; }
-    if (key === 'ArrowDown') { handleButton('replay-down'); return; }
-    if (key === 'ArrowLeft') { nudgeCaret(-1, e.shiftKey); return; }
-    if (key === 'ArrowRight') { nudgeCaret(1, e.shiftKey); return; }
+    if (key === 'ArrowUp') { e.preventDefault(); handleButton('replay-up'); return; }
+    if (key === 'ArrowDown') { e.preventDefault(); handleButton('replay-down'); return; }
+    if (key === 'ArrowLeft') { e.preventDefault(); nudgeCaret(-1, e.shiftKey); return; }
+    if (key === 'ArrowRight') { e.preventDefault(); nudgeCaret(1, e.shiftKey); return; }
     if (key === 'Home') { e.preventDefault(); setCaret(0, e.shiftKey); return; }
     if (key === 'End') { e.preventDefault(); setCaret(state.expression.length, e.shiftKey); return; }
     if (key in keyMap) {

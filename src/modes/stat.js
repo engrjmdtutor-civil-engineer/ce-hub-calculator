@@ -429,7 +429,8 @@ function statPredictY() {
     state.cursor = text.length;
     state.engExponent = null;
     saveWorkState();
-    updateDisplay(`${formatResult(input)}\n= ${text}`);
+    // Echo the input with the estimate symbol, Canon F-789SGA style: 8ŷ = 7.
+    updateDisplay(`${formatResult(input)}ŷ\n= ${text}`);
 }
 
 function statPredictX() {
@@ -509,7 +510,8 @@ function statPredictX() {
     state.cursor = text.length;
     state.engExponent = null;
     saveWorkState();
-    updateDisplay(`${formatResult(input)}\n= ${text}`);
+    // Echo the input with the estimate symbol, Canon F-789SGA style: 8x̂ = 7.
+    updateDisplay(`${formatResult(input)}x̂\n= ${text}`);
 }
 
 function openStatDistrMenu() {
