@@ -66,10 +66,37 @@ window.CIVIL_SOLVER = {
                 `= ${f(v.D)} × sin(${f(v.theta)}°)`,
                 `= ${f(v.D)} × ${f(Math.sin((v.theta * Math.PI) / 180))} = ${r} m`,
             ],
+    diagram: (v, r) => {
+        // Self-contained SVG diagram for this solver.
+        const fmt = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(Number(n.toPrecision(4))) : '—');
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const label = (x, y, text, opts = {}) => {
+            const anchor = opts.anchor || 'middle';
+            const fill = opts.fill || 'var(--color-primary)';
+            const size = opts.size || '10';
+            return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="700" font-family="Segoe UI, Roboto, Arial, sans-serif">${esc(text)}</text>`;
+        };
+        const rad = ((Number(v.theta) || 0) * Math.PI) / 180;
+        const cx = 110;
+        const cy = 62;
+        const radius = 40;
+        const ex = cx + Math.sin(rad) * radius;
+        const ey = cy - Math.cos(rad) * radius;
+        return `<svg class="civil-diagram-svg" viewBox="0 0 260 118" role="img" aria-label="Traverse bearing vector diagram" xmlns="http://www.w3.org/2000/svg">
+                <line x1="${cx}" y1="14" x2="${cx}" y2="108" stroke="var(--color-border)" stroke-width="1.4" stroke-dasharray="3 3"/>
+                <line x1="62" y1="${cy}" x2="158" y2="${cy}" stroke="var(--color-border)" stroke-width="1.4" stroke-dasharray="3 3"/>
+                <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="var(--color-border)" stroke-width="1.2"/>
+                <line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="var(--color-accent)" stroke-width="2.6"/>
+                <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.5" fill="var(--color-primary)"/>
+                ${label(cx, 12, 'N', { size: '9' })}
+                ${label(168, 46, `D = ${fmt(v.D)} m`, { anchor: 'start', size: '9.5' })}
+                ${label(168, 62, `θ = ${fmt(v.theta)}°`, { anchor: 'start', fill: 'var(--color-text)', size: '9.5' })}
+                ${label(168, 78, r || '—', { anchor: 'start', size: '9.5' })}
+        </svg>`;
+    },
 };
     </script>
     <script src="../../civil-tools-shared.js"></script>
-    
     <script src="../../civil-tools-ui.js"></script>
 </body>
 

@@ -88,10 +88,30 @@ window.CIVIL_SOLVER = {
                     `= ${f(Math.PI * Math.PI * v.E * v.I)} ÷ ${f(kl * kl)} = ${r} kN`,
                 ];
             },
+    diagram: (v, r) => {
+        // Self-contained SVG diagram for this solver.
+        const fmt = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(Number(n.toPrecision(4))) : '—');
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const label = (x, y, text, opts = {}) => {
+            const anchor = opts.anchor || 'middle';
+            const fill = opts.fill || 'var(--color-primary)';
+            const size = opts.size || '10';
+            return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="700" font-family="Segoe UI, Roboto, Arial, sans-serif">${esc(text)}</text>`;
+        };
+        return `<svg class="civil-diagram-svg" viewBox="0 0 260 118" role="img" aria-label="Euler column buckling diagram" xmlns="http://www.w3.org/2000/svg">
+            <line x1="66" y1="98" x2="126" y2="98" stroke="var(--color-primary)" stroke-width="2"/>
+            <line x1="96" y1="22" x2="96" y2="98" stroke="var(--color-border)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <path d="M96,22 Q128,60 96,98" fill="none" stroke="var(--color-primary)" stroke-width="2.5"/>
+            <line x1="96" y1="6" x2="96" y2="20" stroke="var(--color-accent)" stroke-width="2.4"/>
+            <polygon points="96,24 91,15 101,15" fill="var(--color-accent)"/>
+            ${label(136, 20, 'Pcr', { anchor: 'start' })}
+            ${label(136, 56, `K·L = ${fmt(v.K * v.L)} m`, { anchor: 'start', fill: 'var(--color-text)' })}
+            ${label(136, 72, `Load: ${r || '—'}`, { anchor: 'start' })}
+        </svg>`;
+    },
 };
     </script>
     <script src="../../civil-tools-shared.js"></script>
-    
     <script src="../../civil-tools-ui.js"></script>
 </body>
 

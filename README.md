@@ -64,7 +64,7 @@ The layout tests need Chromium. If it is missing, run `npx playwright install --
 ## Project files
 
 - `index.html`: the calculator entry point. It loads the styles and scripts in order.
-- `civil-tools/`: `index.html` (hub page), `civil-tools.css` (shared styles for the hub and every solver), `civil-tools-shared.js` (validation, steps, formatting, diagrams), `civil-tools-ui.js` (hub and solver page UI), and standalone solver HTML files in `solvers/<course>/`.
+- `civil-tools/`: `index.html` (hub page), `civil-tools.css` (shared styles for the hub and every solver), `civil-tools-shared.js` (validation, steps, formatting), `civil-tools-ui.js` (hub and solver page UI), and standalone solver HTML files in `solvers/<course>/`.
 - `src/styles/`: `themes.css` (color and theme variables), `layout.css` (layout, display, keypad, panels), and `responsive.css` (phone and reduced-motion rules).
 - `src/core/`: `calc-syntax.js`, `math-engine.js`, `state.js`, `math-utils.js`, `parser.js`, `evaluators.js`, and `persistence.js` (calculation logic and saved work).
 - `src/modes/`: `comp.js` (COMP/CPLX shared operations), `stat.js` (STAT), `base-n.js` (BASE-N), `mode-menu.js` (MODE menu), `eqn.js` (EQN), `table.js` (TABLE), `matx.js` (MATX), `vctr.js` (VCTR), `dist.js` (DIST), `grid-editor.js` (shared grid editor), and `advanced-shared.js` (shared result helpers).

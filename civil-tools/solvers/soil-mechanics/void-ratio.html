@@ -70,10 +70,31 @@ window.CIVIL_SOLVER = {
                 `= (${f(v.Gs)} × 9.81 ÷ ${f(v.gd)}) − 1`,
                 `= ${f((v.Gs * 9.81) / v.gd)} − 1 = ${r} ratio`,
             ],
+    diagram: (v, r) => {
+        // Self-contained SVG diagram for this solver.
+        const fmt = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(Number(n.toPrecision(4))) : '—');
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const label = (x, y, text, opts = {}) => {
+            const anchor = opts.anchor || 'middle';
+            const fill = opts.fill || 'var(--color-primary)';
+            const size = opts.size || '10';
+            return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="700" font-family="Segoe UI, Roboto, Arial, sans-serif">${esc(text)}</text>`;
+        };
+        return `<svg class="civil-diagram-svg" viewBox="0 0 260 118" role="img" aria-label="Soil phase block diagram" xmlns="http://www.w3.org/2000/svg">
+            <rect x="44" y="20" width="76" height="24" fill="var(--color-surface)" stroke="var(--color-primary)" stroke-width="1.6"/>
+            <rect x="44" y="44" width="76" height="28" fill="color-mix(in srgb, var(--color-primary) 12%, var(--color-surface))" stroke="var(--color-primary)" stroke-width="1.6"/>
+            <rect x="44" y="72" width="76" height="30" fill="color-mix(in srgb, var(--color-accent) 28%, var(--color-surface))" stroke="var(--color-primary)" stroke-width="1.6"/>
+            ${label(82, 35, 'Air', { size: '9' })}
+            ${label(82, 61, 'Water', { size: '9' })}
+            ${label(82, 90, 'Solids', { size: '9' })}
+            ${label(136, 46, 'Soil phase model', { anchor: 'start', size: '9.5' })}
+            ${label(136, 65, r || '—', { anchor: 'start' })}
+            ${label(136, 82, v.Gs !== undefined ? `Gs = ${fmt(v.Gs)}` : `Wd = ${fmt(v.Wd)} g`, { anchor: 'start', fill: 'var(--color-text)', size: '9.5' })}
+        </svg>`;
+    },
 };
     </script>
     <script src="../../civil-tools-shared.js"></script>
-    
     <script src="../../civil-tools-ui.js"></script>
 </body>
 
