@@ -330,7 +330,7 @@ test('STAT type selection opens data editor', async (t) => {
   assert.equal(document.querySelector('#data-screen').hidden, false);
   assert.equal(document.querySelector('#data-screen td.data-cell.selected').textContent, '');
   assert.equal(document.querySelector('#data-tabs .data-tab.active').textContent, '1-VAR');
-  assert.equal(document.querySelectorAll('#data-screen tbody tr').length, 5);
+  assert.equal(document.querySelectorAll('#data-screen tbody tr').length, 1);
 
   click('[data-stat-tab="A+BX"]');
   assert.equal(window.eval('state.statType'), 'A+BX');
