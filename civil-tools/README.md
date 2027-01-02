@@ -5,7 +5,7 @@ Civil Tools organizes formula calculators by explicit course names using per-cou
 ## Structure
 
 - `courses/manifest.js` — Canonical course list (`CIVIL_COURSE_MANIFEST`) and `registerCivilCourse()` helper.
-- `courses/<slug>/tools.js` — Course-specific group and tool definitions. Tools may list multiple courses in their `courses` array.
+- `courses/<slug>/tools.js` — Course-specific group and tool definitions. Each tool belongs to a single course (`courses: ['Course Name']`).
 - `tools.js` — Aggregates registered course modules into `civilGroups`, normalizes `courses` arrays, builds `civilCourses`, and provides `civilValue()` and `formatCivilResult()`.
 - `panel.js` — Renders `#civil-course-filter` dynamically from registered courses (plus `"All"`) and renders matching tools into `#civil-list`.
 - `civil-tools.css` — Theme tokens and responsive styles.

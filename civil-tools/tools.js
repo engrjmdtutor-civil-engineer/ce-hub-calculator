@@ -22,11 +22,15 @@ function buildCivilGroups(registry) {
         .filter((group) => group && typeof group === 'object' && group.name)
         .map((group) => {
             const groupCourses = normalizeCourseList(group.courses, [group.name]);
+            const primaryGroupCourse = groupCourses.length ? [groupCourses[0]] : [];
             const tools = Array.isArray(group.tools)
-                ? group.tools.map((tool) => ({
-                    ...tool,
-                    courses: normalizeCourseList(tool.courses, groupCourses),
-                }))
+                ? group.tools.map((tool) => {
+                    const toolCourses = normalizeCourseList(tool.courses, primaryGroupCourse);
+                    return {
+                        ...tool,
+                        courses: toolCourses.length ? [toolCourses[0]] : primaryGroupCourse,
+                    };
+                })
                 : [];
             return {
                 ...group,

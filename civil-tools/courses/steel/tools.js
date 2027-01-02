@@ -16,7 +16,7 @@ registerCivilCourse({
             name: 'Rebar total weight',
             formula: 'W = d² ÷ 162 × L × n',
             unit: 'kg',
-            courses: ['Steel', 'Construction Estimates'],
+            courses: ['Steel'],
             fields: [
                 { key: 'd', label: 'd (mm)', value: 16 },
                 { key: 'L', label: 'L (m)', value: 6 },
@@ -29,7 +29,7 @@ registerCivilCourse({
             name: 'Steel plate weight',
             formula: 'W = L × W × t × 7850',
             unit: 'kg',
-            courses: ['Steel', 'Construction Estimates'],
+            courses: ['Steel'],
             fields: [
                 { key: 'L', label: 'L (m)', value: 1 },
                 { key: 'W', label: 'W (m)', value: 1 },

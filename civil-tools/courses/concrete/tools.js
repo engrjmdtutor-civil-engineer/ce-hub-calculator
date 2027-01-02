@@ -7,7 +7,7 @@ registerCivilCourse({
             name: 'Rectangular volume',
             formula: 'V = L × W × H',
             unit: 'm³',
-            courses: ['Concrete', 'Construction Estimates'],
+            courses: ['Concrete'],
             fields: [
                 { key: 'L', label: 'L (m)', value: 3 },
                 { key: 'W', label: 'W (m)', value: 0.3 },
@@ -20,7 +20,7 @@ registerCivilCourse({
             name: 'Cylinder volume',
             formula: 'V = π × D² ÷ 4 × H',
             unit: 'm³',
-            courses: ['Concrete', 'Construction Estimates'],
+            courses: ['Concrete'],
             fields: [
                 { key: 'D', label: 'D (m)', value: 0.6 },
                 { key: 'H', label: 'H (m)', value: 6 },
