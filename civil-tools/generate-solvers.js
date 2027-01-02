@@ -19,6 +19,7 @@ const COURSE_ORDER = [
     'soil-mechanics',
     'construction-estimates',
     'surveying',
+    'integral',
 ];
 
 const FAVICON_DATA_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F172A'/%3E%3Cpath d='M13 51V13L51 51H13Z' fill='%231E293B' stroke='%23FACC15' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M21 43V31L33 43H21Z' fill='%230F172A' stroke='%23FFFFFF' stroke-width='2' stroke-linejoin='round'/%3E%3Cline x1='13' y1='25' x2='18' y2='25' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round'/%3E%3Cline x1='13' y1='35' x2='18' y2='35' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round'/%3E%3Cline x1='13' y1='45' x2='18' y2='45' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round'/%3E%3Cline x1='26' y1='51' x2='26' y2='46' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round'/%3E%3Cline x1='36' y1='51' x2='36' y2='46' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E";
