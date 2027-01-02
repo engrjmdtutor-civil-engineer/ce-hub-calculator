@@ -56,6 +56,41 @@ document.getElementById('data-tabs')?.addEventListener('click', (e) => {
     updateIndicators();
     renderStatEditor();
 });
+document.getElementById('data-table-wrap')?.addEventListener('click', (e) => {
+    const target = e.target;
+    const cell = target && typeof target.closest === 'function' ? target.closest('td.data-cell') : null;
+    if (!cell || typeof cell.closest !== 'function') return;
+    const row = cell.closest('tr');
+    const tbody = row && typeof row.closest === 'function' ? row.closest('tbody') : null;
+    if (!row || !tbody) return;
+    const rowIndex = Array.prototype.indexOf.call(tbody.children, row);
+    if (rowIndex < 0) return;
+    const rawCol = typeof cell.cellIndex === 'number'
+        ? cell.cellIndex
+        : Array.prototype.indexOf.call(row.children, cell);
+    const hasRowHead = !!(row.querySelector && row.querySelector('th.data-row-head'));
+    const colIndex = hasRowHead ? rawCol - 1 : rawCol;
+    if (colIndex < 0) return;
+
+    if (state.gridEditor) {
+        const g = state.gridEditor;
+        gridCommit();
+        g.row = Math.max(0, Math.min(g.rows - 1, rowIndex));
+        g.col = Math.max(0, Math.min(g.cols - 1, colIndex));
+        renderGridEditor();
+    } else if (state.statEditor) {
+        statCommitEdit();
+        const cols = statColumns();
+        state.statRow = Math.max(0, Math.min(Math.max(0, state.statData.length - 1), rowIndex));
+        state.statCol = Math.max(0, Math.min(cols.length - 1, colIndex));
+        statEnsureRow(state.statRow);
+        renderStatEditor();
+    } else if (state.tableEditor) {
+        const te = state.tableEditor;
+        te.index = Math.max(0, Math.min(te.fields.length - 1, rowIndex));
+        renderTableEditor();
+    }
+});
 
 const keyMap = {
     '+': 'add', '-': 'sub', '*': 'mul', '/': 'div',

@@ -3,10 +3,54 @@
 let activeCivilCourse = 'All';
 const civilToolValues = new Map();
 
+let civilCopyTimer = null;
+
+function syncCivilCopyButton() {
+    const output = document.getElementById('civil-output');
+    const copyBtn = document.getElementById('civil-copy');
+    if (copyBtn) copyBtn.disabled = !(output && output.value.trim());
+}
+
 function useCivilResult(text, unit) {
     if (!text) return;
     const output = document.getElementById('civil-output');
     if (output) output.value = unit ? `${text} ${unit}` : text;
+    syncCivilCopyButton();
+}
+
+function flashCivilCopyLabel(label) {
+    const copyBtn = document.getElementById('civil-copy');
+    if (!copyBtn) return;
+    copyBtn.textContent = label;
+    if (civilCopyTimer) clearTimeout(civilCopyTimer);
+    civilCopyTimer = setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+        civilCopyTimer = null;
+    }, 1500);
+}
+
+function copyCivilResult() {
+    const output = document.getElementById('civil-output');
+    const text = output ? output.value.trim() : '';
+    if (!text) return;
+    const fallbackCopy = () => {
+        try {
+            output.focus();
+            output.select();
+            const ok = typeof document.execCommand === 'function' && document.execCommand('copy');
+            flashCivilCopyLabel(ok ? 'Copied' : 'Select text');
+        } catch (_) {
+            flashCivilCopyLabel('Select text');
+        }
+    };
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+            () => flashCivilCopyLabel('Copied'),
+            fallbackCopy
+        );
+    } else {
+        fallbackCopy();
+    }
 }
 
 function getAvailableCivilCourses() {
@@ -109,6 +153,9 @@ function renderCivilPanel() {
         heading.textContent = group.name;
         section.appendChild(heading);
 
+        const cardsWrap = document.createElement('div');
+        cardsWrap.className = 'civil-cards';
+
         group.tools.forEach((tool, toolIndex) => {
             const card = document.createElement('div');
             card.className = 'civil-card';
@@ -203,15 +250,32 @@ function renderCivilPanel() {
             use.addEventListener('click', () => useCivilResult(currentText, tool.unit));
 
             refresh();
-            section.appendChild(card);
+            cardsWrap.appendChild(card);
         });
 
+        section.appendChild(cardsWrap);
         list.appendChild(section);
     });
+
+    syncCivilCopyButton();
+}
+
+function bindCivilCopyButton() {
+    const copyBtn = document.getElementById('civil-copy');
+    if (copyBtn && !copyBtn.dataset.bound) {
+        copyBtn.dataset.bound = 'true';
+        copyBtn.addEventListener('click', copyCivilResult);
+    }
+    syncCivilCopyButton();
+}
+
+function initCivilToolsPage() {
+    bindCivilCopyButton();
+    renderCivilPanel();
 }
 
 if (typeof document !== 'undefined' && document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderCivilPanel);
+    document.addEventListener('DOMContentLoaded', initCivilToolsPage);
 } else {
-    renderCivilPanel();
+    initCivilToolsPage();
 }

@@ -28,7 +28,7 @@ body {
     align-items: flex-end;
     gap: 12px;
     flex-wrap: wrap;
-    max-width: 760px;
+    max-width: 1080px;
     margin: 0 auto 18px;
 }
 
@@ -59,7 +59,7 @@ h1 {
 .back-link:hover { background: rgba(255, 255, 255, 0.2); }
 
 .civil-page {
-    max-width: 760px;
+    max-width: 1080px;
     margin: 0 auto;
 }
 
@@ -82,6 +82,14 @@ h1 {
     font-weight: 700;
 }
 
+.result-bar-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
 .result-bar-value {
     flex: 1;
     min-width: 0;
@@ -99,6 +107,28 @@ h1 {
     outline: 2px solid var(--blue);
     outline-offset: 1px;
 }
+
+.civil-copy {
+    flex-shrink: 0;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    background: rgba(77, 163, 255, 0.16);
+    color: var(--text-white);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.civil-copy:hover:not(:disabled) {
+    background: rgba(77, 163, 255, 0.28);
+    border-color: var(--blue);
+}
+
+.civil-copy:disabled { opacity: 0.45; cursor: default; }
+.civil-copy:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 
 .course-filter {
     display: flex;
@@ -161,17 +191,21 @@ h1 {
     text-transform: uppercase;
 }
 
+.civil-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 10px;
+}
+
 .civil-card {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 9px 10px;
+    padding: 10px 12px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.06);
 }
-
-.civil-card + .civil-card { margin-top: 6px; }
 
 .civil-card-head {
     display: flex;
@@ -264,4 +298,5 @@ h1 {
     .result-bar { flex-direction: column; align-items: stretch; gap: 6px; }
     .course-filter { gap: 6px; padding: 9px 10px; }
     .course-filter-btn { padding: 6px 9px; font-size: 0.74rem; }
+    .civil-cards { grid-template-columns: 1fr; }
 }

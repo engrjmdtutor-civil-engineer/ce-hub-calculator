@@ -45,12 +45,58 @@ test('civil tools page renders every tool and updates results', (t) => {
     }
 
     const expected = [
-        ['Concrete', ['Rectangular volume', 'Cylinder volume', 'Concrete weight']],
-        ['Steel', ['Rebar weight per metre', 'Rebar total weight', 'Steel plate weight']],
-        ['Survey', ['Slope', 'Reduced level']],
-        ['Hydraulics', ['Flow rate']],
-        ['Soil', ['Moisture content']],
+        ['Concrete', [
+            'Rectangular volume',
+            'Cylinder volume',
+            'Concrete weight',
+            'Slab concrete volume',
+            'Beam concrete volume',
+            'Dry concrete volume',
+            'Cement bags (mix ratio)',
+        ]],
+        ['Steel', [
+            'Rebar weight per metre',
+            'Rebar total weight',
+            'Steel plate weight',
+        ]],
+        ['Hydraulics', [
+            'Flow rate',
+            'Pipe flow rate',
+            'Pipe velocity',
+            'Manning open-channel flow',
+            'Darcy-Weisbach head loss',
+        ]],
+        ['Soil Mechanics', [
+            'Moisture content',
+            'Bulk unit weight',
+            'Dry unit weight',
+            'Void ratio',
+            'Degree of saturation',
+            'Terzaghi strip bearing',
+        ]],
+        ['Construction Estimates', [
+            'Excavation volume',
+            'Formwork area (beam/col)',
+            'CHB wall blocks',
+            'Tile quantity',
+            'Paint required',
+        ]],
+        ['Surveying', [
+            'Slope',
+            'Reduced level',
+            'Height of instrument',
+            'Traverse latitude',
+            'Traverse departure',
+            'Earthwork (end area)',
+            'Grid cut/fill volume',
+        ]],
     ];
+
+    const filterButtons = [...document.querySelectorAll('#civil-course-filter .course-filter-btn')];
+    assert.deepEqual(
+        filterButtons.map((btn) => btn.textContent.trim()),
+        ['All', ...expected.map(([name]) => name)]
+    );
 
     const groups = [...document.querySelectorAll('.civil-group')];
     assert.deepEqual(
@@ -65,6 +111,9 @@ test('civil tools page renders every tool and updates results', (t) => {
     );
 
     const output = document.getElementById('civil-output');
+    const copyBtn = document.getElementById('civil-copy');
+    assert.ok(copyBtn, 'copy button exists');
+    assert.equal(copyBtn.disabled, true, 'copy button starts disabled');
     const resultText = (card) => card.querySelector('.civil-result').textContent.trim().replace(/^Result: /, '');
 
     cards.forEach((card, index) => {
@@ -76,6 +125,7 @@ test('civil tools page renders every tool and updates results', (t) => {
 
         use.click();
         assert.equal(output.value, resultText(card));
+        assert.equal(copyBtn.disabled, false);
 
         const input = inputs[0];
         const before = resultText(card);
