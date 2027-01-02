@@ -133,17 +133,21 @@ function convertUnit(category, fromIndex, toIndex, value) {
 
 function applyUnitConversion(category, fromIndex, toIndex) {
     const value = getActiveNumericTarget();
-    if (!Number.isFinite(value)) { updateDisplay(); return; }
+    if (!Number.isFinite(value)) { showSetting('CONVT: enter a value'); return; }
 
     const from = category.units[fromIndex][0];
     const to = category.units[toIndex][0];
     const result = convertUnit(category, fromIndex, toIndex, value);
+    if (!Number.isFinite(result)) { showError('Math'); return; }
     const text = formatResult(result);
 
+    if (typeof commitPreAnswer === 'function') commitPreAnswer();
     state.expression = text;
     state.lastResultText = text;
     state.answer = result;
     state.answerText = null;
+    state.answerComplex = null;
+    state.answerMatrix = null;
     state.justEvaluated = true;
     state.cursor = text.length;
     state.engExponent = null;
@@ -166,12 +170,28 @@ function openFromUnitMenu(category) {
     openPagedMenu(`FROM ${category.name}`, items);
 }
 
-function startConversion() {
+function openStandardConversionMenu() {
     const items = conversionCategories.map((category) => ({
         label: category.name,
         run: () => openFromUnitMenu(category),
     }));
-    openPagedMenu('CONVT', items);
+    openPagedMenu('STANDARD', items);
+}
+
+function openCivilConversionMenu() {
+    const categories = typeof civilConversionCategories !== 'undefined' ? civilConversionCategories : [];
+    const items = categories.map((category) => ({
+        label: category.name,
+        run: () => openFromUnitMenu(category),
+    }));
+    openPagedMenu('CIVIL ENG', items);
+}
+
+function startConversion() {
+    openPagedMenu('CONVT', [
+        { label: 'Standard', run: openStandardConversionMenu },
+        { label: 'Civil Eng', run: openCivilConversionMenu },
+    ]);
 }
 
 function openConstantMenu() {
