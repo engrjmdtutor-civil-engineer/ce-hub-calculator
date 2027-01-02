@@ -61,10 +61,29 @@ window.CIVIL_SOLVER = {
                 `= (${f(v.d)})² ÷ 162`,
                 `= ${f(v.d * v.d)} ÷ 162 = ${r} kg/m`,
             ],
+    diagram: (v, r) => {
+        // Self-contained SVG diagram for this solver.
+        const fmt = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(Number(n.toPrecision(4))) : '—');
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const label = (x, y, text, opts = {}) => {
+            const anchor = opts.anchor || 'middle';
+            const fill = opts.fill || 'var(--color-primary)';
+            const size = opts.size || '10';
+            return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="700" font-family="Segoe UI, Roboto, Arial, sans-serif">${esc(text)}</text>`;
+        };
+        return `<svg class="civil-diagram-svg" viewBox="0 0 260 118" role="img" aria-label="Rebar cross-section diagram" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="96" cy="59" r="32" fill="var(--color-bg)" stroke="var(--color-primary)" stroke-width="2.4"/>
+            <line x1="64" y1="59" x2="128" y2="59" stroke="var(--color-accent)" stroke-width="2.2"/>
+            <circle cx="64" cy="59" r="2.6" fill="var(--color-primary)"/>
+            <circle cx="128" cy="59" r="2.6" fill="var(--color-primary)"/>
+            ${label(96, 20, `d = ${fmt(v.d)} mm`)}
+            ${label(144, 54, 'Bar cross-section', { anchor: 'start', size: '9.5' })}
+            ${label(144, 70, `Out: ${r || '—'}`, { anchor: 'start', fill: 'var(--color-text)' })}
+        </svg>`;
+    },
 };
     </script>
     <script src="../../civil-tools-shared.js"></script>
-    
     <script src="../../civil-tools-ui.js"></script>
 </body>
 

@@ -90,10 +90,31 @@ window.CIVIL_SOLVER = {
                     `= ceil(${f(raw)}) = ${r} pcs`,
                 ];
             },
+    diagram: (v, r) => {
+        // Self-contained SVG diagram for this solver.
+        const fmt = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(Number(n.toPrecision(4))) : '—');
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const label = (x, y, text, opts = {}) => {
+            const anchor = opts.anchor || 'middle';
+            const fill = opts.fill || 'var(--color-primary)';
+            const size = opts.size || '10';
+            return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="700" font-family="Segoe UI, Roboto, Arial, sans-serif">${esc(text)}</text>`;
+        };
+        return `<svg class="civil-diagram-svg" viewBox="0 0 260 118" role="img" aria-label="Wall or tile layout grid diagram" xmlns="http://www.w3.org/2000/svg">
+            <rect x="44" y="20" width="96" height="72" fill="var(--color-bg)" stroke="var(--color-primary)" stroke-width="2"/>
+            <line x1="76" y1="20" x2="76" y2="92" stroke="var(--color-border)" stroke-width="1.2"/>
+            <line x1="108" y1="20" x2="108" y2="92" stroke="var(--color-border)" stroke-width="1.2"/>
+            <line x1="44" y1="44" x2="140" y2="44" stroke="var(--color-border)" stroke-width="1.2"/>
+            <line x1="44" y1="68" x2="140" y2="68" stroke="var(--color-border)" stroke-width="1.2"/>
+            <line x1="44" y1="104" x2="140" y2="104" stroke="var(--color-accent)" stroke-width="2.2"/>
+            ${label(92, 115, `Area = ${fmt(v.A)} m²`, { size: '9.5' })}
+            ${label(156, 48, `Waste: ${fmt(v.waste)}%`, { anchor: 'start', fill: 'var(--color-text)', size: '9.5' })}
+            ${label(156, 66, r || '—', { anchor: 'start', size: '10' })}
+        </svg>`;
+    },
 };
     </script>
     <script src="../../civil-tools-shared.js"></script>
-    
     <script src="../../civil-tools-ui.js"></script>
 </body>
 

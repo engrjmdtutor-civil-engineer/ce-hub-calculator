@@ -649,9 +649,15 @@ if (typeof document !== 'undefined' && document.readyState === 'loading') {
                 stepsDetails.hidden = true;
             }
 
-            const svg = typeof getCivilDiagramSvg === 'function'
-                ? getCivilDiagramSvg(tool, validation.nums, fullText)
-                : '';
+            // Each solver embeds its own optional diagram function in window.CIVIL_SOLVER.
+            let svg = '';
+            if (typeof tool.diagram === 'function') {
+                try {
+                    svg = tool.diagram(validation.nums, fullText) || '';
+                } catch (_) {
+                    svg = '';
+                }
+            }
             if (svg) {
                 diagramBody.innerHTML = svg;
                 diagramDetails.hidden = false;

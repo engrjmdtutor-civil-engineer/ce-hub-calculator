@@ -76,10 +76,30 @@ window.CIVIL_SOLVER = {
                 `= ${f(v.L)} × ${f(v.W)} × ${f(v.t)} × 7850`,
                 `= ${f(v.L * v.W * v.t)} × 7850 = ${r} kg`,
             ],
+    diagram: (v, r) => {
+        // Self-contained SVG diagram for this solver.
+        const fmt = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(Number(n.toPrecision(4))) : '—');
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const label = (x, y, text, opts = {}) => {
+            const anchor = opts.anchor || 'middle';
+            const fill = opts.fill || 'var(--color-primary)';
+            const size = opts.size || '10';
+            return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="700" font-family="Segoe UI, Roboto, Arial, sans-serif">${esc(text)}</text>`;
+        };
+        return `<svg class="civil-diagram-svg" viewBox="0 0 260 118" role="img" aria-label="Steel plate prism diagram" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="52,42 152,42 186,24 86,24" fill="var(--color-bg)" stroke="var(--color-primary)" stroke-width="1.6" stroke-linejoin="round"/>
+            <polygon points="52,42 152,42 152,86 52,86" fill="var(--color-surface)" stroke="var(--color-primary)" stroke-width="1.6" stroke-linejoin="round"/>
+            <polygon points="152,42 186,24 186,68 152,86" fill="color-mix(in srgb, var(--color-primary) 10%, var(--color-surface))" stroke="var(--color-primary)" stroke-width="1.6" stroke-linejoin="round"/>
+            <line x1="52" y1="98" x2="152" y2="98" stroke="var(--color-accent)" stroke-width="2.2"/>
+            ${label(102, 111, `L: ${fmt(v.L)}`)}
+            <line x1="40" y1="42" x2="40" y2="86" stroke="var(--color-accent)" stroke-width="2.2"/>
+            ${label(34, 67, `t: ${fmt(v.t)}`, { anchor: 'end' })}
+            ${label(178, 22, `W: ${fmt(v.W)}`, { anchor: 'start' })}
+        </svg>`;
+    },
 };
     </script>
     <script src="../../civil-tools-shared.js"></script>
-    
     <script src="../../civil-tools-ui.js"></script>
 </body>
 

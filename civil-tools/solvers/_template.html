@@ -62,10 +62,23 @@ window.CIVIL_SOLVER = {
     validate: (v) => (v.a <= 0 ? { field: 'a', message: 'Value a must be greater than 0.' } : ''),
     compute: (v) => v.a * v.b,
     steps: (v, r, f) => ['y = a × b', `y = ${f(v.a)} × ${f(v.b)}`, `y = ${r} m`],
+    // Optional: delete this diagram function if the solver does not need a diagram.
+    diagram: (v, r) => {
+        const label = (x, y, text, opts = {}) => {
+            const anchor = opts.anchor || 'middle';
+            const fill = opts.fill || 'var(--color-primary)';
+            const size = opts.size || '10';
+            return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="700" font-family="Segoe UI, Roboto, Arial, sans-serif">${text}</text>`;
+        };
+        return `<svg class="civil-diagram-svg" viewBox="0 0 260 118" role="img" aria-label="Solver Name diagram" xmlns="http://www.w3.org/2000/svg">
+            <rect x="40" y="30" width="120" height="50" fill="var(--color-bg)" stroke="var(--color-primary)" stroke-width="1.8"/>
+            ${label(100, 100, `a = ${v.a} · b = ${v.b}`)}
+            ${label(180, 60, `Result: ${r || '—'}`, { anchor: 'start' })}
+        </svg>`;
+    },
 };
     </script>
     <script src="../../civil-tools-shared.js"></script>
-    
     <script src="../../civil-tools-ui.js"></script>
 </body>
 

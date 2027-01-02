@@ -9,7 +9,7 @@ CE Hub (Cess-01) is a browser-based scientific calculator. It has no build step.
 - `src/core/`: state, syntax, math engine, parser, evaluators, math helpers, and persistence.
 - `src/modes/`: `comp.js` (COMP/CPLX shared operations), `stat.js` (STAT), `base-n.js` (BASE-N), `mode-menu.js` (MODE menu), `eqn.js` (EQN), `table.js` (TABLE), `matx.js` (MATX), `vctr.js` (VCTR), `dist.js` (DIST), `grid-editor.js` (shared grid editor), and `advanced-shared.js` (shared result helpers).
 - `src/ui/`: display, menus, history/panels, and key actions.
-- `civil-tools/`: the standalone civil tools folder. It has `index.html` (hub markup), `civil-tools.css` (shared styles), `civil-tools-shared.js` (validation, steps, formatting, diagrams), `civil-tools-ui.js` (hub and solver page UI), and one standalone HTML file per solver under `solvers/<course>/`.
+- `civil-tools/`: the standalone civil tools folder. It has `index.html` (hub markup), `civil-tools.css` (shared styles), `civil-tools-shared.js` (validation, steps, formatting), `civil-tools-ui.js` (hub and solver page UI), and one standalone HTML file per solver under `solvers/<course>/`.
 - `src/data/`: `mode-config.js` (mode order, names, and STAT types), `units.js` (unit conversion table), and `constants.js` (scientific constants).
 - `src/main.js`: startup, keyboard, accessibility, fit view, and service worker updates.
 - `manifest.json`, `sw.js`: offline install support and service worker cache.

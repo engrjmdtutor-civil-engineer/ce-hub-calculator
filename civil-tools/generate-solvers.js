@@ -59,6 +59,9 @@ function serializeTool(tool) {
     if (typeof tool.steps === 'function') {
         lines.push(`    steps: ${serializeFn(tool.steps)},`);
     }
+    if (typeof tool.diagram === 'function') {
+        lines.push(`    diagram: ${serializeFn(tool.diagram)},`);
+    }
     return `{\n${lines.join('\n')}\n}`.replace(/<\/script/gi, '<\\/script');
 }
 
