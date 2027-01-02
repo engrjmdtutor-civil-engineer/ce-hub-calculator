@@ -233,7 +233,6 @@ test('service worker precaches every Civil Tools asset and standalone solver HTM
         'civil-tools/index.html',
         'civil-tools/civil-tools.css',
         'civil-tools/solvers-index.js',
-        'civil-tools/civil-tools-shared.js',
         'civil-tools/civil-tools-ui.js',
     ]) {
         assert.ok(assets.includes(required), `sw.js missing ${required}`);

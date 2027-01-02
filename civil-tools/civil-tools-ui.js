@@ -1,14 +1,37 @@
 // ============================================================================
 // Civil Tools page controllers. Loaded by the hub page and every solver page.
-// SECTION 1: HUB DIRECTORY CONTROLLER
+// SECTION 1: SHARED STORAGE HELPERS
+//   Saved/recent solver keys in localStorage, used by the hub and solver pages.
+// SECTION 2: HUB DIRECTORY CONTROLLER
 //   Course filter, solver cards, saved/recent quick access strip (hub only).
-// SECTION 2: SOLVER PAGE CONTROLLER
+// SECTION 3: SOLVER PAGE CONTROLLER
 //   Renders one standalone solver page, navigation, steps, diagram, pager.
 //   The HTML header, nav, result bar and mount live in each solver HTML file.
 // ============================================================================
 
 // ============================================================================
-// SECTION 1: HUB DIRECTORY CONTROLLER (formerly panel.js)
+// SECTION 1: SHARED STORAGE HELPERS
+// ============================================================================
+
+const CIVIL_FAVORITES_KEY = 'ce-hub-civil-favorites';
+const CIVIL_RECENT_KEY = 'ce-hub-civil-recent';
+
+function readStoredList(key) {
+    try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+function writeStoredList(key, list) {
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (_) {}
+}
+
+// ============================================================================
+// SECTION 2: HUB DIRECTORY CONTROLLER (formerly panel.js)
 // ============================================================================
 
 // Civil Tools hub directory UI.
@@ -153,19 +176,6 @@ function renderCivilDirectory() {
     renderQuickAccessStrip(courses);
 }
 
-const CIVIL_FAVORITES_KEY = 'ce-hub-civil-favorites';
-const CIVIL_RECENT_KEY = 'ce-hub-civil-recent';
-
-function readStoredSolverKeys(key) {
-    try {
-        const raw = localStorage.getItem(key);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-        return [];
-    }
-}
-
 function buildSolverLookup(courses) {
     const map = new Map();
     for (const course of courses) {
@@ -183,8 +193,8 @@ function renderQuickAccessStrip(courses) {
 
     let strip = document.getElementById('civil-quick-access');
     const lookup = buildSolverLookup(courses);
-    const favItems = readStoredSolverKeys(CIVIL_FAVORITES_KEY).map((k) => lookup.get(k)).filter(Boolean);
-    const recentItems = readStoredSolverKeys(CIVIL_RECENT_KEY).map((k) => lookup.get(k)).filter(Boolean);
+    const favItems = readStoredList(CIVIL_FAVORITES_KEY).map((k) => lookup.get(k)).filter(Boolean);
+    const recentItems = readStoredList(CIVIL_RECENT_KEY).map((k) => lookup.get(k)).filter(Boolean);
 
     if (!favItems.length && !recentItems.length) {
         if (strip) strip.remove();
@@ -249,7 +259,7 @@ if (typeof document !== 'undefined' && document.readyState === 'loading') {
 
 // ============================================================================
 
-// SECTION 2: SOLVER PAGE CONTROLLER (formerly solver-page.js)
+// SECTION 3: SOLVER PAGE CONTROLLER (formerly solver-page.js)
 
 // ============================================================================
 
@@ -695,23 +705,7 @@ if (typeof document !== 'undefined' && document.readyState === 'loading') {
         syncActionButtons();
     }
 
-    const FAVORITES_KEY = 'ce-hub-civil-favorites';
-    const RECENT_KEY = 'ce-hub-civil-recent';
     const MAX_RECENT = 6;
-
-    function readJsonList(key) {
-        try {
-            const raw = localStorage.getItem(key);
-            const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-            return [];
-        }
-    }
-
-    function writeJsonList(key, list) {
-        try { localStorage.setItem(key, JSON.stringify(list)); } catch (_) {}
-    }
 
     function solverKey(courseSlug, solverId) {
         return `${courseSlug}/${solverId}`;
@@ -720,9 +714,9 @@ if (typeof document !== 'undefined' && document.readyState === 'loading') {
     function recordRecentSolver(courseSlug, solverId) {
         if (!courseSlug || !solverId) return;
         const key = solverKey(courseSlug, solverId);
-        const list = readJsonList(RECENT_KEY).filter((item) => item !== key);
+        const list = readStoredList(CIVIL_RECENT_KEY).filter((item) => item !== key);
         list.unshift(key);
-        writeJsonList(RECENT_KEY, list.slice(0, MAX_RECENT));
+        writeStoredList(CIVIL_RECENT_KEY, list.slice(0, MAX_RECENT));
     }
 
     function bindFavoriteButton(courseSlug, solverId) {
@@ -735,16 +729,16 @@ if (typeof document !== 'undefined' && document.readyState === 'loading') {
         btn.className = 'back-link civil-fav-btn';
 
         const sync = () => {
-            const saved = readJsonList(FAVORITES_KEY).includes(key);
+            const saved = readStoredList(CIVIL_FAVORITES_KEY).includes(key);
             btn.textContent = saved ? '★ Saved' : '☆ Save';
             btn.setAttribute('aria-pressed', String(saved));
             btn.setAttribute('aria-label', saved ? 'Remove solver from favorites' : 'Save solver to favorites');
         };
 
         btn.addEventListener('click', () => {
-            const current = readJsonList(FAVORITES_KEY);
+            const current = readStoredList(CIVIL_FAVORITES_KEY);
             const next = current.includes(key) ? current.filter((item) => item !== key) : [key, ...current];
-            writeJsonList(FAVORITES_KEY, next);
+            writeStoredList(CIVIL_FAVORITES_KEY, next);
             sync();
         });
 
@@ -764,22 +758,10 @@ if (typeof document !== 'undefined' && document.readyState === 'loading') {
         bindActions();
         const courseSlug = getBodyAttr('data-course', '');
         const solverId = getBodyAttr('data-solver', '');
-        let foundTool = (typeof window !== 'undefined' && window.CIVIL_SOLVER && typeof window.CIVIL_SOLVER === 'object')
+        const foundTool = (typeof window !== 'undefined' && window.CIVIL_SOLVER && typeof window.CIVIL_SOLVER === 'object')
             ? window.CIVIL_SOLVER
             : null;
-        let courseName = getBodyAttr('data-course-name', courseSlug);
-
-        if (!foundTool) {
-            const groups = typeof civilGroups !== 'undefined' && Array.isArray(civilGroups) ? civilGroups : [];
-            for (const group of groups) {
-                const match = (group.tools || []).find((t) => t && t.id === solverId);
-                if (match) {
-                    foundTool = match;
-                    courseName = group.name || courseName;
-                    break;
-                }
-            }
-        }
+        const courseName = getBodyAttr('data-course-name', courseSlug);
 
         if (foundTool) {
             recordRecentSolver(courseSlug, solverId);
