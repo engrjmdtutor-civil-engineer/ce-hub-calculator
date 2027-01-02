@@ -60,7 +60,9 @@ function buildCivilCourseList(manifest, groups) {
     return normalizeCourseList(names, []);
 }
 
-const civilGlobal = typeof globalThis !== 'undefined' ? globalThis : window;
+const civilGlobal = typeof globalThis !== 'undefined'
+    ? globalThis
+    : (typeof window !== 'undefined' ? window : {});
 const civilGroups = buildCivilGroups(civilGlobal.CIVIL_COURSE_REGISTRY);
 const civilCourses = buildCivilCourseList(civilGlobal.CIVIL_COURSE_MANIFEST, civilGroups);
 
@@ -78,17 +80,21 @@ function getFilteredCivilGroups(courseName) {
 }
 
 function civilValue(tool, values) {
+    if (!tool || !Array.isArray(tool.fields) || typeof tool.compute !== 'function') return null;
+    if (!values || typeof values !== 'object') return null;
     const nums = {};
     for (const field of tool.fields) {
+        if (!field || typeof field.key !== 'string') return null;
         const raw = values[field.key];
         if (raw === '' || raw === null || raw === undefined) return null;
+        if (typeof raw === 'string' && raw.trim() === '') return null;
         const num = Number(raw);
         if (!Number.isFinite(num)) return null;
         nums[field.key] = num;
     }
     try {
         const result = tool.compute(nums);
-        return Number.isFinite(result) ? result : null;
+        return typeof result === 'number' && Number.isFinite(result) ? result : null;
     } catch (_) {
         return null;
     }

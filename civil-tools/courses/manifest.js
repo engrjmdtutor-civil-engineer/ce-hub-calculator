@@ -23,8 +23,12 @@
         : [];
 
     function registerCivilCourse(groupDef) {
-        if (!groupDef || typeof groupDef !== 'object' || !groupDef.name) return;
-        const existingIndex = CIVIL_COURSE_REGISTRY.findIndex((item) => item && item.name === groupDef.name);
+        if (!groupDef || typeof groupDef !== 'object' || typeof groupDef.name !== 'string') return;
+        const normalizedName = groupDef.name.trim();
+        if (!normalizedName) return;
+        const existingIndex = CIVIL_COURSE_REGISTRY.findIndex(
+            (item) => item && typeof item.name === 'string' && item.name.trim() === normalizedName
+        );
         if (existingIndex >= 0) {
             CIVIL_COURSE_REGISTRY[existingIndex] = groupDef;
         } else {
@@ -35,4 +39,4 @@
     global.CIVIL_COURSE_MANIFEST = CIVIL_COURSE_MANIFEST;
     global.CIVIL_COURSE_REGISTRY = CIVIL_COURSE_REGISTRY;
     global.registerCivilCourse = registerCivilCourse;
-})(typeof globalThis !== 'undefined' ? globalThis : window);
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {}));

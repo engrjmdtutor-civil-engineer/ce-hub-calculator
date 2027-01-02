@@ -1,7 +1,7 @@
 // Standalone civil tools UI. Formula definitions live in courses/<slug>/tools.js via tools.js.
 
 let activeCivilCourse = 'All';
-const civilToolValues = {};
+const civilToolValues = new Map();
 
 function useCivilResult(text, unit) {
     if (!text) return;
@@ -15,7 +15,8 @@ function getAvailableCivilCourses() {
     }
     const seen = new Set();
     const names = [];
-    for (const group of civilGroups || []) {
+    const groups = typeof civilGroups !== 'undefined' && Array.isArray(civilGroups) ? civilGroups : [];
+    for (const group of groups) {
         const groupCourses = Array.isArray(group.courses) ? group.courses : [group.name];
         for (const name of groupCourses) {
             if (name && !seen.has(name)) {
@@ -67,13 +68,14 @@ function getVisibleCivilGroups() {
     if (typeof getFilteredCivilGroups === 'function') {
         return getFilteredCivilGroups(activeCivilCourse);
     }
+    const groups = typeof civilGroups !== 'undefined' && Array.isArray(civilGroups) ? civilGroups : [];
     if (activeCivilCourse === 'All') {
-        return civilGroups.filter((group) => group.tools && group.tools.length > 0);
+        return groups.filter((group) => Array.isArray(group.tools) && group.tools.length > 0);
     }
-    return civilGroups
+    return groups
         .map((group) => ({
             ...group,
-            tools: (group.tools || []).filter((tool) => {
+            tools: (Array.isArray(group.tools) ? group.tools : []).filter((tool) => {
                 const courses = Array.isArray(tool.courses) ? tool.courses : [group.name];
                 return courses.includes(activeCivilCourse);
             }),
@@ -107,7 +109,7 @@ function renderCivilPanel() {
         heading.textContent = group.name;
         section.appendChild(heading);
 
-        group.tools.forEach((tool) => {
+        group.tools.forEach((tool, toolIndex) => {
             const card = document.createElement('div');
             card.className = 'civil-card';
 
@@ -132,13 +134,16 @@ function renderCivilPanel() {
 
             const fields = document.createElement('div');
             fields.className = 'civil-fields';
-            if (!civilToolValues[tool.id]) {
-                civilToolValues[tool.id] = {};
+            const toolCacheKey = `${group.name}::${tool.id || tool.name || toolIndex}`;
+            let values = civilToolValues.get(toolCacheKey);
+            if (!values) {
+                values = Object.create(null);
+                civilToolValues.set(toolCacheKey, values);
             }
-            const values = civilToolValues[tool.id];
             const inputs = [];
+            const toolFields = Array.isArray(tool.fields) ? tool.fields : [];
 
-            tool.fields.forEach((field) => {
+            toolFields.forEach((field) => {
                 if (values[field.key] === undefined) {
                     values[field.key] = String(field.value);
                 }
@@ -173,7 +178,8 @@ function renderCivilPanel() {
             let currentText = '';
 
             function refresh() {
-                const result = civilValue(tool, values);
+                const canCompute = typeof civilValue === 'function' && typeof formatCivilResult === 'function';
+                const result = canCompute ? civilValue(tool, values) : null;
                 if (result === null) {
                     currentText = '';
                     resultLine.textContent = 'Result: —';
@@ -181,7 +187,9 @@ function renderCivilPanel() {
                     return;
                 }
                 currentText = formatCivilResult(result);
-                resultLine.textContent = 'Result: ' + currentText + ' ' + tool.unit;
+                resultLine.textContent = tool.unit
+                    ? 'Result: ' + currentText + ' ' + tool.unit
+                    : 'Result: ' + currentText;
                 use.disabled = false;
             }
 
