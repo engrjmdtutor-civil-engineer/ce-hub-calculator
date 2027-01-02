@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ce-hub-v17';
+const CACHE_NAME = 'ce-hub-v18';
 
 const ASSETS = [
     './',
@@ -20,9 +20,9 @@ const ASSETS = [
     'src/core/evaluators.js',
     'src/ui/history.js',
     'civil-tools/civil-tools.css',
-    'civil-tools/solvers-index.js',
+    'civil-tools/solvers/solver.css',
+    'civil-tools/registry.js',
     'civil-tools/civil-tools-ui.js',
-    // BEGIN_GENERATED_SOLVERS
     'civil-tools/solvers/concrete/rect-volume.html',
     'civil-tools/solvers/concrete/cyl-volume.html',
     'civil-tools/solvers/concrete/concrete-weight.html',
@@ -63,7 +63,6 @@ const ASSETS = [
     'civil-tools/solvers/surveying/simple-curve-length.html',
     'civil-tools/solvers/surveying/average-end-area.html',
     'civil-tools/solvers/surveying/prism-earthwork.html',
-    // END_GENERATED_SOLVERS
     'src/core/persistence.js',
     'src/ui/menus.js',
     'src/modes/comp.js',
