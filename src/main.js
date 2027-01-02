@@ -101,6 +101,11 @@ document.addEventListener('keydown', (e) => {
         return;
     }
     if (isPanelOpen()) return;
+    // Keep Page Up and Page Down from scrolling the calculator page.
+    if (key === 'PageUp' || key === 'PageDown') {
+        if (!isEditableTarget(target)) e.preventDefault();
+        return;
+    }
     if (state.gridEditor || state.distPending) {
         if (e.ctrlKey || e.metaKey) return;
         if (key in GRID_ARROW_ACTIONS) {
