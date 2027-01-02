@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ce-hub-v14';
+const CACHE_NAME = 'ce-hub-v15';
 
 const ASSETS = [
     './',
@@ -21,6 +21,7 @@ const ASSETS = [
     'src/ui/history.js',
     'civil-tools/civil-tools.css',
     'civil-tools/courses/manifest.js',
+    'civil-tools/courses/solvers-index.js',
     'civil-tools/courses/concrete/tools.js',
     'civil-tools/courses/steel/tools.js',
     'civil-tools/courses/hydraulics/tools.js',
@@ -28,7 +29,51 @@ const ASSETS = [
     'civil-tools/courses/construction-estimates/tools.js',
     'civil-tools/courses/surveying/tools.js',
     'civil-tools/tools.js',
+    'civil-tools/diagrams.js',
+    'civil-tools/solver-page.js',
     'civil-tools/panel.js',
+    // BEGIN_GENERATED_SOLVERS
+    'civil-tools/solvers/concrete/rect-volume.html',
+    'civil-tools/solvers/concrete/cyl-volume.html',
+    'civil-tools/solvers/concrete/concrete-weight.html',
+    'civil-tools/solvers/concrete/slab-volume.html',
+    'civil-tools/solvers/concrete/beam-volume.html',
+    'civil-tools/solvers/concrete/dry-concrete-volume.html',
+    'civil-tools/solvers/concrete/cement-bags-mix.html',
+    'civil-tools/solvers/steel/rebar-unit-weight.html',
+    'civil-tools/solvers/steel/rebar-weight.html',
+    'civil-tools/solvers/steel/plate-weight.html',
+    'civil-tools/solvers/steel/rebar-area.html',
+    'civil-tools/solvers/steel/steel-bar-spacing.html',
+    'civil-tools/solvers/steel/steel-axial-stress.html',
+    'civil-tools/solvers/steel/euler-buckling.html',
+    'civil-tools/solvers/hydraulics/flow-rate.html',
+    'civil-tools/solvers/hydraulics/pipe-flow-rate.html',
+    'civil-tools/solvers/hydraulics/pipe-velocity.html',
+    'civil-tools/solvers/hydraulics/manning-flow.html',
+    'civil-tools/solvers/hydraulics/darcy-weisbach.html',
+    'civil-tools/solvers/soil-mechanics/moisture-content.html',
+    'civil-tools/solvers/soil-mechanics/bulk-unit-weight.html',
+    'civil-tools/solvers/soil-mechanics/dry-unit-weight.html',
+    'civil-tools/solvers/soil-mechanics/void-ratio.html',
+    'civil-tools/solvers/soil-mechanics/degree-saturation.html',
+    'civil-tools/solvers/soil-mechanics/terzaghi-bearing.html',
+    'civil-tools/solvers/construction-estimates/excavation-volume.html',
+    'civil-tools/solvers/construction-estimates/formwork-area.html',
+    'civil-tools/solvers/construction-estimates/chb-quantity.html',
+    'civil-tools/solvers/construction-estimates/tile-quantity.html',
+    'civil-tools/solvers/construction-estimates/paint-coverage.html',
+    'civil-tools/solvers/surveying/slope-percent.html',
+    'civil-tools/solvers/surveying/slope-distance.html',
+    'civil-tools/solvers/surveying/reduced-level.html',
+    'civil-tools/solvers/surveying/height-instrument.html',
+    'civil-tools/solvers/surveying/traverse-latitude.html',
+    'civil-tools/solvers/surveying/traverse-departure.html',
+    'civil-tools/solvers/surveying/simple-curve-tangent.html',
+    'civil-tools/solvers/surveying/simple-curve-length.html',
+    'civil-tools/solvers/surveying/average-end-area.html',
+    'civil-tools/solvers/surveying/prism-earthwork.html',
+    // END_GENERATED_SOLVERS
     'src/core/persistence.js',
     'src/ui/menus.js',
     'src/modes/comp.js',
@@ -106,9 +151,15 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
         }).catch(async () => {
-            const cached = await caches.match(request);
+            const cached = (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true }));
             if (cached) return cached;
-            if (request.mode === 'navigate') return caches.match('index.html');
+            if (request.mode === 'navigate') {
+                if (url.pathname.startsWith('/civil-tools/')) {
+                    const hub = await caches.match('civil-tools/index.html');
+                    if (hub) return hub;
+                }
+                return caches.match('index.html');
+            }
             return Response.error();
         })
     );

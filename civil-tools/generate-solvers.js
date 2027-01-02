@@ -154,7 +154,28 @@ function main() {
     );
     fs.writeFileSync(templatePath, templateHtml, 'utf8');
 
-    console.log(`Generated ${count} standalone solver HTML files and courses/solvers-index.js.`);
+    // Sync standalone solver HTML paths into root sw.js for offline PWA caching
+    const swPath = path.join(CIVIL_ROOT, '..', 'sw.js');
+    if (fs.existsSync(swPath)) {
+        const swSource = fs.readFileSync(swPath, 'utf8');
+        const beginMarker = '    // BEGIN_GENERATED_SOLVERS';
+        const endMarker = '    // END_GENERATED_SOLVERS';
+        const startIdx = swSource.indexOf(beginMarker);
+        const endIdx = swSource.indexOf(endMarker);
+        if (startIdx >= 0 && endIdx > startIdx) {
+            const lines = [];
+            for (const course of index) {
+                for (const solver of course.solvers) {
+                    lines.push(`    'civil-tools/${solver.file}',`);
+                }
+            }
+            const nextBlock = `${beginMarker}\n${lines.join('\n')}\n${endMarker}`;
+            const updatedSw = swSource.slice(0, startIdx) + nextBlock + swSource.slice(endIdx + endMarker.length);
+            fs.writeFileSync(swPath, updatedSw, 'utf8');
+        }
+    }
+
+    console.log(`Generated ${count} standalone solver HTML files, courses/solvers-index.js, and synced sw.js.`);
 }
 
 main();

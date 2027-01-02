@@ -433,6 +433,71 @@
         syncActionButtons();
     }
 
+    const FAVORITES_KEY = 'ce-hub-civil-favorites';
+    const RECENT_KEY = 'ce-hub-civil-recent';
+    const MAX_RECENT = 6;
+
+    function readJsonList(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function writeJsonList(key, list) {
+        try { localStorage.setItem(key, JSON.stringify(list)); } catch (_) {}
+    }
+
+    function solverKey(courseSlug, solverId) {
+        return `${courseSlug}/${solverId}`;
+    }
+
+    function recordRecentSolver(courseSlug, solverId) {
+        if (!courseSlug || !solverId) return;
+        const key = solverKey(courseSlug, solverId);
+        const list = readJsonList(RECENT_KEY).filter((item) => item !== key);
+        list.unshift(key);
+        writeJsonList(RECENT_KEY, list.slice(0, MAX_RECENT));
+    }
+
+    function bindFavoriteButton(courseSlug, solverId) {
+        const actions = document.querySelector('.header-actions');
+        if (!actions || !courseSlug || !solverId || document.getElementById('civil-fav-toggle')) return;
+        const key = solverKey(courseSlug, solverId);
+        const btn = document.createElement('button');
+        btn.id = 'civil-fav-toggle';
+        btn.type = 'button';
+        btn.className = 'back-link civil-fav-btn';
+
+        const sync = () => {
+            const saved = readJsonList(FAVORITES_KEY).includes(key);
+            btn.textContent = saved ? '★ Saved' : '☆ Save';
+            btn.setAttribute('aria-pressed', String(saved));
+            btn.setAttribute('aria-label', saved ? 'Remove solver from favorites' : 'Save solver to favorites');
+        };
+
+        btn.addEventListener('click', () => {
+            const current = readJsonList(FAVORITES_KEY);
+            const next = current.includes(key) ? current.filter((item) => item !== key) : [key, ...current];
+            writeJsonList(FAVORITES_KEY, next);
+            sync();
+        });
+
+        sync();
+        actions.insertBefore(btn, actions.firstChild);
+    }
+
+    function registerOfflineWorker() {
+        if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+        if (typeof window === 'undefined' || !window.location || !/^https?:/.test(window.location.protocol)) return;
+        const calcUrl = getBodyAttr('data-calc-url', '../../../index.html');
+        const swUrl = calcUrl.replace(/index\.html$/, 'sw.js');
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+
     function initSolverPage() {
         bindActions();
         const courseSlug = getBodyAttr('data-course', '');
@@ -450,8 +515,14 @@
             }
         }
 
+        if (foundTool) {
+            recordRecentSolver(courseSlug, solverId);
+            bindFavoriteButton(courseSlug, solverId);
+        }
+
         renderNavigation(courseSlug, solverId, courseName, foundTool ? foundTool.name : solverId);
         renderSolverCard(foundTool);
+        registerOfflineWorker();
     }
 
     if (typeof document !== 'undefined' && document.readyState === 'loading') {

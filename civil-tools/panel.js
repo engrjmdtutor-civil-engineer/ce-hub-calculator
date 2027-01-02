@@ -137,10 +137,93 @@ function renderCivilDirectory() {
 
     section.appendChild(cardsWrap);
     list.appendChild(section);
+    renderQuickAccessStrip(courses);
+}
+
+const CIVIL_FAVORITES_KEY = 'ce-hub-civil-favorites';
+const CIVIL_RECENT_KEY = 'ce-hub-civil-recent';
+
+function readStoredSolverKeys(key) {
+    try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+function buildSolverLookup(courses) {
+    const map = new Map();
+    for (const course of courses) {
+        for (const solver of course.solvers || []) {
+            map.set(`${course.slug}/${solver.id}`, { ...solver, courseName: course.name });
+        }
+    }
+    return map;
+}
+
+function renderQuickAccessStrip(courses) {
+    const main = document.querySelector('main.civil-page');
+    const filter = document.getElementById('civil-course-filter');
+    if (!main || !filter) return;
+
+    let strip = document.getElementById('civil-quick-access');
+    const lookup = buildSolverLookup(courses);
+    const favItems = readStoredSolverKeys(CIVIL_FAVORITES_KEY).map((k) => lookup.get(k)).filter(Boolean);
+    const recentItems = readStoredSolverKeys(CIVIL_RECENT_KEY).map((k) => lookup.get(k)).filter(Boolean);
+
+    if (!favItems.length && !recentItems.length) {
+        if (strip) strip.remove();
+        return;
+    }
+
+    if (!strip) {
+        strip = document.createElement('section');
+        strip.id = 'civil-quick-access';
+        strip.className = 'civil-quick-access';
+        strip.setAttribute('aria-label', 'Saved and recent solvers');
+        main.insertBefore(strip, filter);
+    }
+
+    strip.textContent = '';
+
+    const appendRow = (titleText, items) => {
+        if (!items.length) return;
+        const row = document.createElement('div');
+        row.className = 'civil-quick-row';
+        const label = document.createElement('span');
+        label.className = 'civil-quick-label';
+        label.textContent = titleText;
+        row.appendChild(label);
+        items.forEach((item) => {
+            const a = document.createElement('a');
+            a.className = 'solver-pill-link';
+            a.href = item.file;
+            a.textContent = item.name;
+            a.title = `${item.name} (${item.courseName})`;
+            row.appendChild(a);
+        });
+        strip.appendChild(row);
+    };
+
+    appendRow('★ Saved', favItems);
+    appendRow('Recent', recentItems);
+}
+
+function registerCivilToolsServiceWorker() {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    if (typeof window === 'undefined' || !window.location || !/^https?:/.test(window.location.protocol)) return;
+    navigator.serviceWorker.register('../sw.js').catch(() => {});
+}
+
+function initCivilToolsHub() {
+    renderCivilDirectory();
+    registerCivilToolsServiceWorker();
 }
 
 if (typeof document !== 'undefined' && document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderCivilDirectory);
+    document.addEventListener('DOMContentLoaded', initCivilToolsHub);
 } else {
-    renderCivilDirectory();
+    initCivilToolsHub();
 }

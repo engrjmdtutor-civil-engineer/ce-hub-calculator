@@ -221,3 +221,100 @@ test('every standalone solver HTML file loads, navigates, computes, validates, a
 
     assert.ok(diagramCount >= 15, 'key standalone solvers render live SVG diagrams');
 });
+
+test('service worker precaches every Civil Tools asset and standalone solver HTML page', () => {
+    const swPath = path.join(process.cwd(), 'sw.js');
+    const swSource = fs.readFileSync(swPath, 'utf8');
+    const match = swSource.match(/const ASSETS = \[([\s\S]*?)\];/);
+    assert.ok(match, 'ASSETS array exists in sw.js');
+    const assets = [...match[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+
+    for (const required of [
+        'civil-tools/index.html',
+        'civil-tools/civil-tools.css',
+        'civil-tools/courses/manifest.js',
+        'civil-tools/courses/solvers-index.js',
+        'civil-tools/tools.js',
+        'civil-tools/diagrams.js',
+        'civil-tools/solver-page.js',
+        'civil-tools/panel.js',
+    ]) {
+        assert.ok(assets.includes(required), `sw.js missing ${required}`);
+    }
+
+    for (const [, slug, tools] of EXPECTED) {
+        for (const [id] of tools) {
+            const rel = `civil-tools/solvers/${slug}/${id}.html`;
+            assert.ok(assets.includes(rel), `sw.js missing standalone solver ${rel}`);
+            assert.ok(fs.existsSync(path.join(process.cwd(), rel)), `missing file on disk: ${rel}`);
+        }
+    }
+
+    assert.match(swSource, /ignoreSearch:\s*true/, 'sw.js matches cached pages ignoring query parameters');
+    assert.match(swSource, /civil-tools\/index\.html/, 'sw.js falls back to Civil Tools hub offline');
+});
+
+test('standalone solver Save toggle and recent tracking stay in localStorage and surface on hub', async (t) => {
+    if (!JSDOM) {
+        t.skip('JSDOM unavailable');
+        return;
+    }
+
+    const store = new Map();
+    const attachStorage = (win) => {
+        Object.defineProperty(win, 'localStorage', {
+            configurable: true,
+            value: {
+                getItem: (k) => (store.has(k) ? store.get(k) : null),
+                setItem: (k, v) => store.set(String(k), String(v)),
+                removeItem: (k) => store.delete(String(k)),
+                clear: () => store.clear(),
+            },
+        });
+    };
+
+    const runWithStorage = async (filePath) => {
+        const pageErrors = [];
+        const vc = new VirtualConsole();
+        vc.on('jsdomError', (e) => pageErrors.push(String(e.message || e)));
+        vc.on('error', (e) => pageErrors.push(String(e)));
+        const dom = new JSDOM(fs.readFileSync(filePath, 'utf8'), {
+            url: 'file://' + filePath,
+            resources: 'usable',
+            runScripts: 'dangerously',
+            virtualConsole: vc,
+            beforeParse: attachStorage,
+        });
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return { dom, errors: pageErrors };
+    };
+
+    const solverFile = path.join(process.cwd(), 'civil-tools', 'solvers', 'steel', 'euler-buckling.html');
+    const { dom: sDom, errors: sErrors } = await runWithStorage(solverFile);
+    try {
+        const favBtn = sDom.window.document.getElementById('civil-fav-toggle');
+        assert.ok(favBtn, 'favorite button exists on standalone solver');
+        assert.equal(favBtn.getAttribute('aria-pressed'), 'false');
+        favBtn.click();
+        assert.equal(favBtn.getAttribute('aria-pressed'), 'true');
+        assert.deepEqual(JSON.parse(store.get('ce-hub-civil-favorites')), ['steel/euler-buckling']);
+        assert.deepEqual(JSON.parse(store.get('ce-hub-civil-recent')), ['steel/euler-buckling']);
+        assert.deepEqual(sErrors, []);
+    } finally {
+        sDom.window.close();
+    }
+
+    const hubFile = path.join(process.cwd(), 'civil-tools', 'index.html');
+    const { dom: hDom, errors: hErrors } = await runWithStorage(hubFile);
+    try {
+        const quick = hDom.window.document.getElementById('civil-quick-access');
+        assert.ok(quick, 'quick access strip renders when favorites/recent exist');
+        assert.match(quick.textContent, /Euler buckling load/);
+        const filterBtns = [...hDom.window.document.querySelectorAll('#civil-course-filter .course-filter-btn')];
+        assert.equal(filterBtns.length, EXPECTED.length, 'course filter remains strictly per-course');
+        assert.deepEqual(hErrors, []);
+    } finally {
+        hDom.window.close();
+    }
+});
+
