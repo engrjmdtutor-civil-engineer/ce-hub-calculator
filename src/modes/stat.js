@@ -80,11 +80,9 @@ function statPromptHtml(cols) {
 
 function renderStatEditor() {
     const cols = statColumns();
-    const maxRows = 5;
-    const total = Math.max(maxRows, state.statData.length);
-    const start = Math.max(0, Math.min(state.statRow - 2, total - maxRows));
+    const total = Math.max(1, state.statData.length);
     const rows = [];
-    for (let i = start; i < start + maxRows; i++) {
+    for (let i = 0; i < total; i++) {
         const data = state.statData[i];
         const cells = cols.map((key, c) => {
             const selected = state.statRow === i && state.statCol === c;

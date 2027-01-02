@@ -251,13 +251,16 @@ function renderDataScreen(options) {
         for (const row of options.rows || []) {
             html += '<tr>';
             if (rowNumbers) html += `<th class="data-row-head" scope="row">${escapeDisplayText(String(row.number ?? ''))}</th>`;
-            for (const cell of row.cells || []) {
+            const rowCells = Array.isArray(row.cells) ? row.cells : [];
+            for (let c = 0; c < columns.length; c++) {
+                const cell = rowCells[c] || {};
                 html += `<td class="data-cell${cell.selected ? ' selected' : ''}">${escapeDisplayText(cell.text || '')}</td>`;
             }
             html += '</tr>';
         }
         html += '</tbody></table>';
         dataTableWrapEl.innerHTML = html;
+        dataTableWrapEl.querySelector?.('td.selected')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
 
     if (dataPromptEl) dataPromptEl.innerHTML = options.prompt || '';

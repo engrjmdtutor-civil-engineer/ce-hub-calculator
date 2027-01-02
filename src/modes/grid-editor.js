@@ -9,11 +9,11 @@ function renderGridEditor() {
     if (!g) return;
     const rows = [];
     for (let i = 0; i < g.rows; i++) {
-        const cells = g.columns.map((_, c) => {
+        const cells = Array.from({ length: g.cols }, (_, c) => {
             const selected = g.row === i && g.col === c;
             let text = '';
             if (selected && g.editing) text = g.tail;
-            else if (i < g.rows && g.data[i]) text = gridNumberText(g.data[i][c]);
+            else if (g.data[i]) text = gridNumberText(g.data[i][c]);
             return { text, selected };
         });
         rows.push({ number: i + 1, cells });
@@ -34,8 +34,15 @@ function renderGridEditor() {
 }
 
 function openGridEditor(config) {
-    const data = Array.from({ length: config.rows }, (_, r) =>
-        Array.from({ length: config.cols }, (_, c) => {
+    const rows = Math.max(1, Number(config.rows) || 1);
+    const cols = Math.max(1, Number(config.cols) || 1);
+    const columns = Array.from({ length: cols }, (_, i) =>
+        Array.isArray(config.columns) && config.columns[i] !== undefined
+            ? config.columns[i]
+            : String(i + 1)
+    );
+    const data = Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => {
             const value = config.data && config.data[r] ? config.data[r][c] : null;
             return config.data && typeof value === 'number' && Number.isFinite(value) ? value : null;
         })
@@ -44,9 +51,9 @@ function openGridEditor(config) {
         kind: config.kind,
         eqnKind: config.eqnKind || null,
         name: config.name || '',
-        rows: config.rows,
-        cols: config.cols,
-        columns: config.columns || Array.from({ length: config.cols }, (_, i) => String(i + 1)),
+        rows,
+        cols,
+        columns,
         data,
         row: 0,
         col: 0,

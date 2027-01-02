@@ -503,7 +503,7 @@ main {
 
 .data-table {
     width: 100%;
-    height: 100%;
+    height: auto;
     border-collapse: collapse;
     table-layout: fixed;
     font-family: 'Share Tech Mono', monospace;
