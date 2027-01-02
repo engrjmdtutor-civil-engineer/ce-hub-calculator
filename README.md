@@ -52,7 +52,7 @@ Open `civil-tools/index.html` directly, or press the ruler button in the calcula
 
 Open `index.html` or `civil-tools/index.html` in a browser, or serve the folder with any static web server.
 
-To add a mode, add its name in `src/data/mode-config.js` and put its logic in `src/modes/`. To add or edit a civil formula, edit `civil-tools/tools.js`.
+To add a mode, add its name in `src/data/mode-config.js` and put its logic in `src/modes/`. To add or edit a civil formula, edit its standalone HTML file under `civil-tools/solvers/<course>/`.
 
 ```bash
 npm install
@@ -64,7 +64,7 @@ The layout tests need Chromium. If it is missing, run `npx playwright install --
 ## Project files
 
 - `index.html`: the calculator entry point. It loads the styles and scripts in order.
-- `civil-tools/`: `index.html` (the standalone civil tools entry point), `civil-tools.css` (standalone page styles), `tools.js` (formulas and inputs), and `panel.js` (standalone page UI).
+- `civil-tools/`: `index.html` (hub page), `civil-tools.css` (shared styles for the hub and every solver), `civil-tools-shared.js` (validation, steps, formatting, diagrams), `civil-tools-ui.js` (hub and solver page UI), and standalone solver HTML files in `solvers/<course>/`.
 - `src/styles/`: `themes.css` (color and theme variables), `layout.css` (layout, display, keypad, panels), and `responsive.css` (phone and reduced-motion rules).
 - `src/core/`: `calc-syntax.js`, `math-engine.js`, `state.js`, `math-utils.js`, `parser.js`, `evaluators.js`, and `persistence.js` (calculation logic and saved work).
 - `src/modes/`: `comp.js` (COMP/CPLX shared operations), `stat.js` (STAT), `base-n.js` (BASE-N), `mode-menu.js` (MODE menu), `eqn.js` (EQN), `table.js` (TABLE), `matx.js` (MATX), `vctr.js` (VCTR), `dist.js` (DIST), `grid-editor.js` (shared grid editor), and `advanced-shared.js` (shared result helpers).

@@ -5,15 +5,24 @@ Each Civil Tools solver lives in its own self-contained HTML file under `solvers
 ## Structure
 
 - `index.html` — Hub directory page with per-course filter linking directly to every standalone solver HTML file.
-- `solvers/<course-slug>/<solver-id>.html` — Self-contained standalone page for each solver (inline `window.CIVIL_SOLVER` formulas/validation/steps, breadcrumb, course solver strip, quick-jump switcher, prev/next links, SVG diagram, Copy, and Send to Calculator).
+- `solvers/<course-slug>/<solver-id>.html` — One standalone page per solver (inline `window.CIVIL_SOLVER` formulas/validation/steps, breadcrumb, course solver strip, quick-jump switcher, prev/next links, SVG diagram, Copy, and Send to Calculator).
 - `solvers/_template.html` — Starter template for adding new standalone solvers.
 - `solvers-index.js` — Auto-generated directory metadata used by the hub and cross-solver navigation.
-- `tools.js` — Shared validation (`validateCivilInputs`), step builder (`getCivilSteps`), and formatting helpers.
-- `diagrams.js` — Live SVG schematic diagram generator (`getCivilDiagramSvg`).
-- `solver-page.js` — Shared controller for standalone solver HTML pages.
-- `panel.js` — Per-course directory controller for `index.html`.
+- `civil-tools.css` — One shared stylesheet loaded by the hub and every solver page. Theme tokens and responsive styles stay in this file, so design stays uniform.
+- `civil-tools-shared.js` — Shared helpers loaded by every solver page, in two sections:
+  - `SECTION 1: INPUT VALIDATION, STEPS AND FORMATTING` — `validateCivilInputs`, `getCivilSteps`, `civilValue`, `formatCivilResult`, `formatCivilNumber`.
+  - `SECTION 2: LIVE SVG DIAGRAMS` — `getCivilDiagramSvg` and the diagram builders.
+- `civil-tools-ui.js` — Page controllers, in two sections:
+  - `SECTION 1: HUB DIRECTORY CONTROLLER` — course filter, solver cards, saved/recent strip. Runs on the hub page (`#civil-list`).
+  - `SECTION 2: SOLVER PAGE CONTROLLER` — renders one solver page, navigation, steps, diagram, pager, favorites. Runs on solver pages (`#solver-mount`).
 - `generate-solvers.js` — Scans `solvers/<course-slug>/<solver-id>.html` to rebuild `solvers-index.js` and sync `sw.js`.
-- `civil-tools.css` — Theme tokens and responsive styles.
+
+## Where to Edit
+
+- Change one formula, input, or validation rule: edit `window.CIVIL_SOLVER` in `solvers/<course-slug>/<solver-id>.html`.
+- Change validation, step output, number format, or an SVG diagram: edit the matching section of `civil-tools-shared.js`.
+- Change hub cards, filters, navigation, or solver page behaviour: edit the matching section of `civil-tools-ui.js`.
+- Change colors, spacing, or layout for every page: edit `civil-tools.css`.
 
 ## Add a New Solver
 
