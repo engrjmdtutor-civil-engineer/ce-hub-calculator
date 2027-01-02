@@ -50,6 +50,7 @@ function openGridEditor(config) {
     state.gridEditor = {
         kind: config.kind,
         eqnKind: config.eqnKind || null,
+        ratioKind: config.ratioKind || null,
         name: config.name || '',
         rows,
         cols,
@@ -132,8 +133,8 @@ function finishGridEditor() {
         updateDisplay(`Vct${g.name} saved`);
         return;
     }
-    if (g.kind === 'eqn') {
-        const result = solveEqnGrid(g);
+    if (g.kind === 'eqn' || g.kind === 'ratio') {
+        const result = g.kind === 'ratio' ? solveRatioGrid(g) : solveEqnGrid(g);
         state.gridEditor = null;
         hideDataScreen();
         if (result.error) {
@@ -142,6 +143,7 @@ function finishGridEditor() {
             showModeError(g.title, result.error);
             return;
         }
+        commitPreAnswer();
         state.expression = result.summary;
         state.cursor = result.summary.length;
         state.answer = result.answer;

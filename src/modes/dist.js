@@ -106,6 +106,7 @@ function finishDistInput(pending) {
         return;
     }
     const text = formatResult(result);
+    commitPreAnswer();
     state.expression = summary;
     state.cursor = summary.length;
     state.answer = result;

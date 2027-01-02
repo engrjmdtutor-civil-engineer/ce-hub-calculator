@@ -314,7 +314,15 @@ function openAppsMenu() {
                 { label: 'Max(', run: insert('Max(') },
                 { label: 'Min(', run: insert('Min(') },
             ];
-            break;
+            openPagedMenuPages('COMP', [
+                items.slice(0, 8),
+                items.slice(8),
+                [
+                    { label: 'Ratio', run: () => openRatioMenu() },
+                    { label: 'PreAns', run: insert('PreAns') },
+                ],
+            ]);
+            return;
         default:
             items = conversionCategories.map((category) => ({
                 label: category.name,

@@ -45,6 +45,10 @@ const state = {
     answerText: null,
     answerComplex: null,
     answerMatrix: null,
+    preAnswer: 0,
+    preAnswerText: null,
+    blockIndex: null,
+    blockStmtIndex: null,
     memory: 0,
     shift: false,
     alpha: false,
@@ -87,6 +91,15 @@ const state = {
     distPending: null,
     tableEditor: null,
 };
+
+function commitPreAnswer() {
+    if (state.justEvaluated || state.lastResultText !== '' || state.answer !== 0 || state.answerText !== null) {
+        state.preAnswer = Number.isFinite(state.answer) ? state.answer : 0;
+        state.preAnswerText = state.answerText || null;
+    }
+    state.blockIndex = null;
+    state.blockStmtIndex = null;
+}
 
 // === THEME ===
 function setTheme(themeName) {

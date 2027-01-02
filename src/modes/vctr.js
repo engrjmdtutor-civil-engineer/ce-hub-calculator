@@ -46,6 +46,8 @@ function openVectorMenu() {
         { label: 'VctAns', run: () => insertText('VctAns', true) },
         { label: 'Dot(', run: () => insertText('Dot(', true) },
         { label: 'Abs(', run: () => insertText('Abs(', true) },
+        { label: 'Angle(', run: () => insertText('Angle(', true) },
+        { label: 'Unit(', run: () => insertText('Unit(', true) },
     ]);
 }
 
@@ -83,9 +85,77 @@ function substituteVectorNames(source) {
     });
 }
 
+function vectorValueFromText(text, math) {
+    const resolved = resolveVectorCalls(text, math);
+    const expression = substituteVectorNames(rewriteVectorExpression(resolved));
+    let value = math.evaluate(expression);
+    if (value && typeof value.toArray === 'function') value = value.toArray();
+    if (!isVectorData(value)) throw new Error('Dimension mismatch');
+    return value;
+}
+
+function vectorAngleBetween(v1, v2) {
+    if (!isVectorData(v1) || !isVectorData(v2) || v1.length !== v2.length) {
+        throw new Error('Dimension mismatch');
+    }
+    const m1 = Math.hypot(...v1);
+    const m2 = Math.hypot(...v2);
+    if (m1 === 0 || m2 === 0) throw new Error('Zero vector');
+    let dot = 0;
+    for (let i = 0; i < v1.length; i++) dot += v1[i] * v2[i];
+    const cosTheta = Math.max(-1, Math.min(1, dot / (m1 * m2)));
+    return toDegrees(Math.acos(cosTheta));
+}
+
+function unitVector(v) {
+    if (!isVectorData(v)) throw new Error('Dimension mismatch');
+    const mag = Math.hypot(...v);
+    if (mag === 0) throw new Error('Zero vector');
+    return v.map((component) => component / mag);
+}
+
+// Angle( and Unit( are resolved before math.js evaluation so nested expressions
+// such as Abs(Unit(VctA)) and Angle(Unit(VctA),VctB) work seamlessly.
+function resolveVectorCalls(source, math) {
+    let text = String(source);
+    const names = ['Angle(', 'Unit('];
+    for (;;) {
+        let found = null;
+        for (const name of names) {
+            const idx = text.indexOf(name);
+            if (idx !== -1 && (!found || idx < found.idx)) found = { idx, name };
+        }
+        if (!found) return text;
+        const start = found.idx + found.name.length;
+        let depth = 1;
+        let i = start;
+        for (; i < text.length && depth > 0; i++) {
+            if (text[i] === '(') depth++;
+            else if (text[i] === ')') depth--;
+        }
+        if (depth !== 0) throw new Error('Syntax error: missing parenthesis');
+        const inner = text.slice(start, i - 1);
+        let replacement;
+        if (found.name === 'Unit(') {
+            if (!inner.trim() || splitTopLevelCommas(inner).length !== 1) {
+                throw new Error('Syntax error: expected 1 vector');
+            }
+            replacement = JSON.stringify(unitVector(vectorValueFromText(inner, math)));
+        } else {
+            const args = splitTopLevelCommas(inner);
+            if (args.length !== 2) throw new Error('Syntax error: expected 2 vectors');
+            const v1 = vectorValueFromText(args[0], math);
+            const v2 = vectorValueFromText(args[1], math);
+            replacement = JSON.stringify(vectorAngleBetween(v1, v2));
+        }
+        text = text.slice(0, found.idx) + replacement + text.slice(i);
+    }
+}
+
 function evaluateVectorExpression(source) {
     return MathEngine.ensureMathJs().then((math) => {
-        const expression = substituteVectorNames(rewriteVectorExpression(source));
+        const resolved = resolveVectorCalls(source, math);
+        const expression = substituteVectorNames(rewriteVectorExpression(resolved));
         let value = math.evaluate(expression);
         if (value && typeof value.toArray === 'function') value = value.toArray();
         if (Array.isArray(value)) {

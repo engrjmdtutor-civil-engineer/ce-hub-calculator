@@ -157,7 +157,7 @@
             // Forced complex output markers are stripped; they only set the display format.
             prepared = prepared.replace(/▶r∠θ/g, '').replace(/▶a\+bi/g, '');
             var expression = toMathSyntax(prepared, opts);
-            var scope = angleScope(math, Object.assign({ ans: 0, mem: 0 }, opts.scope), opts.angle);
+            var scope = angleScope(math, Object.assign({ ans: 0, preans: 0, mem: 0 }, opts.scope), opts.angle);
             var value = math.evaluate(expression, scope);
 
             return {

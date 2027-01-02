@@ -13,6 +13,7 @@ function modeErrorDetail(error, kind) {
         return `Dimension ERROR: check ${kind === 'vector' ? 'vector' : 'matrix'} size`;
     }
     if (/invert|singular|determinant/i.test(message)) return 'Math ERROR: singular matrix';
+    if (/zero vector/i.test(message)) return 'Math ERROR: zero vector';
     if (/undefined|not defined|not set|empty/i.test(message)) return 'Math ERROR: matrix or vector not set';
     if (/syntax|unexpected|parenthesis|end of expression/i.test(message)) {
         return 'Syntax ERROR: check expression';
@@ -25,6 +26,7 @@ function finishMatrixVectorResult(source, result, kind) {
         const grid = result.value;
         const formatted = grid.map((row) => row.map((cell) => (typeof cell === 'number' ? formatResult(cell) : String(cell))));
         const text = formatted.map((row) => `[${row.join(', ')}]`).join(' ');
+        commitPreAnswer();
         state.matrixAns = JSON.parse(JSON.stringify(grid));
         state.answer = typeof grid[0][0] === 'number' ? grid[0][0] : state.answer;
         state.answerText = JSON.stringify(grid);
@@ -40,6 +42,7 @@ function finishMatrixVectorResult(source, result, kind) {
     }
     if (result.kind === 'vector') {
         const vector = result.value;
+        commitPreAnswer();
         state.vectorAns = vector.slice();
         const text = `[${vector.map((value) => formatResult(value)).join(', ')}]`;
         state.answer = vector[0];
@@ -56,6 +59,7 @@ function finishMatrixVectorResult(source, result, kind) {
     }
     const value = result.value;
     const text = formatResult(value);
+    commitPreAnswer();
     state.answer = value;
     state.answerText = null;
     state.answerMatrix = null;

@@ -95,7 +95,7 @@
                     while (atomStart > 0 && /[A-Za-z√∛]/.test(trimmed[atomStart - 1])) atomStart--;
                 }
             } else {
-                var match = trimmed.match(/((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_][A-Za-z0-9_]*|π|Ans)$/);
+                var match = trimmed.match(/((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_][A-Za-z0-9_]*|π|PreAns|Ans)$/);
                 if (match) atomStart = trimmed.length - match[0].length;
             }
             if (atomStart < 0) { out += ch; continue; }
@@ -183,7 +183,9 @@
             .replace(/π/g, mode === 'latex' ? '\\pi ' : 'pi')
             .replace(/√/g, mode === 'latex' ? '\\sqrt' : 'sqrt')
             .replace(/∛/g, mode === 'latex' ? '\\sqrt[3]' : 'cbrt')
-            .replace(/Ans/g, mode === 'latex' ? '\\mathrm{Ans}' : 'ans');
+            .replace(/PreAns/g, '\u0002')
+            .replace(/Ans/g, mode === 'latex' ? '\\mathrm{Ans}' : 'ans')
+            .replace(/\u0002/g, mode === 'latex' ? '\\mathrm{PreAns}' : 'preans');
 
         // math.js spells a few names differently. Order matters: log goes first
         // so the new "log(" from ln is not turned into log10 again.
@@ -199,7 +201,7 @@
         if (mode !== 'latex' && memoryName !== 'M') s = s.replace(/M(?!ax\b|in\b)/g, memoryName);
 
         // math.js reads "pi2" or "A2" as one unknown name, so split a name from a digit.
-        if (mode === 'mathjs') s = s.replace(/(pi|ans|mem|[A-FXY])(?=\d)/g, '$1*');
+        if (mode === 'mathjs') s = s.replace(/(preans|pi|ans|mem|[A-FXY])(?=\d)/g, '$1*');
 
         // LaTeX only: leftover marks, small powers of ten, brackets and the caret bar
         if (mode === 'latex') {

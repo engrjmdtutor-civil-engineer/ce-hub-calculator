@@ -147,3 +147,44 @@ function openEqnMenu() {
         },
     ]);
 }
+
+// === RATIO SOLVER (Canon F-789SGA: A:B=X:D and A:B=C:X) ===
+
+function solveRatioGrid(grid) {
+    const values = grid.data[0].map((value) => (typeof value === 'number' && Number.isFinite(value) ? value : 0));
+    const [a, b, third] = values;
+    if (grid.ratioKind === 'X_D') {
+        if (b === 0) return { error: 'Math ERROR: divide by zero' };
+        const x = (a * third) / b;
+        if (!Number.isFinite(x)) return { error: 'Math ERROR: check input' };
+        const summary = `${formatResult(a)}:${formatResult(b)}=X:${formatResult(third)}`;
+        const text = `X=${formatResult(x)}`;
+        return { summary, text, answer: x, answerText: null };
+    }
+    if (a === 0) return { error: 'Math ERROR: divide by zero' };
+    const x = (b * third) / a;
+    if (!Number.isFinite(x)) return { error: 'Math ERROR: check input' };
+    const summary = `${formatResult(a)}:${formatResult(b)}=${formatResult(third)}:X`;
+    const text = `X=${formatResult(x)}`;
+    return { summary, text, answer: x, answerText: null };
+}
+
+function openRatioEditor(kind) {
+    const isXD = kind === 'X_D';
+    openGridEditor({
+        kind: 'ratio',
+        ratioKind: isXD ? 'X_D' : 'C_X',
+        rows: 1,
+        cols: 3,
+        columns: isXD ? ['A', 'B', 'D'] : ['A', 'B', 'C'],
+        title: isXD ? 'A:B=X:D' : 'A:B=C:X',
+        badge: 'R',
+    });
+}
+
+function openRatioMenu() {
+    openPagedMenu('RATIO', [
+        { label: 'A:B=X:D', run: () => openRatioEditor('X_D') },
+        { label: 'A:B=C:X', run: () => openRatioEditor('C_X') },
+    ]);
+}

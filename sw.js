@@ -71,8 +71,6 @@ const ASSETS = [
     'assets/katex/fonts/KaTeX_Typewriter-Regular.woff2',
     'assets/mathjs/math.min.js',
     'assets/homebg.jpeg',
-    'assets/icon-192.png',
-    'assets/icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {

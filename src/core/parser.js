@@ -77,7 +77,7 @@ const functionNames = new Set([
 
 // "Xsin(X)" or "XY" is typed without a × key. Split a letter run into the
 // variable letters and the name after them, so implicit multiplication works.
-const constantNames = new Set(['pi', 'e', 'ans', 'mem']);
+const constantNames = new Set(['pi', 'e', 'ans', 'preans', 'mem']);
 
 function splitJoinedName(ident) {
     if (ident.length <= 1) return [ident];
@@ -144,6 +144,7 @@ function resolveConstant(name) {
     if (name === 'pi') return Math.PI;
     if (name === 'e') return Math.E;
     if (name === 'ans') return state.answer;
+    if (name === 'preans') return state.preAnswer;
     if (name === 'mem' || name === 'M') return state.memory;
     if (Object.prototype.hasOwnProperty.call(state.variables, name)) return state.variables[name];
     throw new Error('Syntax');

@@ -11,6 +11,8 @@ function saveWorkState() {
             answerText: state.answerText,
             answerComplex: state.answerComplex,
             answerMatrix: state.answerMatrix,
+            preAnswer: state.preAnswer,
+            preAnswerText: state.preAnswerText,
             lastResultText: state.lastResultText,
             expression: state.expression,
             cursor: state.cursor,
@@ -47,6 +49,10 @@ function resetWorkState() {
     state.answerText = null;
     state.answerComplex = null;
     state.answerMatrix = null;
+    state.preAnswer = 0;
+    state.preAnswerText = null;
+    state.blockIndex = null;
+    state.blockStmtIndex = null;
     state.lastResultText = '';
     state.expression = '';
     state.cursor = 0;
@@ -113,6 +119,9 @@ function loadWorkState() {
         if (Number.isFinite(re) && Number.isFinite(im)) state.answerComplex = { re, im };
     }
     if (Array.isArray(saved.answerMatrix)) state.answerMatrix = saved.answerMatrix;
+    const preAnswer = Number(saved.preAnswer);
+    if (Number.isFinite(preAnswer)) state.preAnswer = preAnswer;
+    if (typeof saved.preAnswerText === 'string' && saved.preAnswerText.trim()) state.preAnswerText = saved.preAnswerText;
 
     if (angleNames.includes(saved.angle)) state.angle = saved.angle;
     if (['FIX', 'SCI', 'NORM'].includes(saved.numberFormat)) state.numberFormat = saved.numberFormat;

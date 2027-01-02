@@ -8,6 +8,10 @@ const actionHandlers = {
         state.justEvaluated = false;
         state.answer = 0;
         state.answerText = null;
+        state.preAnswer = 0;
+        state.preAnswerText = null;
+        state.blockIndex = null;
+        state.blockStmtIndex = null;
         state.memory = 0;
         saveWorkState();
         state.cursor = 0;
@@ -22,6 +26,8 @@ const actionHandlers = {
         state.selectionAnchor = null;
         state.lastResultText = '';
         state.justEvaluated = false;
+        state.blockIndex = null;
+        state.blockStmtIndex = null;
         state.cursor = 0;
         state.menu = null;
         state.engExponent = null;
@@ -447,7 +453,7 @@ function handleButton(action, value) {
     }
 
     if (state.alpha && action === 'ln') {
-        showSetting('◀Blk: no previous block');
+        scrollPreviousBlock();
         resetModifiers();
         return;
     }
@@ -532,4 +538,58 @@ function handleButton(action, value) {
     actionHandlers[action]?.();
     resetModifiers();
 }
+
+// Canon F-789SGA ◀Blk (ALPHA + ln): step backward through multi-statement ':'
+// blocks inside the current expression, or recall prior calculation blocks from history.
+function scrollPreviousBlock() {
+    const activeExpr = String(state.expression || '').trim();
+    const statements = typeof splitTopLevelStatements === 'function'
+        ? splitTopLevelStatements(activeExpr).filter(Boolean)
+        : [];
+
+    if (statements.length > 1 && state.blockIndex === null) {
+        const nextStmt = state.blockStmtIndex === null
+            ? statements.length - 1
+            : state.blockStmtIndex - 1;
+        if (nextStmt >= 0) {
+            state.blockStmtIndex = nextStmt;
+            const stmt = statements[nextStmt];
+            let label = `Blk ${nextStmt + 1}/${statements.length}`;
+            try {
+                const value = evaluateSafe(stmt);
+                if (Number.isFinite(value)) label += `  = ${formatResult(value)}`;
+            } catch (_) {}
+            updateDisplay(`${stmt}\n${label}`, true);
+            return;
+        }
+        state.blockStmtIndex = null;
+    }
+
+    const history = Array.isArray(state.history) ? state.history : [];
+    if (!history.length) {
+        showSetting('◀Blk: no previous block');
+        return;
+    }
+
+    state.blockStmtIndex = null;
+    if (state.blockIndex === null) {
+        state.blockIndex = history.length - 1;
+    } else if (state.blockIndex > 0) {
+        state.blockIndex--;
+    } else {
+        state.blockIndex = history.length - 1;
+    }
+
+    const entry = history[state.blockIndex];
+    const expr = historyExpression(entry);
+    const result = entry && typeof entry === 'object' ? String(entry.result || '').trim() : '';
+    state.expression = expr;
+    state.cursor = expr.length;
+    state.selectionAnchor = null;
+    state.engExponent = null;
+    state.justEvaluated = true;
+    const status = `Blk ${state.blockIndex + 1}/${history.length}` + (result ? `  = ${result}` : '');
+    updateDisplay(`${expr}\n${status}`, true);
+}
+
 

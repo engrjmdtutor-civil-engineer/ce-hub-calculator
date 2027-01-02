@@ -93,6 +93,7 @@ function handleBaseEvaluate() {
     result = result | 0;
 
     const text = formatBaseResult(result);
+    commitPreAnswer();
     state.answer = result;
     state.answerText = null;
     state.lastResultText = text;
@@ -163,6 +164,7 @@ function handleEqnEvaluate() {
         return;
     }
     const text = roots.map((r) => `x=${formatResult(r)}`).join(', ');
+    commitPreAnswer();
     state.answer = roots[0];
     state.answerText = text;
     state.lastResultText = text;
@@ -384,6 +386,7 @@ function wrappedCalculusArgs(expression, head) {
 
 function saveCalculusAnswer(result) {
     const text = formatResult(result);
+    commitPreAnswer();
     state.answer = result;
     state.answerText = null;
     state.answerComplex = null;
@@ -475,6 +478,7 @@ function handleSummation() {
     let sum = 0;
     for (let i = start; i <= end; i++) sum += evalWithX(f, i);
     const text = formatResult(sum);
+    commitPreAnswer();
     state.answer = sum; state.answerText = null; state.lastResultText = text;
     state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
     saveWorkState();
@@ -493,6 +497,7 @@ function handleProduct() {
     let prod = 1;
     for (let i = start; i <= end; i++) prod *= evalWithX(f, i);
     const text = formatResult(prod);
+    commitPreAnswer();
     state.answer = prod; state.answerText = null; state.lastResultText = text;
     state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
     saveWorkState();
@@ -529,6 +534,7 @@ function handleQuotRem() {
     state.variables.C = q;
     state.variables.D = r;
     const text = `Q=${q}, r=${formatResult(r)}`;
+    commitPreAnswer();
     state.answer = q; state.answerText = text; state.lastResultText = text;
     state.justEvaluated = true; state.cursor = state.expression.length; state.engExponent = null;
     saveWorkState();
@@ -604,6 +610,7 @@ function handleSolve() {
     }
 
     const text = formatResult(x);
+    commitPreAnswer();
     state.expression = text;
     state.lastResultText = text;
     state.answer = x;
@@ -709,7 +716,7 @@ function evaluateStatements(statements) {
     for (const part of statements) {
         chain = chain.then((previous) => {
             if (MathEngine.needsMathJs(part)) {
-                const scope = Object.assign({}, state.variables, { ans: previous.value, mem: state.memory });
+                const scope = Object.assign({}, state.variables, { ans: previous.value, preans: state.preAnswer, mem: state.memory });
                 return MathEngine.evaluate(part, { angle, scope }).then((result) => ({
                     value: result.value,
                     text: result.text,
@@ -734,23 +741,27 @@ function evaluateStatements(statements) {
             const format = state.complexOutputOverride || state.complexFormat;
             const text = format === 'polar' ? formatComplexPolar(value) : formatComplexRect(value);
             last.text = text;
+            commitPreAnswer();
             state.answer = value.re;
             state.answerText = text;
             state.answerComplex = { re: value.re, im: value.im };
             state.answerMatrix = null;
             state.lastResultText = text;
         } else if (last.grid) {
+            commitPreAnswer();
             state.answerText = last.text;
             state.answerMatrix = last.grid;
             state.answerComplex = null;
             state.lastResultText = last.text;
         } else if (typeof value === 'number' && Number.isFinite(value)) {
+            commitPreAnswer();
             state.answer = value;
             state.answerText = null;
             state.answerComplex = null;
             state.answerMatrix = null;
             state.lastResultText = formatResult(value);
         } else {
+            commitPreAnswer();
             state.answerText = last.text;
             state.answerComplex = null;
             state.answerMatrix = null;
@@ -792,6 +803,7 @@ function evaluate() {
             return;
         }
         const text = formatResult(value);
+        commitPreAnswer();
         state.answer = value;
         state.answerText = null;
         state.lastResultText = text;
@@ -826,8 +838,13 @@ function evaluate() {
     // A complex or matrix answer answers the Ans token too, so Ans never falls
     // back to the older real number. The text already contains "i", so the
     // expression goes to math.js.
-    if (state.answerText && /Ans/.test(state.expression)) {
-        evaluateWithMathJs(state.expression.replace(/Ans/g, `(${state.answerText})`));
+    const hasPreAnsText = state.preAnswerText && /PreAns/.test(state.expression);
+    const hasAnsText = state.answerText && /\bAns\b/.test(state.expression.replace(/PreAns/g, ''));
+    if (hasPreAnsText || hasAnsText) {
+        let substituted = state.expression.replace(/PreAns/g, '\u0002');
+        if (hasAnsText) substituted = substituted.replace(/Ans/g, `(${state.answerText})`);
+        substituted = substituted.replace(/\u0002/g, hasPreAnsText ? `(${state.preAnswerText})` : 'PreAns');
+        evaluateWithMathJs(substituted);
         return;
     }
 
@@ -855,6 +872,7 @@ function evaluate() {
             return;
         }
 
+        commitPreAnswer();
         state.answer = result;
         state.answerText = null;
         state.answerComplex = null;
@@ -875,7 +893,7 @@ function evaluate() {
 function evaluateWithMathJs(source) {
     const request = ++state.mathRequest;
     const angle = state.angle;
-    const scope = Object.assign({}, state.variables, { ans: state.answer, mem: state.memory });
+    const scope = Object.assign({}, state.variables, { ans: state.answer, preans: state.preAnswer, mem: state.memory });
 
     MathEngine.evaluate(source, { angle, scope })
         .then((result) => {
@@ -915,6 +933,7 @@ function evaluateWithMathJs(source) {
                     ? formatComplexPolar(value)
                     : formatComplexRect(value);
 
+                commitPreAnswer();
                 state.answer = value.re; // keep a real for Ans fallback
                 state.answerText = text;
                 state.answerComplex = { re: value.re, im: value.im };
@@ -933,6 +952,7 @@ function evaluateWithMathJs(source) {
             const numeric = typeof value === 'number' && Number.isFinite(value);
 
             if (numeric) {
+                commitPreAnswer();
                 state.answer = value;
                 state.answerText = null;
                 state.answerComplex = null;
@@ -940,6 +960,7 @@ function evaluateWithMathJs(source) {
                 state.lastResultText = formatResult(value);
             } else {
                 // Matrix: keep its text, so Ans can give it back.
+                commitPreAnswer();
                 state.answerText = result.text;
                 state.answerMatrix = result.grid || null;
                 state.answerComplex = null;

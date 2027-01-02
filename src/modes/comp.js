@@ -156,6 +156,10 @@ function clearAll() {
     state.answerText = null;
     state.answerComplex = null;
     state.answerMatrix = null;
+    state.preAnswer = 0;
+    state.preAnswerText = null;
+    state.blockIndex = null;
+    state.blockStmtIndex = null;
     state.lastResultText = '';
     state.justEvaluated = false;
     state.selectionAnchor = null;
