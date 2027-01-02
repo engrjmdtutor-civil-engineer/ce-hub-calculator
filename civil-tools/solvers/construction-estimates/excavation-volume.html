@@ -39,9 +39,47 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/construction-estimates/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "excavation-volume",
+    name: "Excavation volume",
+    formula: "V = L × W × D × n",
+    unit: "m³",
+    courses: ["Construction Estimates"],
+    fields: [
+            {
+                    "key": "L",
+                    "label": "L (m)",
+                    "value": 2
+            },
+            {
+                    "key": "W",
+                    "label": "W (m)",
+                    "value": 2
+            },
+            {
+                    "key": "D",
+                    "label": "D (m)",
+                    "value": 1.5
+            },
+            {
+                    "key": "n",
+                    "label": "n",
+                    "value": 6
+            }
+    ],
+    validate: (v) => {
+                if (v.L < 0 || v.W < 0 || v.D < 0 || v.n < 0) return 'Dimensions L, W, D, and count n cannot be negative.';
+                return null;
+            },
+    compute: (v) => v.L * v.W * v.D * v.n,
+    steps: (v, r, f) => [
+                'V = L × W × D × n',
+                `= ${f(v.L)} × ${f(v.W)} × ${f(v.D)} × ${f(v.n)} = ${r} m³`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

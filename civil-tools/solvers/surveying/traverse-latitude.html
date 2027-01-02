@@ -39,9 +39,35 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/surveying/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "traverse-latitude",
+    name: "Traverse latitude",
+    formula: "Lat = D × cos(θ°)",
+    unit: "m",
+    courses: ["Surveying"],
+    fields: [
+            {
+                    "key": "D",
+                    "label": "Dist (m)",
+                    "value": 50
+            },
+            {
+                    "key": "theta",
+                    "label": "Azimuth (°)",
+                    "value": 30
+            }
+    ],
+    validate: (v) => (v.D < 0 ? { field: 'D', message: 'Distance D cannot be negative.' } : null),
+    compute: (v) => v.D * Math.cos((v.theta * Math.PI) / 180),
+    steps: (v, r, f) => [
+                'Lat = D × cos(θ°)',
+                `= ${f(v.D)} × cos(${f(v.theta)}°)`,
+                `= ${f(v.D)} × ${f(Math.cos((v.theta * Math.PI) / 180))} = ${r} m`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

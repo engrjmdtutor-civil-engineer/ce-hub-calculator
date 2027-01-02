@@ -39,9 +39,31 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/course-slug/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "solver-id",
+    name: "Solver Name",
+    formula: "y = a × b",
+    unit: "m",
+    courses: ["Course Name"],
+    fields: [
+            {
+                    "key": "a",
+                    "label": "Value a",
+                    "value": 1
+            },
+            {
+                    "key": "b",
+                    "label": "Value b",
+                    "value": 2
+            }
+    ],
+    validate: (v) => (v.a <= 0 ? { field: 'a', message: 'Value a must be greater than 0.' } : ''),
+    compute: (v) => v.a * v.b,
+    steps: (v, r, f) => ['y = a × b', `y = ${f(v.a)} × ${f(v.b)}`, `y = ${r} m`],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

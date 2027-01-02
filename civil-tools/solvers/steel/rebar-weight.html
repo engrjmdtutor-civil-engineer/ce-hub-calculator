@@ -39,9 +39,45 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/steel/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "rebar-weight",
+    name: "Rebar total weight",
+    formula: "W = d² ÷ 162 × L × n",
+    unit: "kg",
+    courses: ["Steel"],
+    fields: [
+            {
+                    "key": "d",
+                    "label": "d (mm)",
+                    "value": 16
+            },
+            {
+                    "key": "L",
+                    "label": "L (m)",
+                    "value": 6
+            },
+            {
+                    "key": "n",
+                    "label": "n",
+                    "value": 10
+            }
+    ],
+    validate: (v) => {
+                if (v.d <= 0) return { field: 'd', message: 'Diameter d must be greater than 0 mm.' };
+                if (v.L < 0) return { field: 'L', message: 'Length L cannot be negative.' };
+                if (v.n < 0) return { field: 'n', message: 'Bar count n cannot be negative.' };
+                return null;
+            },
+    compute: (v) => ((v.d * v.d) / 162) * v.L * v.n,
+    steps: (v, r, f) => [
+                'W = (d² ÷ 162) × L × n',
+                `= (${f(v.d)}² ÷ 162) × ${f(v.L)} × ${f(v.n)}`,
+                `= ${f((v.d * v.d) / 162)} × ${f(v.L * v.n)} = ${r} kg`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

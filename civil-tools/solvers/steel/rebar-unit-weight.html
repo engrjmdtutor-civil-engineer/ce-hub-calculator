@@ -39,9 +39,30 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/steel/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "rebar-unit-weight",
+    name: "Rebar weight per metre",
+    formula: "w = d² ÷ 162",
+    unit: "kg/m",
+    courses: ["Steel"],
+    fields: [
+            {
+                    "key": "d",
+                    "label": "d (mm)",
+                    "value": 16
+            }
+    ],
+    validate: (v) => (v.d <= 0 ? { field: 'd', message: 'Diameter d must be greater than 0 mm.' } : null),
+    compute: (v) => (v.d * v.d) / 162,
+    steps: (v, r, f) => [
+                'w = d² ÷ 162',
+                `= (${f(v.d)})² ÷ 162`,
+                `= ${f(v.d * v.d)} ÷ 162 = ${r} kg/m`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

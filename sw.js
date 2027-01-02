@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ce-hub-v15';
+const CACHE_NAME = 'ce-hub-v16';
 
 const ASSETS = [
     './',
@@ -20,14 +20,7 @@ const ASSETS = [
     'src/core/evaluators.js',
     'src/ui/history.js',
     'civil-tools/civil-tools.css',
-    'civil-tools/courses/manifest.js',
-    'civil-tools/courses/solvers-index.js',
-    'civil-tools/courses/concrete/tools.js',
-    'civil-tools/courses/steel/tools.js',
-    'civil-tools/courses/hydraulics/tools.js',
-    'civil-tools/courses/soil-mechanics/tools.js',
-    'civil-tools/courses/construction-estimates/tools.js',
-    'civil-tools/courses/surveying/tools.js',
+    'civil-tools/solvers-index.js',
     'civil-tools/tools.js',
     'civil-tools/diagrams.js',
     'civil-tools/solver-page.js',

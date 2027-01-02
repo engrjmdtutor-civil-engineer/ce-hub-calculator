@@ -39,9 +39,33 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/surveying/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "height-instrument",
+    name: "Height of instrument",
+    formula: "HI = BM + BS",
+    unit: "m",
+    courses: ["Surveying"],
+    fields: [
+            {
+                    "key": "BM",
+                    "label": "BM (m)",
+                    "value": 100
+            },
+            {
+                    "key": "BS",
+                    "label": "BS (m)",
+                    "value": 1.54
+            }
+    ],
+    compute: (v) => v.BM + v.BS,
+    steps: (v, r, f) => [
+                'HI = BM + BS',
+                `= ${f(v.BM)} + ${f(v.BS)} = ${r} m`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

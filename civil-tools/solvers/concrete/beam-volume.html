@@ -39,9 +39,47 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/concrete/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "beam-volume",
+    name: "Beam concrete volume",
+    formula: "V = b × h × L × n",
+    unit: "m³",
+    courses: ["Concrete"],
+    fields: [
+            {
+                    "key": "b",
+                    "label": "b (m)",
+                    "value": 0.3
+            },
+            {
+                    "key": "h",
+                    "label": "h (m)",
+                    "value": 0.5
+            },
+            {
+                    "key": "L",
+                    "label": "L (m)",
+                    "value": 5
+            },
+            {
+                    "key": "n",
+                    "label": "n",
+                    "value": 4
+            }
+    ],
+    validate: (v) => {
+                if (v.b < 0 || v.h < 0 || v.L < 0 || v.n < 0) return 'Dimensions b, h, L, and count n cannot be negative.';
+                return null;
+            },
+    compute: (v) => v.b * v.h * v.L * v.n,
+    steps: (v, r, f) => [
+                'V = b × h × L × n',
+                `= ${f(v.b)} × ${f(v.h)} × ${f(v.L)} × ${f(v.n)} = ${r} m³`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

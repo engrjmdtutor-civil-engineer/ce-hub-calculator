@@ -39,9 +39,30 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/steel/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "rebar-area",
+    name: "Rebar cross-sectional area",
+    formula: "As = π × d² ÷ 4",
+    unit: "mm²",
+    courses: ["Steel"],
+    fields: [
+            {
+                    "key": "d",
+                    "label": "d (mm)",
+                    "value": 16
+            }
+    ],
+    validate: (v) => (v.d <= 0 ? { field: 'd', message: 'Diameter d must be greater than 0 mm.' } : null),
+    compute: (v) => (Math.PI * v.d * v.d) / 4,
+    steps: (v, r, f) => [
+                'As = π × d² ÷ 4',
+                `= π × (${f(v.d)})² ÷ 4`,
+                `= ${r} mm²`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

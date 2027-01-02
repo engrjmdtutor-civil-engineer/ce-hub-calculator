@@ -39,9 +39,40 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/soil-mechanics/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "degree-saturation",
+    name: "Degree of saturation",
+    formula: "S = (w × Gs) ÷ e",
+    unit: "%",
+    courses: ["Soil Mechanics"],
+    fields: [
+            {
+                    "key": "w",
+                    "label": "w (%)",
+                    "value": 18
+            },
+            {
+                    "key": "Gs",
+                    "label": "Gs",
+                    "value": 2.65
+            },
+            {
+                    "key": "e",
+                    "label": "e",
+                    "value": 0.65
+            }
+    ],
+    validate: (v) => (v.e <= 0 ? { field: 'e', message: 'Void ratio e must be greater than 0.' } : null),
+    compute: (v) => (v.e <= 0 ? NaN : (v.w * v.Gs) / v.e),
+    steps: (v, r, f) => [
+                'S = (w × Gs) ÷ e',
+                `= (${f(v.w)} × ${f(v.Gs)}) ÷ ${f(v.e)}`,
+                `= ${f(v.w * v.Gs)} ÷ ${f(v.e)} = ${r} %`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

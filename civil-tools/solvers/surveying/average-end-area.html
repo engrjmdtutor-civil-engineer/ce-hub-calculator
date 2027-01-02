@@ -39,9 +39,44 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/surveying/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "average-end-area",
+    name: "Earthwork (end area)",
+    formula: "V = (A1 + A2) ÷ 2 × L",
+    unit: "m³",
+    courses: ["Surveying"],
+    fields: [
+            {
+                    "key": "A1",
+                    "label": "A1 (m²)",
+                    "value": 24
+            },
+            {
+                    "key": "A2",
+                    "label": "A2 (m²)",
+                    "value": 36
+            },
+            {
+                    "key": "L",
+                    "label": "L (m)",
+                    "value": 20
+            }
+    ],
+    validate: (v) => {
+                if (v.A1 < 0 || v.A2 < 0) return 'Cross-sectional areas A1 and A2 cannot be negative.';
+                if (v.L < 0) return { field: 'L', message: 'Station interval L cannot be negative.' };
+                return null;
+            },
+    compute: (v) => ((v.A1 + v.A2) / 2) * v.L,
+    steps: (v, r, f) => [
+                'V = ((A1 + A2) ÷ 2) × L',
+                `= ((${f(v.A1)} + ${f(v.A2)}) ÷ 2) × ${f(v.L)}`,
+                `= ${f((v.A1 + v.A2) / 2)} × ${f(v.L)} = ${r} m³`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

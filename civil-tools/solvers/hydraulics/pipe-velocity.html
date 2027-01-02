@@ -39,9 +39,35 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/hydraulics/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "pipe-velocity",
+    name: "Pipe velocity",
+    formula: "V = 4Q ÷ (π × D²)",
+    unit: "m/s",
+    courses: ["Hydraulics"],
+    fields: [
+            {
+                    "key": "Q",
+                    "label": "Q (m³/s)",
+                    "value": 0.1
+            },
+            {
+                    "key": "D",
+                    "label": "D (m)",
+                    "value": 0.3
+            }
+    ],
+    validate: (v) => (v.D <= 0 ? { field: 'D', message: 'Pipe diameter D must be greater than 0 m.' } : null),
+    compute: (v) => (4 * v.Q) / (Math.PI * v.D * v.D),
+    steps: (v, r, f) => [
+                'V = 4Q ÷ (π × D²)',
+                `= (4 × ${f(v.Q)}) ÷ (π × ${f(v.D)}²)`,
+                `= ${f(4 * v.Q)} ÷ ${f(Math.PI * v.D * v.D)} = ${r} m/s`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

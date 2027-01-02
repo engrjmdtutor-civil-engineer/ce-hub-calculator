@@ -39,9 +39,39 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/soil-mechanics/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "void-ratio",
+    name: "Void ratio",
+    formula: "e = (Gs × 9.81 ÷ γd) − 1",
+    unit: "ratio",
+    courses: ["Soil Mechanics"],
+    fields: [
+            {
+                    "key": "Gs",
+                    "label": "Gs",
+                    "value": 2.65
+            },
+            {
+                    "key": "gd",
+                    "label": "γd (kN/m³)",
+                    "value": 15.7
+            }
+    ],
+    validate: (v) => {
+                if (v.gd <= 0) return { field: 'gd', message: 'Dry unit weight γd must be greater than 0.' };
+                if (v.Gs <= 0) return { field: 'Gs', message: 'Specific gravity Gs must be greater than 0.' };
+                return null;
+            },
+    compute: (v) => (v.gd <= 0 ? NaN : (v.Gs * 9.81) / v.gd - 1),
+    steps: (v, r, f) => [
+                'e = (Gs × 9.81 ÷ γd) − 1',
+                `= (${f(v.Gs)} × 9.81 ÷ ${f(v.gd)}) − 1`,
+                `= ${f((v.Gs * 9.81) / v.gd)} − 1 = ${r} ratio`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

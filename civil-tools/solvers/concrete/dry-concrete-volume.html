@@ -39,9 +39,29 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/concrete/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "dry-concrete-volume",
+    name: "Dry concrete volume",
+    formula: "Vd = Vwet × 1.54",
+    unit: "m³",
+    courses: ["Concrete"],
+    fields: [
+            {
+                    "key": "Vwet",
+                    "label": "Vwet (m³)",
+                    "value": 2.88
+            }
+    ],
+    validate: (v) => (v.Vwet < 0 ? { field: 'Vwet', message: 'Wet volume Vwet cannot be negative.' } : null),
+    compute: (v) => v.Vwet * 1.54,
+    steps: (v, r, f) => [
+                'Vd = Vwet × 1.54',
+                `= ${f(v.Vwet)} × 1.54 = ${r} m³`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

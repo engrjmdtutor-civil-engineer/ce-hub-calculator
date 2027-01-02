@@ -39,9 +39,39 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/soil-mechanics/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "moisture-content",
+    name: "Moisture content",
+    formula: "w = (Ww − Wd) ÷ Wd × 100",
+    unit: "%",
+    courses: ["Soil Mechanics"],
+    fields: [
+            {
+                    "key": "Ww",
+                    "label": "Ww (g)",
+                    "value": 150
+            },
+            {
+                    "key": "Wd",
+                    "label": "Wd (g)",
+                    "value": 120
+            }
+    ],
+    validate: (v) => {
+                if (v.Wd <= 0) return { field: 'Wd', message: 'Dry weight Wd must be greater than 0 g.' };
+                if (v.Ww < 0) return { field: 'Ww', message: 'Wet weight Ww cannot be negative.' };
+                return null;
+            },
+    compute: (v) => ((v.Ww - v.Wd) / v.Wd) * 100,
+    steps: (v, r, f) => [
+                'w = ((Ww − Wd) ÷ Wd) × 100',
+                `= ((${f(v.Ww)} − ${f(v.Wd)}) ÷ ${f(v.Wd)}) × 100`,
+                `= ${f((v.Ww - v.Wd) / v.Wd)} × 100 = ${r} %`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

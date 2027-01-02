@@ -39,9 +39,38 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/soil-mechanics/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "dry-unit-weight",
+    name: "Dry unit weight",
+    formula: "γd = γ ÷ (1 + w/100)",
+    unit: "kN/m³",
+    courses: ["Soil Mechanics"],
+    fields: [
+            {
+                    "key": "gamma",
+                    "label": "γ (kN/m³)",
+                    "value": 18.5
+            },
+            {
+                    "key": "w",
+                    "label": "w (%)",
+                    "value": 18
+            }
+    ],
+    validate: (v) => (1 + v.w / 100 <= 0 ? { field: 'w', message: 'Water content w must be greater than -100%.' } : null),
+    compute: (v) => {
+                const denom = 1 + v.w / 100;
+                return denom <= 0 ? NaN : v.gamma / denom;
+            },
+    steps: (v, r, f) => [
+                'γd = γ ÷ (1 + w ÷ 100)',
+                `= ${f(v.gamma)} ÷ (1 + ${f(v.w / 100)})`,
+                `= ${f(v.gamma)} ÷ ${f(1 + v.w / 100)} = ${r} kN/m³`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

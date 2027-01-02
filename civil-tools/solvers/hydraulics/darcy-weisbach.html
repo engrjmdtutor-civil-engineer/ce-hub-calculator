@@ -39,9 +39,53 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/hydraulics/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "darcy-weisbach",
+    name: "Darcy-Weisbach head loss",
+    formula: "hf = f × (L/D) × (V²/2g)",
+    unit: "m",
+    courses: ["Hydraulics"],
+    fields: [
+            {
+                    "key": "f",
+                    "label": "f",
+                    "value": 0.02
+            },
+            {
+                    "key": "L",
+                    "label": "L (m)",
+                    "value": 100
+            },
+            {
+                    "key": "D",
+                    "label": "D (m)",
+                    "value": 0.2
+            },
+            {
+                    "key": "V",
+                    "label": "V (m/s)",
+                    "value": 1.8
+            }
+    ],
+    validate: (v) => {
+                if (v.f < 0) return { field: 'f', message: 'Friction factor f cannot be negative.' };
+                if (v.L < 0) return { field: 'L', message: 'Pipe length L cannot be negative.' };
+                if (v.D <= 0) return { field: 'D', message: 'Pipe diameter D must be greater than 0 m.' };
+                return null;
+            },
+    compute: (v) => {
+                if (v.D <= 0) return NaN;
+                return v.f * (v.L / v.D) * ((v.V * v.V) / (2 * 9.81));
+            },
+    steps: (v, r, f) => [
+                'hf = f × (L ÷ D) × (V² ÷ 2g)',
+                `= ${f(v.f)} × (${f(v.L)} ÷ ${f(v.D)}) × (${f(v.V)}² ÷ 19.62)`,
+                `= ${f(v.f * (v.L / v.D))} × ${f((v.V * v.V) / (2 * 9.81))} = ${r} m`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

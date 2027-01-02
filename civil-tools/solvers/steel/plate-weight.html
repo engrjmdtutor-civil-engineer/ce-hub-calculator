@@ -39,9 +39,45 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/steel/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "plate-weight",
+    name: "Steel plate weight",
+    formula: "W = L × W × t × 7850",
+    unit: "kg",
+    courses: ["Steel"],
+    fields: [
+            {
+                    "key": "L",
+                    "label": "L (m)",
+                    "value": 1
+            },
+            {
+                    "key": "W",
+                    "label": "W (m)",
+                    "value": 1
+            },
+            {
+                    "key": "t",
+                    "label": "t (m)",
+                    "value": 0.01
+            }
+    ],
+    validate: (v) => {
+                if (v.L < 0) return { field: 'L', message: 'Length L cannot be negative.' };
+                if (v.W < 0) return { field: 'W', message: 'Width W cannot be negative.' };
+                if (v.t < 0) return { field: 't', message: 'Thickness t cannot be negative.' };
+                return null;
+            },
+    compute: (v) => v.L * v.W * v.t * 7850,
+    steps: (v, r, f) => [
+                'W = L × W × t × 7850',
+                `= ${f(v.L)} × ${f(v.W)} × ${f(v.t)} × 7850`,
+                `= ${f(v.L * v.W * v.t)} × 7850 = ${r} kg`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

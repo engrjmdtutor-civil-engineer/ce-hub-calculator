@@ -1,6 +1,5 @@
-// Civil engineering formula tools — aggregator and compatibility layer.
-// Course definitions live in `courses/<slug>/tools.js` and are listed in `courses/manifest.js`.
-// To add a new course, see `README.md` or the top comment in `courses/manifest.js`.
+// Civil engineering formula tools — shared validation, step substitution, and formatting helpers.
+// Each standalone solver HTML file under `solvers/<course-slug>/<solver-id>.html` embeds its own `window.CIVIL_SOLVER` definition.
 
 function normalizeCourseList(courses, fallback) {
     const raw = Array.isArray(courses) ? courses : fallback;

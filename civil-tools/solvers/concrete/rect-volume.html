@@ -39,9 +39,45 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/concrete/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "rect-volume",
+    name: "Rectangular volume",
+    formula: "V = L × W × H",
+    unit: "m³",
+    courses: ["Concrete"],
+    fields: [
+            {
+                    "key": "L",
+                    "label": "L (m)",
+                    "value": 3
+            },
+            {
+                    "key": "W",
+                    "label": "W (m)",
+                    "value": 0.3
+            },
+            {
+                    "key": "H",
+                    "label": "H (m)",
+                    "value": 0.5
+            }
+    ],
+    validate: (v) => {
+                if (v.L < 0) return { field: 'L', message: 'Length L cannot be negative.' };
+                if (v.W < 0) return { field: 'W', message: 'Width W cannot be negative.' };
+                if (v.H < 0) return { field: 'H', message: 'Height H cannot be negative.' };
+                return null;
+            },
+    compute: (v) => v.L * v.W * v.H,
+    steps: (v, r, f) => [
+                'V = L × W × H',
+                `= ${f(v.L)} × ${f(v.W)} × ${f(v.H)}`,
+                `= ${r} m³`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

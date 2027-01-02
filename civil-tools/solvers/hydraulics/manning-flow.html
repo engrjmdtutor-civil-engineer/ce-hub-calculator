@@ -39,9 +39,54 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/hydraulics/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "manning-flow",
+    name: "Manning open-channel flow",
+    formula: "Q = (1/n) × A × R^(2/3) × S^(1/2)",
+    unit: "m³/s",
+    courses: ["Hydraulics"],
+    fields: [
+            {
+                    "key": "n",
+                    "label": "n",
+                    "value": 0.015
+            },
+            {
+                    "key": "A",
+                    "label": "A (m²)",
+                    "value": 2
+            },
+            {
+                    "key": "R",
+                    "label": "R (m)",
+                    "value": 0.6
+            },
+            {
+                    "key": "S",
+                    "label": "S (m/m)",
+                    "value": 0.002
+            }
+    ],
+    validate: (v) => {
+                if (v.n <= 0) return { field: 'n', message: 'Roughness coefficient n must be greater than 0.' };
+                if (v.A < 0) return { field: 'A', message: 'Area A cannot be negative.' };
+                if (v.R < 0) return { field: 'R', message: 'Hydraulic radius R cannot be negative.' };
+                if (v.S < 0) return { field: 'S', message: 'Slope S cannot be negative.' };
+                return null;
+            },
+    compute: (v) => {
+                if (v.n <= 0 || v.R < 0 || v.S < 0) return NaN;
+                return (1 / v.n) * v.A * Math.pow(v.R, 2 / 3) * Math.sqrt(v.S);
+            },
+    steps: (v, r, f) => [
+                'Q = (1 ÷ n) × A × R^(2/3) × S^(1/2)',
+                `= (1 ÷ ${f(v.n)}) × ${f(v.A)} × ${f(Math.pow(v.R, 2 / 3))} × ${f(Math.sqrt(v.S))}`,
+                `= ${r} m³/s`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

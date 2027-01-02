@@ -39,9 +39,39 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/surveying/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "simple-curve-tangent",
+    name: "Simple curve tangent",
+    formula: "T = R × tan(I ÷ 2)",
+    unit: "m",
+    courses: ["Surveying"],
+    fields: [
+            {
+                    "key": "R",
+                    "label": "R (m)",
+                    "value": 200
+            },
+            {
+                    "key": "I",
+                    "label": "Deflection I (°)",
+                    "value": 30
+            }
+    ],
+    validate: (v) => {
+                if (v.R <= 0) return { field: 'R', message: 'Radius R must be greater than 0 m.' };
+                if (v.I <= 0 || v.I >= 180) return { field: 'I', message: 'Deflection angle I must be between 0° and 180°.' };
+                return null;
+            },
+    compute: (v) => v.R * Math.tan(((v.I / 2) * Math.PI) / 180),
+    steps: (v, r, f) => [
+                'T = R × tan(I ÷ 2)',
+                `= ${f(v.R)} × tan(${f(v.I / 2)}°)`,
+                `= ${f(v.R)} × ${f(Math.tan(((v.I / 2) * Math.PI) / 180))} = ${r} m`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

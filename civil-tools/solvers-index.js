@@ -6,7 +6,6 @@
     {
         "name": "Concrete",
         "slug": "concrete",
-        "script": "courses/concrete/tools.js",
         "solvers": [
             {
                 "id": "rect-volume",
@@ -62,7 +61,6 @@
     {
         "name": "Steel",
         "slug": "steel",
-        "script": "courses/steel/tools.js",
         "solvers": [
             {
                 "id": "rebar-unit-weight",
@@ -118,7 +116,6 @@
     {
         "name": "Hydraulics",
         "slug": "hydraulics",
-        "script": "courses/hydraulics/tools.js",
         "solvers": [
             {
                 "id": "flow-rate",
@@ -160,7 +157,6 @@
     {
         "name": "Soil Mechanics",
         "slug": "soil-mechanics",
-        "script": "courses/soil-mechanics/tools.js",
         "solvers": [
             {
                 "id": "moisture-content",
@@ -209,7 +205,6 @@
     {
         "name": "Construction Estimates",
         "slug": "construction-estimates",
-        "script": "courses/construction-estimates/tools.js",
         "solvers": [
             {
                 "id": "excavation-volume",
@@ -251,7 +246,6 @@
     {
         "name": "Surveying",
         "slug": "surveying",
-        "script": "courses/surveying/tools.js",
         "solvers": [
             {
                 "id": "slope-percent",

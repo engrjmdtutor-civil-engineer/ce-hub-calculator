@@ -39,9 +39,59 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/construction-estimates/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "tile-quantity",
+    name: "Tile quantity",
+    formula: "N = ceil(A ÷ (tw×tl) × (1 + waste%))",
+    unit: "pcs",
+    courses: ["Construction Estimates"],
+    fields: [
+            {
+                    "key": "A",
+                    "label": "Area (m²)",
+                    "value": 20
+            },
+            {
+                    "key": "tw",
+                    "label": "Tile W (m)",
+                    "value": 0.6
+            },
+            {
+                    "key": "tl",
+                    "label": "Tile L (m)",
+                    "value": 0.6
+            },
+            {
+                    "key": "waste",
+                    "label": "Waste (%)",
+                    "value": 10
+            }
+    ],
+    validate: (v) => {
+                if (v.A < 0) return { field: 'A', message: 'Area cannot be negative.' };
+                if (v.tw <= 0) return { field: 'tw', message: 'Tile width must be greater than 0 m.' };
+                if (v.tl <= 0) return { field: 'tl', message: 'Tile length must be greater than 0 m.' };
+                if (v.waste < 0) return { field: 'waste', message: 'Waste (%) cannot be negative.' };
+                return null;
+            },
+    compute: (v) => {
+                const area = v.tw * v.tl;
+                if (area <= 0) return NaN;
+                return Math.ceil((v.A / area) * (1 + v.waste / 100));
+            },
+    steps: (v, r, f) => {
+                const area = v.tw * v.tl;
+                const raw = (v.A / area) * (1 + v.waste / 100);
+                return [
+                    'N = ceil((A ÷ (tw × tl)) × (1 + waste ÷ 100))',
+                    `= ceil((${f(v.A)} ÷ ${f(area)}) × ${f(1 + v.waste / 100)})`,
+                    `= ceil(${f(raw)}) = ${r} pcs`,
+                ];
+            },
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

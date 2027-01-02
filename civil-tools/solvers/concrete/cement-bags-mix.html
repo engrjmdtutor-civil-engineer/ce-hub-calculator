@@ -39,9 +39,58 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/concrete/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "cement-bags-mix",
+    name: "Cement bags (mix ratio)",
+    formula: "N = 1.54·V·(c/(c+s+g)) ÷ 0.035",
+    unit: "bags",
+    courses: ["Concrete"],
+    fields: [
+            {
+                    "key": "V",
+                    "label": "Vwet (m³)",
+                    "value": 1
+            },
+            {
+                    "key": "c",
+                    "label": "Cement",
+                    "value": 1
+            },
+            {
+                    "key": "s",
+                    "label": "Sand",
+                    "value": 2
+            },
+            {
+                    "key": "g",
+                    "label": "Gravel",
+                    "value": 4
+            }
+    ],
+    validate: (v) => {
+                if (v.V < 0) return { field: 'V', message: 'Wet volume Vwet cannot be negative.' };
+                if (v.c < 0 || v.s < 0 || v.g < 0) return 'Mix ratio parts cannot be negative.';
+                if (v.c + v.s + v.g <= 0) return 'Sum of mix ratio parts (c + s + g) must be greater than 0.';
+                return null;
+            },
+    compute: (v) => {
+                const sum = v.c + v.s + v.g;
+                if (sum <= 0 || v.c < 0 || v.s < 0 || v.g < 0 || v.V < 0) return NaN;
+                return (v.V * 1.54 * (v.c / sum)) / 0.035;
+            },
+    steps: (v, r, f) => {
+                const sum = v.c + v.s + v.g;
+                const dry = v.V * 1.54;
+                return [
+                    'N = 1.54 × V × (c ÷ (c + s + g)) ÷ 0.035',
+                    `= ${f(dry)} × (${f(v.c)} ÷ ${f(sum)}) ÷ 0.035`,
+                    `= ${f((dry * v.c) / sum)} ÷ 0.035 = ${r} bags`,
+                ];
+            },
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

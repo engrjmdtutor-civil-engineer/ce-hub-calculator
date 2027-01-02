@@ -39,9 +39,57 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/steel/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "euler-buckling",
+    name: "Euler buckling load",
+    formula: "Pcr = π² × E × I ÷ (K·L)²",
+    unit: "kN",
+    courses: ["Steel"],
+    fields: [
+            {
+                    "key": "E",
+                    "label": "E (GPa)",
+                    "value": 200
+            },
+            {
+                    "key": "I",
+                    "label": "I (×10⁶ mm⁴)",
+                    "value": 8.5
+            },
+            {
+                    "key": "K",
+                    "label": "K",
+                    "value": 1
+            },
+            {
+                    "key": "L",
+                    "label": "L (m)",
+                    "value": 4
+            }
+    ],
+    validate: (v) => {
+                if (v.E <= 0) return { field: 'E', message: 'Modulus E must be greater than 0 GPa.' };
+                if (v.I <= 0) return { field: 'I', message: 'Moment of inertia I must be greater than 0.' };
+                if (v.K <= 0) return { field: 'K', message: 'Effective length factor K must be greater than 0.' };
+                if (v.L <= 0) return { field: 'L', message: 'Unbraced length L must be greater than 0 m.' };
+                return null;
+            },
+    compute: (v) => {
+                const kl = v.K * v.L;
+                return (Math.PI * Math.PI * v.E * v.I) / (kl * kl);
+            },
+    steps: (v, r, f) => {
+                const kl = v.K * v.L;
+                return [
+                    'Pcr = π² × E × I ÷ (K·L)²  (GPa·10⁶mm⁴/m² → kN)',
+                    `= π² × ${f(v.E)} × ${f(v.I)} ÷ (${f(v.K)} × ${f(v.L)})²`,
+                    `= ${f(Math.PI * Math.PI * v.E * v.I)} ÷ ${f(kl * kl)} = ${r} kN`,
+                ];
+            },
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

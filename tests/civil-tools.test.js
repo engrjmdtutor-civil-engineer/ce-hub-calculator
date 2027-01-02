@@ -232,8 +232,7 @@ test('service worker precaches every Civil Tools asset and standalone solver HTM
     for (const required of [
         'civil-tools/index.html',
         'civil-tools/civil-tools.css',
-        'civil-tools/courses/manifest.js',
-        'civil-tools/courses/solvers-index.js',
+        'civil-tools/solvers-index.js',
         'civil-tools/tools.js',
         'civil-tools/diagrams.js',
         'civil-tools/solver-page.js',
@@ -241,12 +240,18 @@ test('service worker precaches every Civil Tools asset and standalone solver HTM
     ]) {
         assert.ok(assets.includes(required), `sw.js missing ${required}`);
     }
+    assert.ok(!assets.some((a) => a.startsWith('civil-tools/courses/')), 'sw.js should not reference removed courses/ folder');
+    assert.equal(fs.existsSync(path.join(process.cwd(), 'civil-tools', 'courses')), false, 'civil-tools/courses/ should be removed');
 
     for (const [, slug, tools] of EXPECTED) {
         for (const [id] of tools) {
             const rel = `civil-tools/solvers/${slug}/${id}.html`;
+            const full = path.join(process.cwd(), rel);
             assert.ok(assets.includes(rel), `sw.js missing standalone solver ${rel}`);
-            assert.ok(fs.existsSync(path.join(process.cwd(), rel)), `missing file on disk: ${rel}`);
+            assert.ok(fs.existsSync(full), `missing file on disk: ${rel}`);
+            const html = fs.readFileSync(full, 'utf8');
+            assert.ok(html.includes('window.CIVIL_SOLVER ='), `${rel} should embed window.CIVIL_SOLVER`);
+            assert.ok(!html.includes('courses/'), `${rel} should not depend on courses/`);
         }
     }
 

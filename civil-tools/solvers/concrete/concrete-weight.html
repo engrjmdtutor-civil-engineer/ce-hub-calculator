@@ -39,9 +39,29 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/concrete/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "concrete-weight",
+    name: "Concrete weight",
+    formula: "W = V × 24",
+    unit: "kN",
+    courses: ["Concrete"],
+    fields: [
+            {
+                    "key": "V",
+                    "label": "V (m³)",
+                    "value": 1
+            }
+    ],
+    validate: (v) => (v.V < 0 ? { field: 'V', message: 'Volume V cannot be negative.' } : null),
+    compute: (v) => v.V * 24,
+    steps: (v, r, f) => [
+                'W = V × 24 kN/m³',
+                `= ${f(v.V)} × 24 = ${r} kN`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

@@ -39,9 +39,35 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/steel/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "steel-axial-stress",
+    name: "Axial stress",
+    formula: "σ = P × 1000 ÷ A",
+    unit: "MPa",
+    courses: ["Steel"],
+    fields: [
+            {
+                    "key": "P",
+                    "label": "P (kN)",
+                    "value": 250
+            },
+            {
+                    "key": "A",
+                    "label": "A (mm²)",
+                    "value": 1600
+            }
+    ],
+    validate: (v) => (v.A <= 0 ? { field: 'A', message: 'Area A must be greater than 0 mm².' } : null),
+    compute: (v) => (v.P * 1000) / v.A,
+    steps: (v, r, f) => [
+                'σ = (P × 1000) ÷ A',
+                `= (${f(v.P)} × 1000) ÷ ${f(v.A)}`,
+                `= ${f(v.P * 1000)} ÷ ${f(v.A)} = ${r} MPa`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

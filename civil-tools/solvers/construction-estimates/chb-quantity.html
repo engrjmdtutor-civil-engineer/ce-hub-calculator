@@ -39,9 +39,42 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/construction-estimates/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "chb-quantity",
+    name: "CHB wall blocks",
+    formula: "N = A × 12.5 × (1 + waste%)",
+    unit: "pcs",
+    courses: ["Construction Estimates"],
+    fields: [
+            {
+                    "key": "A",
+                    "label": "Area (m²)",
+                    "value": 24
+            },
+            {
+                    "key": "waste",
+                    "label": "Waste (%)",
+                    "value": 5
+            }
+    ],
+    validate: (v) => {
+                if (v.A < 0) return { field: 'A', message: 'Wall area cannot be negative.' };
+                if (v.waste < 0) return { field: 'waste', message: 'Waste (%) cannot be negative.' };
+                return null;
+            },
+    compute: (v) => Math.ceil(v.A * 12.5 * (1 + v.waste / 100)),
+    steps: (v, r, f) => {
+                const raw = v.A * 12.5 * (1 + v.waste / 100);
+                return [
+                    'N = ceil(A × 12.5 × (1 + waste ÷ 100))',
+                    `= ceil(${f(v.A)} × 12.5 × ${f(1 + v.waste / 100)})`,
+                    `= ceil(${f(raw)}) = ${r} pcs`,
+                ];
+            },
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

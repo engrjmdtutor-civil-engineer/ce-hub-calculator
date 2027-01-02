@@ -39,9 +39,34 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/surveying/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "slope-distance",
+    name: "Slope distance",
+    formula: "Ds = √(rise² + run²)",
+    unit: "m",
+    courses: ["Surveying"],
+    fields: [
+            {
+                    "key": "rise",
+                    "label": "Rise (m)",
+                    "value": 3
+            },
+            {
+                    "key": "run",
+                    "label": "Run (m)",
+                    "value": 4
+            }
+    ],
+    compute: (v) => Math.hypot(v.rise, v.run),
+    steps: (v, r, f) => [
+                'Ds = √(rise² + run²)',
+                `= √(${f(v.rise)}² + ${f(v.run)}²)`,
+                `= √(${f(v.rise * v.rise + v.run * v.run)}) = ${r} m`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

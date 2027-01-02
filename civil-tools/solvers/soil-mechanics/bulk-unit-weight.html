@@ -39,9 +39,34 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/soil-mechanics/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "bulk-unit-weight",
+    name: "Bulk unit weight",
+    formula: "γ = W ÷ V",
+    unit: "kN/m³",
+    courses: ["Soil Mechanics"],
+    fields: [
+            {
+                    "key": "W",
+                    "label": "W (kN)",
+                    "value": 18.5
+            },
+            {
+                    "key": "V",
+                    "label": "V (m³)",
+                    "value": 1
+            }
+    ],
+    validate: (v) => (v.V <= 0 ? { field: 'V', message: 'Volume V must be greater than 0 m³.' } : null),
+    compute: (v) => (v.V <= 0 ? NaN : v.W / v.V),
+    steps: (v, r, f) => [
+                'γ = W ÷ V',
+                `= ${f(v.W)} ÷ ${f(v.V)} = ${r} kN/m³`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

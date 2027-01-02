@@ -39,9 +39,39 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/concrete/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "cyl-volume",
+    name: "Cylinder volume",
+    formula: "V = π × D² ÷ 4 × H",
+    unit: "m³",
+    courses: ["Concrete"],
+    fields: [
+            {
+                    "key": "D",
+                    "label": "D (m)",
+                    "value": 0.6
+            },
+            {
+                    "key": "H",
+                    "label": "H (m)",
+                    "value": 6
+            }
+    ],
+    validate: (v) => {
+                if (v.D < 0) return { field: 'D', message: 'Diameter D cannot be negative.' };
+                if (v.H < 0) return { field: 'H', message: 'Height H cannot be negative.' };
+                return null;
+            },
+    compute: (v) => (Math.PI * v.D * v.D * v.H) / 4,
+    steps: (v, r, f) => [
+                'V = (π × D² ÷ 4) × H',
+                `= (π × ${f(v.D)}² ÷ 4) × ${f(v.H)}`,
+                `= ${f((Math.PI * v.D * v.D) / 4)} × ${f(v.H)} = ${r} m³`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

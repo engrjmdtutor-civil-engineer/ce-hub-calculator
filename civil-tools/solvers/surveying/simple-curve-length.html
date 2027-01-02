@@ -39,9 +39,39 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/surveying/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "simple-curve-length",
+    name: "Simple curve length",
+    formula: "Lc = R × I × π ÷ 180",
+    unit: "m",
+    courses: ["Surveying"],
+    fields: [
+            {
+                    "key": "R",
+                    "label": "R (m)",
+                    "value": 200
+            },
+            {
+                    "key": "I",
+                    "label": "Deflection I (°)",
+                    "value": 30
+            }
+    ],
+    validate: (v) => {
+                if (v.R <= 0) return { field: 'R', message: 'Radius R must be greater than 0 m.' };
+                if (v.I <= 0 || v.I > 360) return { field: 'I', message: 'Deflection angle I must be between 0° and 360°.' };
+                return null;
+            },
+    compute: (v) => (v.R * v.I * Math.PI) / 180,
+    steps: (v, r, f) => [
+                'Lc = R × I × π ÷ 180',
+                `= ${f(v.R)} × ${f(v.I)} × π ÷ 180`,
+                `= ${r} m`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

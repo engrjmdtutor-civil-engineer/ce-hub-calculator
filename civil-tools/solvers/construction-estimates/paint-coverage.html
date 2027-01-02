@@ -39,9 +39,45 @@
         <nav id="solver-pager" class="solver-pager" aria-label="Previous and next solver"></nav>
     </main>
 
-    <script src="../../courses/manifest.js"></script>
-    <script src="../../courses/solvers-index.js"></script>
-    <script src="../../courses/construction-estimates/tools.js"></script>
+    <script src="../../solvers-index.js"></script>
+    <script>
+window.CIVIL_SOLVER = {
+    id: "paint-coverage",
+    name: "Paint required",
+    formula: "V = (A × coats) ÷ coverage",
+    unit: "L",
+    courses: ["Construction Estimates"],
+    fields: [
+            {
+                    "key": "A",
+                    "label": "Area (m²)",
+                    "value": 80
+            },
+            {
+                    "key": "coats",
+                    "label": "Coats",
+                    "value": 2
+            },
+            {
+                    "key": "cov",
+                    "label": "m²/L",
+                    "value": 10
+            }
+    ],
+    validate: (v) => {
+                if (v.A < 0) return { field: 'A', message: 'Area cannot be negative.' };
+                if (v.coats < 0) return { field: 'coats', message: 'Coats cannot be negative.' };
+                if (v.cov <= 0) return { field: 'cov', message: 'Coverage (m²/L) must be greater than 0.' };
+                return null;
+            },
+    compute: (v) => (v.cov <= 0 ? NaN : (v.A * v.coats) / v.cov),
+    steps: (v, r, f) => [
+                'V = (A × coats) ÷ coverage',
+                `= (${f(v.A)} × ${f(v.coats)}) ÷ ${f(v.cov)}`,
+                `= ${f(v.A * v.coats)} ÷ ${f(v.cov)} = ${r} L`,
+            ],
+};
+    </script>
     <script src="../../tools.js"></script>
     <script src="../../diagrams.js"></script>
     <script src="../../solver-page.js"></script>

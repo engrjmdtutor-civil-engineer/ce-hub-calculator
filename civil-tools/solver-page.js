@@ -502,16 +502,20 @@
         bindActions();
         const courseSlug = getBodyAttr('data-course', '');
         const solverId = getBodyAttr('data-solver', '');
-        const groups = typeof civilGroups !== 'undefined' && Array.isArray(civilGroups) ? civilGroups : [];
-        let foundTool = null;
+        let foundTool = (typeof window !== 'undefined' && window.CIVIL_SOLVER && typeof window.CIVIL_SOLVER === 'object')
+            ? window.CIVIL_SOLVER
+            : null;
         let courseName = getBodyAttr('data-course-name', courseSlug);
 
-        for (const group of groups) {
-            const match = (group.tools || []).find((t) => t && t.id === solverId);
-            if (match) {
-                foundTool = match;
-                courseName = group.name || courseName;
-                break;
+        if (!foundTool) {
+            const groups = typeof civilGroups !== 'undefined' && Array.isArray(civilGroups) ? civilGroups : [];
+            for (const group of groups) {
+                const match = (group.tools || []).find((t) => t && t.id === solverId);
+                if (match) {
+                    foundTool = match;
+                    courseName = group.name || courseName;
+                    break;
+                }
             }
         }
 
