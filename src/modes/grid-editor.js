@@ -51,6 +51,8 @@ function openGridEditor(config) {
         kind: config.kind,
         eqnKind: config.eqnKind || null,
         ratioKind: config.ratioKind || null,
+        ineqKind: config.ineqKind || null,
+        ineqOp: config.ineqOp || null,
         name: config.name || '',
         rows,
         cols,
@@ -133,8 +135,12 @@ function finishGridEditor() {
         updateDisplay(`Vct${g.name} saved`);
         return;
     }
-    if (g.kind === 'eqn' || g.kind === 'ratio') {
-        const result = g.kind === 'ratio' ? solveRatioGrid(g) : solveEqnGrid(g);
+    if (g.kind === 'eqn' || g.kind === 'ratio' || g.kind === 'ineq') {
+        const result = g.kind === 'ratio'
+            ? solveRatioGrid(g)
+            : g.kind === 'ineq'
+                ? solveIneqGrid(g)
+                : solveEqnGrid(g);
         state.gridEditor = null;
         hideDataScreen();
         if (result.error) {
@@ -147,7 +153,7 @@ function finishGridEditor() {
         state.expression = result.summary;
         state.cursor = result.summary.length;
         state.answer = result.answer;
-        state.answerText = null;
+        state.answerText = result.answerText || null;
         state.answerComplex = null;
         state.answerMatrix = null;
         state.lastResultText = result.text;

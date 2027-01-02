@@ -829,6 +829,10 @@ function evaluate() {
         if (handleQuotRem()) return;
     }
 
+    if (state.mode === 'COMP' && /(?:[=≠<>≤≥]|<=|>=|!=)/.test(state.expression)) {
+        if (handleVerify()) return;
+    }
+
     state.complexOutputOverride = /▶r∠θ/.test(state.expression)
         ? 'polar'
         : (/▶a\+bi/.test(state.expression) ? 'rect' : null);
@@ -865,7 +869,9 @@ function evaluate() {
             return;
         }
 
-        const formatted = formatResult(result);
+        const formatted = (state.engSymbol && typeof engineeringSymbolNotation === 'function' && result !== 0 && (Math.abs(result) >= 1000 || Math.abs(result) < 1))
+            ? engineeringSymbolNotation(result).text
+            : formatResult(result);
 
         if (formatted === 'Error') {
             showError('Math');
@@ -886,6 +892,56 @@ function evaluate() {
     } catch (_) {
         showError('Syntax');
     }
+}
+
+// Canon F-789SGA VERIFY: checks equality/inequality (=, ≠, <, >, ≤, ≥) -> TRUE / FALSE.
+function handleVerify() {
+    const raw = state.expression.trim();
+    const match = raw.match(/^([\s\S]+?)\s*(<=|>=|!=|[=≠<>≤≥])\s*([\s\S]+)$/);
+    if (!match) return false;
+    const leftExpr = match[1].trim();
+    const op = match[2] === '<=' ? '≤' : match[2] === '>=' ? '≥' : match[2] === '!=' ? '≠' : match[2];
+    const rightExpr = match[3].trim();
+    if (!leftExpr || !rightExpr || /(?:[=≠<>≤≥]|<=|>=|!=)/.test(rightExpr)) {
+        showError('Syntax');
+        return true;
+    }
+
+    let left, right;
+    try {
+        left = evaluateSafe(leftExpr);
+        right = evaluateSafe(rightExpr);
+    } catch (_) {
+        showError('Syntax');
+        return true;
+    }
+    if (!Number.isFinite(left) || !Number.isFinite(right)) {
+        showError('Math');
+        return true;
+    }
+
+    const tol = 1e-10 * Math.max(1, Math.abs(left), Math.abs(right));
+    let ok = false;
+    if (op === '=') ok = Math.abs(left - right) <= tol;
+    else if (op === '≠') ok = Math.abs(left - right) > tol;
+    else if (op === '<') ok = left < right - tol;
+    else if (op === '>') ok = left > right + tol;
+    else if (op === '≤') ok = left <= right + tol;
+    else if (op === '≥') ok = left >= right - tol;
+
+    const text = ok ? 'TRUE' : 'FALSE';
+    commitPreAnswer();
+    state.answer = ok ? 1 : 0;
+    state.answerText = text;
+    state.answerComplex = null;
+    state.answerMatrix = null;
+    state.lastResultText = text;
+    state.justEvaluated = true;
+    state.cursor = state.expression.length;
+    state.engExponent = null;
+    saveWorkState();
+    updateDisplay(`${raw}\n= ${text}`);
+    return true;
 }
 
 // Hand one expression to math.js and put its text on the display.

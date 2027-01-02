@@ -148,7 +148,7 @@ test('RATIO solver uses an exact 1x3 dynamic grid and handles divide-by-zero', (
     calc.handleButton('replay-down');
     calc.handleButton('replay-down');
     const page3 = calc.state.menu.pages[calc.state.menu.page];
-    assert.equal(page3.map((item) => item.label).join('|'), 'Ratio|PreAns');
+    assert.equal(page3.map((item) => item.label).join('|'), 'Ratio|PreAns|Verify');
 
     // A:B = X:D -> 2:4 = X:10 => X=5
     calc.handleButton(undefined, '1');

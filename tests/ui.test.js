@@ -85,7 +85,7 @@ test('SET-UP groups format, angle, and mode options on separate pages', () => {
     calc.state.angle = 'RAD';
     calc.openSetupMenu();
     const pages = calc.state.menu.pages.map((page) => page.map((item) => item.label).join(','));
-    assert.equal(pages.join('|'), 'FIX,SCI,NORM|DEG,RAD,GRA|STAT,CPLX');
+    assert.equal(pages.join('|'), 'FIX,SCI,NORM|DEG,RAD,GRA|STAT,CPLX,ENG Sym');
     assert.ok(calc.state.menu.pages[0][0].active, 'FIX should be active');
     assert.ok(calc.state.menu.pages[1][1].active, 'RAD should be active');
 });

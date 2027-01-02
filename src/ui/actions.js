@@ -158,7 +158,9 @@ const actionHandlers = {
         const startExp = state.engExponent !== null
             ? state.engExponent + (state.shift ? -3 : 3)
             : Math.floor(Math.log10(Math.abs(num)) / 3) * 3;
-        const { text, exp } = engineeringNotation(num, startExp);
+        const { text, exp } = (state.engSymbol && typeof engineeringSymbolNotation === 'function')
+            ? engineeringSymbolNotation(num, startExp)
+            : engineeringNotation(num, startExp);
 
         state.engExponent = exp;
         state.expression = text;

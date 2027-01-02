@@ -59,6 +59,8 @@ function openMatrixMenu() {
         { label: 'Ide(', run: () => insertText('Ide(', true) },
         { label: 'Adj(', run: () => insertText('Adj(', true) },
         { label: 'Inv(', run: () => insertText('Inv(', true) },
+        { label: 'Ref(', run: () => insertText('Ref(', true) },
+        { label: 'Rref(', run: () => insertText('Rref(', true) },
     ]);
 }
 
@@ -117,15 +119,66 @@ function adjugateMatrix(value, math) {
     return result;
 }
 
+function rowEchelonForm(value, reduced) {
+    const src = plainMatrix(value);
+    const rows = src.length;
+    const cols = src[0].length;
+    const M = src.map((row) => row.map((cell) => {
+        const num = Number(cell);
+        if (!Number.isFinite(num)) throw new Error('Math');
+        return num;
+    }));
+
+    let pivotRow = 0;
+    for (let col = 0; col < cols && pivotRow < rows; col++) {
+        let best = pivotRow;
+        for (let r = pivotRow + 1; r < rows; r++) {
+            if (Math.abs(M[r][col]) > Math.abs(M[best][col])) best = r;
+        }
+        if (Math.abs(M[best][col]) < 1e-12) continue;
+        [M[pivotRow], M[best]] = [M[best], M[pivotRow]];
+
+        const pv = M[pivotRow][col];
+        for (let j = col; j < cols; j++) M[pivotRow][j] /= pv;
+
+        const startRow = reduced ? 0 : pivotRow + 1;
+        for (let r = startRow; r < rows; r++) {
+            if (r === pivotRow) continue;
+            const factor = M[r][col];
+            if (Math.abs(factor) < 1e-12) continue;
+            for (let j = col; j < cols; j++) {
+                M[r][j] -= factor * M[pivotRow][j];
+            }
+        }
+        pivotRow++;
+    }
+
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            if (Math.abs(M[r][c]) < 1e-12) M[r][c] = 0;
+            else M[r][c] = Number(M[r][c].toPrecision(12));
+        }
+    }
+    return M;
+}
+
+function refMatrix(value) {
+    return rowEchelonForm(value, false);
+}
+
+function rrefMatrix(value) {
+    return rowEchelonForm(value, true);
+}
+
 function matrixValueFromText(text, math) {
     const expression = substituteMatrixNames(rewriteMatrixExpression(text));
     return math.evaluate(resolveMatrixCalls(expression, math));
 }
 
-// Adj( and Ide( are computed here and put back as matrix literals.
+// Adj(, Ide(, Ref(, and Rref( are computed here and put back as matrix literals.
 function resolveMatrixCalls(source, math) {
     let text = String(source);
-    const names = ['Adj(', 'Ide('];
+    const names = ['Rref(', 'Ref(', 'Adj(', 'Ide('];
     for (;;) {
         let found = null;
         for (const name of names) {
@@ -140,11 +193,15 @@ function resolveMatrixCalls(source, math) {
             if (text[i] === '(') depth++;
             else if (text[i] === ')') depth--;
         }
-        if (depth !== 0) return text;
+        if (depth !== 0) throw new Error('Syntax error: missing parenthesis');
         const inner = text.slice(start, i - 1);
         let replacement;
         if (found.name === 'Adj(') {
             replacement = JSON.stringify(adjugateMatrix(matrixValueFromText(inner, math), math));
+        } else if (found.name === 'Ref(') {
+            replacement = JSON.stringify(refMatrix(matrixValueFromText(inner, math)));
+        } else if (found.name === 'Rref(') {
+            replacement = JSON.stringify(rrefMatrix(matrixValueFromText(inner, math)));
         } else {
             const size = inner.trim() === '' ? NaN : Number(matrixValueFromText(inner, math));
             replacement = JSON.stringify(identityMatrix(size, math));

@@ -340,6 +340,7 @@ function openAppsMenu() {
                 [
                     { label: 'Ratio', run: () => openRatioMenu() },
                     { label: 'PreAns', run: insert('PreAns') },
+                    { label: 'Verify', run: () => openVerifyMenu() },
                 ],
             ]);
             return;
@@ -446,11 +447,31 @@ function openSetupMenu() {
                 },
             ]),
         },
+        {
+            label: 'ENG Sym',
+            active: state.engSymbol,
+            run: () => openPagedMenu('ENG SYMBOL', [
+                { label: 'ON', active: state.engSymbol, run: () => { state.engSymbol = true; saveWorkState(); showSetting('ENG Sym: ON'); } },
+                { label: 'OFF', active: !state.engSymbol, run: () => { state.engSymbol = false; saveWorkState(); showSetting('ENG Sym: OFF'); } },
+            ]),
+        },
     ];
 
     // Group related setup choices on their own page so rows never mix
     // number format with angle unit.
     openPagedMenuPages(title, [items.slice(0, 3), items.slice(3, 6), items.slice(6)]);
+}
+
+function openVerifyMenu() {
+    const insert = (op) => () => insertText(op, true);
+    openPagedMenu('VERIFY', [
+        { label: '=', run: insert('=') },
+        { label: '≠', run: insert('≠') },
+        { label: '>', run: insert('>') },
+        { label: '<', run: insert('<') },
+        { label: '≥', run: insert('≥') },
+        { label: '≤', run: insert('≤') },
+    ]);
 }
 
 // === CLR RESET MENU (SHIFT + 9) ===
@@ -461,6 +482,7 @@ function clearSetupState() {
     state.normMode = 1;
     state.fixDigits = 2;
     state.sciDigits = 2;
+    state.engSymbol = false;
     state.insertMode = false;
     state.complexFormat = 'rect';
     saveWorkState();

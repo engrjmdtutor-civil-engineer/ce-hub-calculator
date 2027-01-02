@@ -171,6 +171,38 @@ function engineeringNotation(value, exponent) {
     return { text, exp };
 }
 
+// Canon F-789SGA SI engineering symbols (10^-15 through 10^18).
+const ENG_SYMBOL_MAP = {
+    '-15': 'f',
+    '-12': 'p',
+    '-9': 'n',
+    '-6': 'µ',
+    '-3': 'm',
+    '0': '',
+    '3': 'k',
+    '6': 'M',
+    '9': 'G',
+    '12': 'T',
+    '15': 'P',
+    '18': 'E',
+};
+
+function engineeringSymbolNotation(value, exponent) {
+    if (!Number.isFinite(value)) return { text: 'Error', exp: 0, symbol: '' };
+    if (value === 0) return { text: '0', exp: 0, symbol: '' };
+    const rawExp = Number.isInteger(exponent)
+        ? exponent
+        : Math.floor(Math.log10(Math.abs(value)) / 3) * 3;
+    const exp = Math.max(-15, Math.min(18, rawExp));
+    const symbol = Object.prototype.hasOwnProperty.call(ENG_SYMBOL_MAP, String(exp))
+        ? ENG_SYMBOL_MAP[String(exp)]
+        : null;
+    if (symbol === null) return engineeringNotation(value, rawExp);
+    const mantissa = value / Math.pow(10, exp);
+    const mantissaText = String(Number(mantissa.toPrecision(10)));
+    return { text: `${mantissaText}${symbol}`, exp, symbol };
+}
+
 function expText(value, digits) {
     const [mantissa, exponent] = value.toExponential(digits).split('e');
     return `${Number(mantissa)}e${exponent}`;
@@ -220,6 +252,11 @@ function getActiveNumericTarget() {
     const raw = (state.justEvaluated && state.lastResultText ? state.lastResultText : state.expression).trim();
     if (!raw) return NaN;
     if (/^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(raw)) return Number(raw);
+    const engMatch = raw.match(/^([+-]?\d+(?:\.\d+)?)(f|p|n|µ|m|k|M|G|T|P|E)$/);
+    if (state.engSymbol && state.justEvaluated && engMatch) {
+        const expEntry = Object.entries(ENG_SYMBOL_MAP).find(([, sym]) => sym === engMatch[2]);
+        if (expEntry) return Number(engMatch[1]) * Math.pow(10, Number(expEntry[0]));
+    }
     try { return evaluateSafe(raw); } catch (_) { return NaN; }
 }
 

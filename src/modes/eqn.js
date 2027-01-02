@@ -145,6 +145,7 @@ function openEqnMenu() {
                 handleEqnEvaluate();
             },
         },
+        { label: 'INEQ', run: () => openIneqMenu() },
     ]);
 }
 
@@ -186,5 +187,139 @@ function openRatioMenu() {
     openPagedMenu('RATIO', [
         { label: 'A:B=X:D', run: () => openRatioEditor('X_D') },
         { label: 'A:B=C:X', run: () => openRatioEditor('C_X') },
+    ]);
+}
+
+// === POLYNOMIAL INEQUALITY SOLVER (Canon F-789SGA: Degree 2 & 3) ===
+
+function evalPolyAt(coeffs, x) {
+    let val = 0;
+    for (let i = 0; i < coeffs.length; i++) val = val * x + coeffs[i];
+    return val;
+}
+
+function ineqSatisfied(value, op) {
+    const tol = 1e-9;
+    if (op === '>') return value > tol;
+    if (op === '≥') return value >= -tol;
+    if (op === '<') return value < -tol;
+    if (op === '≤') return value <= tol;
+    return false;
+}
+
+function solveIneqGrid(grid) {
+    const coeffs = grid.data[0].map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0));
+    const op = grid.ineqOp || '>';
+    const inclusive = op === '≥' || op === '≤';
+    const trimmed = coeffs.slice();
+    while (trimmed.length > 1 && Math.abs(trimmed[0]) < 1e-12) trimmed.shift();
+
+    if (trimmed.length === 1) {
+        if (coeffs.every((v) => Math.abs(v) < 1e-12)) {
+            return { error: 'Math ERROR: all coefficients are zero' };
+        }
+        const ok = ineqSatisfied(trimmed[0], op);
+        const text = ok ? 'All Real Numbers' : 'No Solution';
+        return { summary: `${grid.title}`, text, answer: ok ? 1 : 0, answerText: text };
+    }
+
+    const rawRoots = polynomialRoots(trimmed);
+    const realRoots = [];
+    for (const r of rawRoots) {
+        if (!Number.isFinite(r.re) || !Number.isFinite(r.im)) continue;
+        if (Math.abs(r.im) > 1e-6) continue;
+        const clean = Math.abs(r.re) < 1e-9 ? 0 : r.re;
+        if (realRoots.some((x) => Math.abs(x - clean) < 1e-6)) continue;
+        realRoots.push(clean);
+    }
+    realRoots.sort((a, b) => a - b);
+
+    const k = realRoots.length;
+    const intervals = [];
+    for (let i = 0; i <= k; i++) {
+        let sample;
+        if (k === 0) sample = 0;
+        else if (i === 0) sample = realRoots[0] - 1;
+        else if (i === k) sample = realRoots[k - 1] + 1;
+        else sample = (realRoots[i - 1] + realRoots[i]) / 2;
+        intervals.push(ineqSatisfied(evalPolyAt(trimmed, sample), op));
+    }
+
+    // Merge contiguous satisfied intervals (including inclusive roots).
+    const parts = [];
+    const strictCmp = op === '>' || op === '<';
+    const ltSym = inclusive ? '≤' : '<';
+
+    if (intervals.every(Boolean) && (inclusive || k === 0)) {
+        return {
+            summary: grid.title,
+            text: 'All Real Numbers',
+            answer: 1,
+            answerText: 'All Real Numbers',
+        };
+    }
+
+    let i = 0;
+    while (i <= k) {
+        if (!intervals[i]) {
+            // Isolated degenerate root only when neither adjacent interval satisfies the inequality
+            if (inclusive && i < k && !intervals[i + 1]) {
+                const prevSatisfied = i > 0 && intervals[i - 1];
+                if (!prevSatisfied) parts.push(`X=${formatResult(realRoots[i])}`);
+            }
+            i++;
+            continue;
+        }
+        let end = i;
+        while (end < k && intervals[end + 1] && inclusive) end++;
+        const hasLeft = i > 0;
+        const hasRight = end < k;
+        if (!hasLeft && !hasRight) {
+            parts.push('All Real Numbers');
+        } else if (!hasLeft) {
+            parts.push(`X${ltSym}${formatResult(realRoots[end])}`);
+        } else if (!hasRight) {
+            const gtSym = inclusive ? '≥' : '>';
+            parts.push(`X${gtSym}${formatResult(realRoots[i - 1])}`);
+        } else {
+            parts.push(`${formatResult(realRoots[i - 1])}${ltSym}X${ltSym}${formatResult(realRoots[end])}`);
+        }
+        i = end + 1;
+    }
+
+    const text = parts.length ? parts.join(', ') : (strictCmp && k > 0 && intervals.every((v) => v) ? 'All Real Numbers' : 'No Solution');
+    const firstNum = realRoots.length ? realRoots[0] : (text === 'All Real Numbers' ? 1 : 0);
+    return { summary: grid.title, text, answer: firstNum, answerText: text };
+}
+
+function openIneqEditor(kind, op) {
+    const isQuad = kind === 'quad';
+    const title = isQuad ? `aX²+bX+c${op}0` : `aX³+bX²+cX+d${op}0`;
+    openGridEditor({
+        kind: 'ineq',
+        ineqKind: kind,
+        ineqOp: op,
+        rows: 1,
+        cols: isQuad ? 3 : 4,
+        columns: isQuad ? ['a', 'b', 'c'] : ['a', 'b', 'c', 'd'],
+        title,
+        badge: 'I',
+    });
+}
+
+function openIneqSignMenu(kind) {
+    const label = kind === 'quad' ? 'aX²+bX+c' : 'aX³+bX²+cX+d';
+    openPagedMenu(`INEQ ${label}`, [
+        { label: `${label}>0`, run: () => openIneqEditor(kind, '>') },
+        { label: `${label}≥0`, run: () => openIneqEditor(kind, '≥') },
+        { label: `${label}<0`, run: () => openIneqEditor(kind, '<') },
+        { label: `${label}≤0`, run: () => openIneqEditor(kind, '≤') },
+    ]);
+}
+
+function openIneqMenu() {
+    openPagedMenu('INEQ', [
+        { label: 'Quadratic', run: () => openIneqSignMenu('quad') },
+        { label: 'Cubic', run: () => openIneqSignMenu('cubic') },
     ]);
 }

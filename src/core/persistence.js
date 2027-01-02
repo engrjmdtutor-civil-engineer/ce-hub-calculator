@@ -21,6 +21,7 @@ function saveWorkState() {
             normMode: state.normMode,
             fixDigits: state.fixDigits,
             sciDigits: state.sciDigits,
+            engSymbol: state.engSymbol,
             insertMode: state.insertMode,
             mode: state.mode,
             base: state.base,
@@ -62,6 +63,7 @@ function resetWorkState() {
     state.normMode = 1;
     state.fixDigits = 2;
     state.sciDigits = 2;
+    state.engSymbol = false;
     state.insertMode = false;
     state.mode = 'COMP';
     state.base = 'DEC';
@@ -128,6 +130,7 @@ function loadWorkState() {
     if (saved.normMode === 1 || saved.normMode === 2) state.normMode = saved.normMode;
     if (Number.isInteger(saved.fixDigits) && saved.fixDigits >= 0 && saved.fixDigits <= 9) state.fixDigits = saved.fixDigits;
     if (Number.isInteger(saved.sciDigits) && saved.sciDigits >= 0 && saved.sciDigits <= 9) state.sciDigits = saved.sciDigits;
+    if (typeof saved.engSymbol === 'boolean') state.engSymbol = saved.engSymbol;
     if (typeof saved.insertMode === 'boolean') state.insertMode = saved.insertMode;
     if (modeNames.includes(saved.mode)) state.mode = saved.mode;
     if (['DEC', 'HEX', 'BIN', 'OCT'].includes(saved.base)) state.base = saved.base;

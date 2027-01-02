@@ -58,6 +58,7 @@ const state = {
     normMode: 2,
     fixDigits: 3,
     sciDigits: 4,
+    engSymbol: false,
     history: [],
     historyIndex: -1,
     cursor: 0,
