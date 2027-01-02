@@ -351,22 +351,29 @@
             </div>
             <div id="history-list" class="history-list"></div>
             <div class="panel-foot">
-                <span class="panel-hint">Tap an item to use it. Copy saves it. Press ? for help.</span>
+                <span class="panel-hint">Tap an item to use it. Copy saves it. Press ? for cheat sheet.</span>
+                <button id="history-copy-current" class="panel-action" type="button">Copy</button>
+                <button id="history-civil" class="panel-action" type="button">Civil</button>
                 <button id="history-clear" class="panel-action" type="button">Clear</button>
             </div>
         </div>
 
         <div id="help-panel" class="overlay-panel" hidden aria-label="Quick help">
             <div class="panel-head">
-                <h2>Quick help</h2>
+                <h2>Cheat sheet</h2>
                 <button id="help-close" class="panel-close" type="button" aria-label="Close help">×</button>
             </div>
             <div class="help-body">
-                <p><strong>Keyboard:</strong> digits and operators work directly. Enter = equals, Backspace = delete, arrows = move, Shift+Arrows = select, Ctrl+C/X/V = copy/cut/paste (with no selection, Ctrl+C copies the result), Ctrl+Z/Y = undo/redo, and ? = help.</p>
-                <p><strong>Science keys:</strong> Q = Shift, A = Alpha, R = √, L = log, N = ln, S/C/T = sin/cos/tan, E = EXP, F = fraction, D = ° ′ ″, H = hyp.</p>
-                <p><strong>Keys:</strong> Shift or Alpha changes the next key. MODE opens modes. Shift+MODE opens SET-UP. Apps opens tools for the current mode.</p>
-                <p><strong>Civil tools:</strong> The ruler button in the header opens the standalone civil tools page with common formulas for concrete, steel, survey, flow, and soil. Press Use to put a result in the page result bar.</p>
-                <p><strong>Fit view:</strong> On a phone, the FIT header button scales the calculator to fit the screen. Press FIT again to turn fit view off.</p>
+                <p><strong>Desktop keys:</strong> Enter/= evaluate, Backspace delete, Esc clear/close, arrows move, Shift+Arrows select, Home/End jump, Ctrl+C/X/V copy/cut/paste, Ctrl+Shift+C copy result, Ctrl+Z/Y undo/redo, ? or F1 cheat sheet.</p>
+                <p><strong>Science &amp; menu keys:</strong> Q = Shift, A = Alpha, R = √, L = log, N = ln, S/C/T = sin/cos/tan, E = EXP, F = fraction, D = ° ′ ″, H = hyp, X/Y = variables, % ! : operators, P = Pins, M = MODE, Shift+M = SET-UP, U = CONVT, K = C-VALUE, G = ENG, Shift+G = Shift+ENG, V = Verify (COMP), I = INEQ (or i in CPLX), B = ◀Blk.</p>
+                <p><strong>New Canon functions:</strong> MATX → Apps (p.2): <code>Ref(</code>, <code>Rref(</code>. EQN → Apps: <code>INEQ</code> (1×3 quad / 1×4 cubic). COMP → Apps (p.3): <code>Ratio</code>, <code>PreAns</code>, <code>Verify</code>. SET-UP (p.3): <code>ENG Sym</code>. VCTR → Apps: <code>Angle(</code>, <code>Unit(</code>. ALPHA+ln: <code>◀Blk</code>. CONVT: Standard &amp; Civil Eng.</p>
+                <p><strong>Pinned quick-access:</strong> Press <code>ALPHA</code> + <code>Apps</code> (or <code>P</code>) to open Pins. Select <code>Manage</code> to pin or unpin favorites (saved automatically).</p>
+                <p><strong>Copy &amp; Civil tools:</strong> Use Copy in History (or <code>Ctrl+Shift+C</code>) to copy the active result. Use Civil to open the standalone Civil Tools hub with your active value ready.</p>
+            </div>
+            <div class="panel-foot">
+                <span class="panel-hint">Esc closes this panel.</span>
+                <button id="help-pins" class="panel-action" type="button">Open Pins</button>
+                <button id="help-civil" class="panel-action" type="button">Send to Civil</button>
             </div>
         </div>
 

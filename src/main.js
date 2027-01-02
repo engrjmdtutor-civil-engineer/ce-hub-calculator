@@ -37,7 +37,14 @@ document.addEventListener('click', (event) => {
 document.getElementById('history-toggle')?.addEventListener('click', toggleHistoryPanel);
 document.getElementById('history-close')?.addEventListener('click', closeHistoryPanel);
 document.getElementById('history-clear')?.addEventListener('click', clearHistory);
+document.getElementById('history-copy-current')?.addEventListener('click', copyCurrentResult);
+document.getElementById('history-civil')?.addEventListener('click', () => sendToCivilTools());
 document.getElementById('help-close')?.addEventListener('click', closeHelpPanel);
+document.getElementById('help-pins')?.addEventListener('click', () => {
+    closeHelpPanel();
+    if (typeof openPinnedMenu === 'function') openPinnedMenu();
+});
+document.getElementById('help-civil')?.addEventListener('click', () => sendToCivilTools());
 document.getElementById('data-back')?.addEventListener('click', () => {
     if (state.statEditor) closeStatEditor();
     else if (state.gridEditor && typeof closeGridEditor === 'function') closeGridEditor(true);
@@ -130,7 +137,7 @@ document.addEventListener('keydown', (e) => {
         updateDisplay();
         return;
     }
-    if (key === '?' && !e.ctrlKey && !e.metaKey && !isEditableTarget(target)) {
+    if ((key === '?' || key === 'F1') && !e.ctrlKey && !e.metaKey && !isEditableTarget(target)) {
         e.preventDefault();
         toggleHelpPanel();
         return;
@@ -154,18 +161,48 @@ document.addEventListener('keydown', (e) => {
         }
     }
     if (e.ctrlKey || e.metaKey) {
-        if (key.toLowerCase() === 'a') { e.preventDefault(); selectAllExpression(); return; }
-        if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoExpression(); return; }
-        if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redoExpression(); return; }
+        const lower = key.toLowerCase();
+        if (lower === 'a' && !e.shiftKey) { e.preventDefault(); selectAllExpression(); return; }
+        if (lower === 'c' && e.shiftKey) { e.preventDefault(); copyCurrentResult(); return; }
+        if (lower === 'z' && !e.shiftKey) { e.preventDefault(); undoExpression(); return; }
+        if ((lower === 'z' && e.shiftKey) || lower === 'y') { e.preventDefault(); redoExpression(); return; }
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const letter = key.toLowerCase();
+    const inEditor = !!(state.gridEditor || state.statEditor || state.tableEditor || state.distPending);
     if (state.mode !== 'BASE' && !state.menu && letterKeyMap[letter]) {
         handleButton(letterKeyMap[letter]);
         return;
     }
+    if (state.mode !== 'BASE' && !state.menu && !inEditor && !state.alpha) {
+        if (letter === 'p') { e.preventDefault(); if (typeof openPinnedMenu === 'function') openPinnedMenu(); return; }
+        if (letter === 'm') {
+            e.preventDefault();
+            if (e.shiftKey) openSetupMenu();
+            else openModeMenu();
+            return;
+        }
+        if (letter === 'u') { e.preventDefault(); startConversion(); return; }
+        if (letter === 'k') { e.preventDefault(); openConstantMenu(); return; }
+        if (letter === 'g') {
+            e.preventDefault();
+            if (e.shiftKey) { state.shift = true; handleButton('eng'); }
+            else handleButton('eng');
+            return;
+        }
+        if (letter === 'v' && state.mode === 'COMP') { e.preventDefault(); if (typeof openVerifyMenu === 'function') openVerifyMenu(); return; }
+        if (letter === 'i') {
+            e.preventDefault();
+            if (state.mode === 'CPLX') insertText('i');
+            else if (typeof openIneqMenu === 'function') openIneqMenu();
+            return;
+        }
+        if (letter === 'b') { e.preventDefault(); if (typeof scrollPreviousBlock === 'function') scrollPreviousBlock(); return; }
+        if (letter === 'x') { e.preventDefault(); insertText('X'); return; }
+        if (letter === 'y') { e.preventDefault(); insertText('Y'); return; }
+    }
     if ((key >= '0' && key <= '9') || key === '.') return handleButton(undefined, key);
-    if (key === '[' || key === ']' || key === ',') return insertText(key);
+    if (key === '[' || key === ']' || key === ',' || key === '%' || key === '!' || key === ':') return insertText(key);
     if (key === 'ArrowUp') { e.preventDefault(); handleButton('replay-up'); return; }
     if (key === 'ArrowDown') { e.preventDefault(); handleButton('replay-down'); return; }
     if (key === 'ArrowLeft') { e.preventDefault(); nudgeCaret(-1, e.shiftKey); return; }

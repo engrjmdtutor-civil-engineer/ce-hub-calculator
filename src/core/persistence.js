@@ -22,6 +22,7 @@ function saveWorkState() {
             fixDigits: state.fixDigits,
             sciDigits: state.sciDigits,
             engSymbol: state.engSymbol,
+            pinnedItems: Array.isArray(state.pinnedItems) ? state.pinnedItems : [],
             insertMode: state.insertMode,
             mode: state.mode,
             base: state.base,
@@ -64,6 +65,7 @@ function resetWorkState() {
     state.fixDigits = 2;
     state.sciDigits = 2;
     state.engSymbol = false;
+    state.pinnedItems = ['convt', 'cvalue', 'ineq', 'verify'];
     state.insertMode = false;
     state.mode = 'COMP';
     state.base = 'DEC';
@@ -131,6 +133,9 @@ function loadWorkState() {
     if (Number.isInteger(saved.fixDigits) && saved.fixDigits >= 0 && saved.fixDigits <= 9) state.fixDigits = saved.fixDigits;
     if (Number.isInteger(saved.sciDigits) && saved.sciDigits >= 0 && saved.sciDigits <= 9) state.sciDigits = saved.sciDigits;
     if (typeof saved.engSymbol === 'boolean') state.engSymbol = saved.engSymbol;
+    if (Array.isArray(saved.pinnedItems)) {
+        state.pinnedItems = saved.pinnedItems.filter((id) => typeof id === 'string' && id.trim());
+    }
     if (typeof saved.insertMode === 'boolean') state.insertMode = saved.insertMode;
     if (modeNames.includes(saved.mode)) state.mode = saved.mode;
     if (['DEC', 'HEX', 'BIN', 'OCT'].includes(saved.base)) state.base = saved.base;

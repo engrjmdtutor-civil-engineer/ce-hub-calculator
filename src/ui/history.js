@@ -362,6 +362,51 @@ function clearHistory() {
     if (typeof saveWorkState === 'function') saveWorkState();
 }
 
+function copyCurrentResult() {
+    const raw = (state.justEvaluated && state.lastResultText && state.lastResultText !== 'Error' ? state.lastResultText : '')
+        || (typeof currentResultText === 'function' ? currentResultText() : '')
+        || state.expression.trim();
+    const shown = String(raw || '').replace(/^=\s*/, '').trim();
+    if (!shown) {
+        if (historyPanelEl && historyPanelEl.hidden === false) flashHistoryHint('Nothing to copy.');
+        else if (typeof showSetting === 'function') showSetting('Nothing to copy');
+        return false;
+    }
+    const ok = writeClipboard(shown);
+    if (historyPanelEl && historyPanelEl.hidden === false) {
+        flashHistoryHint(ok ? `Copied ${shown}` : 'Copy failed.');
+    } else if (typeof showSetting === 'function') {
+        showSetting(ok ? `Copied ${shown}` : 'Copy failed');
+    }
+    return ok;
+}
+
+function getCivilToolsUrl(overrideValue) {
+    let raw = overrideValue;
+    if (raw === undefined) {
+        if (Number.isFinite(state.answer) && state.lastResultText !== 'Error' && (state.justEvaluated || state.lastResultText)) {
+            raw = state.answer;
+        } else if (typeof getActiveNumericTarget === 'function') {
+            const target = getActiveNumericTarget();
+            if (Number.isFinite(target)) raw = target;
+        }
+    }
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+        return `civil-tools/index.html?val=${encodeURIComponent(String(Number(raw.toPrecision(12))))}`;
+    }
+    return 'civil-tools/index.html';
+}
+
+function sendToCivilTools(overrideValue) {
+    const url = getCivilToolsUrl(overrideValue);
+    if (typeof window !== 'undefined' && window.location && typeof window.location.assign === 'function') {
+        window.location.assign(url);
+    } else if (typeof window !== 'undefined' && window.location) {
+        window.location.href = url;
+    }
+    return url;
+}
+
 // === MENUS (SET-UP style prompts drawn on the display) ===
 // The display shows 2 lines of 33 monospace characters at the default scale.
 // One line is the heading, so every menu page keeps its option line at 32 chars

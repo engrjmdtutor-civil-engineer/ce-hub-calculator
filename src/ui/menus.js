@@ -497,3 +497,96 @@ function openClrMenu() {
         { label: 'All', run: () => { resetWorkState(); } },
     ]);
 }
+
+// === PINNED QUICK-ACCESS MENU (ALPHA + Apps, or keyboard P) ===
+
+const DEFAULT_PINNED_ITEMS = ['convt', 'cvalue', 'ineq', 'verify'];
+
+const PINNABLE_ACTIONS = [
+    { id: 'convt', label: 'CONVT', run: () => startConversion() },
+    { id: 'convtCivil', label: 'Civil Unit', run: () => openCivilConversionMenu() },
+    { id: 'cvalue', label: 'C-VALUE', run: () => openConstantMenu() },
+    { id: 'ineq', label: 'INEQ', run: () => openIneqMenu() },
+    { id: 'ratio', label: 'Ratio', run: () => openRatioMenu() },
+    { id: 'verify', label: 'Verify', run: () => openVerifyMenu() },
+    {
+        id: 'engSym',
+        label: 'ENG Sym',
+        run: () => {
+            state.engSymbol = !state.engSymbol;
+            saveWorkState();
+            showSetting(`ENG Sym: ${state.engSymbol ? 'ON' : 'OFF'}`);
+        },
+    },
+    { id: 'setup', label: 'SET-UP', run: () => openSetupMenu() },
+    { id: 'ref', label: 'Ref(', run: () => insertText('Ref(', true) },
+    { id: 'rref', label: 'Rref(', run: () => insertText('Rref(', true) },
+    { id: 'angle', label: 'Angle(', run: () => insertText('Angle(', true) },
+    { id: 'unit', label: 'Unit(', run: () => insertText('Unit(', true) },
+    { id: 'preAns', label: 'PreAns', run: () => insertText('PreAns') },
+    {
+        id: 'copyRes',
+        label: 'Copy Ans',
+        run: () => {
+            if (typeof copyCurrentResult === 'function') copyCurrentResult();
+        },
+    },
+    {
+        id: 'civilTools',
+        label: 'Civil Tool',
+        run: () => {
+            if (typeof sendToCivilTools === 'function') sendToCivilTools();
+        },
+    },
+    {
+        id: 'help',
+        label: 'CheatSheet',
+        run: () => {
+            if (typeof openHelpPanel === 'function') openHelpPanel();
+        },
+    },
+];
+
+function getPinnedIds() {
+    const raw = Array.isArray(state.pinnedItems) ? state.pinnedItems : DEFAULT_PINNED_ITEMS;
+    const valid = new Set(PINNABLE_ACTIONS.map((item) => item.id));
+    return raw.filter((id) => valid.has(id));
+}
+
+function togglePinnedItem(id) {
+    const valid = new Set(PINNABLE_ACTIONS.map((item) => item.id));
+    if (!valid.has(id)) return false;
+    const current = getPinnedIds();
+    const exists = current.includes(id);
+    state.pinnedItems = exists ? current.filter((item) => item !== id) : current.concat(id);
+    saveWorkState();
+    return !exists;
+}
+
+function openPinManagerMenu(page = 0) {
+    const pinned = new Set(getPinnedIds());
+    const items = PINNABLE_ACTIONS.map((entry) => ({
+        label: entry.label,
+        active: pinned.has(entry.id),
+        run: () => {
+            togglePinnedItem(entry.id);
+            openPinManagerMenu(state.menu ? state.menu.page : page);
+        },
+    }));
+    openPagedMenu('PIN EDIT', items, page);
+}
+
+function openPinnedMenu() {
+    const pinnedIds = getPinnedIds();
+    const items = pinnedIds
+        .map((id) => PINNABLE_ACTIONS.find((entry) => entry.id === id))
+        .filter(Boolean)
+        .map((entry) => ({
+            label: entry.label,
+            active: entry.id === 'engSym' ? state.engSymbol : false,
+            run: entry.run,
+        }));
+    items.push({ label: 'Manage', run: () => openPinManagerMenu(0) });
+    openPagedMenu('PINS', items);
+}
+

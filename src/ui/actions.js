@@ -234,7 +234,8 @@ function handleButton(action, value) {
     }
 
     if (action === 'help') {
-        showSetting('Help: MODE opens modes, Apps opens tools, Shift+MODE setup, Alpha+AC reset, Ctrl+Z undo');
+        if (typeof openHelpPanel === 'function') openHelpPanel();
+        else showSetting('Help: MODE opens modes, Apps opens tools, Shift+MODE setup, Alpha+AC reset, Ctrl+Z undo');
         resetModifiers();
         return;
     }
@@ -376,6 +377,12 @@ function handleButton(action, value) {
 
     if (state.shift && action === 'apps') {
         openConstantMenu();
+        resetModifiers();
+        return;
+    }
+
+    if (state.alpha && action === 'apps') {
+        if (typeof openPinnedMenu === 'function') openPinnedMenu();
         resetModifiers();
         return;
     }

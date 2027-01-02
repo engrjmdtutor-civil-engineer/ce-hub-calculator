@@ -59,6 +59,7 @@ const state = {
     fixDigits: 3,
     sciDigits: 4,
     engSymbol: false,
+    pinnedItems: ['convt', 'cvalue', 'ineq', 'verify'],
     history: [],
     historyIndex: -1,
     cursor: 0,
